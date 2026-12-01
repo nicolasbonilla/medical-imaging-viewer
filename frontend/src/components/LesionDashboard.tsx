@@ -130,7 +130,7 @@ function countText(t: TFunction, key: string, n: number, one: string, other: str
 }
 
 export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdated, sourceFileId, studyInstances }: LesionDashboardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const reloadMaskCallback = useSegmentationStore((s) => s.reloadMaskCallback);
   const currentSegmentation = useSegmentationStore((s) => s.currentSegmentation);
   const hasUnsavedMaskChanges = useSegmentationStore((s) => s.hasUnsavedMaskChanges);
@@ -1159,6 +1159,15 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
             {(disOk.dis_met_brain ?? disOk.dis_met) && (
               <p className="text-[10px] text-amber-100/90 mt-1.5 leading-snug" data-testid="dis-interpretation">
                 {t('lesions.disInterpretation', DIS_INTERPRETATION_EN)}
+              </p>
+            )}
+            {/* RC-138 (REQ-SAFE-064): under a met result, the 2024 rule for people older than 50 years or with vascular
+                risk or migraine — when it applies AND when it could not be checked (never silent); text from the backend */}
+            {(disOk.dis_met_brain ?? disOk.dis_met) && disOk.additional_evidence_2024 &&
+              disOk.additional_evidence_2024.applies !== false && disOk.additional_evidence_2024.note && (
+              <p className="text-[10px] text-amber-100/90 mt-1.5 leading-snug" data-testid="dis-additional-evidence-2024">
+                {disOk.additional_evidence_2024.note_i18n?.[(i18n?.language || 'en').slice(0, 2)]
+                  ?? disOk.additional_evidence_2024.note}
               </p>
             )}
             {disOk.note && (
