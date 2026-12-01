@@ -11,7 +11,6 @@ The DIS block carries `additional_evidence_2024` — information for safety, nev
     or None.
 """
 import ast
-import asyncio
 import re
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -126,6 +125,8 @@ def test_met_result_stays_met_for_people_over_50():
 
 
 # ------------------------------------------------------------------ the route: age on the study date
+# async tests (pytest asyncio_mode = auto), never asyncio.run(): asyncio.run closes the thread's event loop and the
+# later tests that call asyncio.get_event_loop() failed in CI (24 failures, PR #91 first run).
 def _services(monkeypatch, birth, study_date=None, study_patient=None, fail_study=False):
     from app.core import container
 
@@ -147,29 +148,29 @@ PID, SID = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-2222
 FILE_ID = f"patients/{PID}/studies/{SID}/series/33333333-3333-4333-8333-333333333333/x.gz"
 
 
-def test_age_is_taken_on_the_study_date(monkeypatch):
+async def test_age_is_taken_on_the_study_date(monkeypatch):
     from app.api.routes.segmentation_analysis import patient_age_for_dis
     _services(monkeypatch, date(1970, 6, 15), datetime(2021, 6, 14, 9, 0, tzinfo=timezone.utc), PID)
-    assert asyncio.run(patient_age_for_dis(FILE_ID)) == (50, "study_date")       # the day before the birthday
+    assert await patient_age_for_dis(FILE_ID) == (50, "study_date")       # the day before the birthday
     _services(monkeypatch, date(1970, 6, 15), datetime(2021, 6, 15, 9, 0, tzinfo=timezone.utc), PID)
-    assert asyncio.run(patient_age_for_dis(FILE_ID)) == (51, "study_date")
+    assert await patient_age_for_dis(FILE_ID) == (51, "study_date")
 
 
-def test_age_falls_back_to_today_when_the_study_date_cannot_be_read(monkeypatch):
+async def test_age_falls_back_to_today_when_the_study_date_cannot_be_read(monkeypatch):
     from app.api.routes.segmentation_analysis import patient_age_for_dis, completed_years
     _services(monkeypatch, date(1960, 1, 1), fail_study=True)
-    assert asyncio.run(patient_age_for_dis(FILE_ID)) == (completed_years(date(1960, 1, 1), date.today()), "today")
+    assert await patient_age_for_dis(FILE_ID) == (completed_years(date(1960, 1, 1), date.today()), "today")
     # a study of another patient is never used
     _services(monkeypatch, date(1960, 1, 1), datetime(1990, 1, 1, tzinfo=timezone.utc), "another")
-    assert asyncio.run(patient_age_for_dis(FILE_ID))[1] == "today"
+    assert (await patient_age_for_dis(FILE_ID))[1] == "today"
 
 
-def test_age_unknown_without_patient_or_birth_date(monkeypatch):
+async def test_age_unknown_without_patient_or_birth_date(monkeypatch):
     from app.api.routes.segmentation_analysis import patient_age_for_dis
-    assert asyncio.run(patient_age_for_dis("f.nii.gz")) == (None, "unknown")
-    assert asyncio.run(patient_age_for_dis(None)) == (None, "unknown")
+    assert await patient_age_for_dis("f.nii.gz") == (None, "unknown")
+    assert await patient_age_for_dis(None) == (None, "unknown")
     _services(monkeypatch, None)
-    assert asyncio.run(patient_age_for_dis(FILE_ID)) == (None, "unknown")
+    assert await patient_age_for_dis(FILE_ID) == (None, "unknown")
 
 
 def test_cached_result_gets_this_requests_block():
