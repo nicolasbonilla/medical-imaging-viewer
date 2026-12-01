@@ -56,6 +56,7 @@ from app.utils import load_nifti_from_bytes
 # never carries spacing, so resolve_voxel_spacing(seg_metadata) ALWAYS raised and these
 # region routes returned 500 for every call (found 2026-09-28).
 from app.api.routes.segmentation_analysis import _voxel_spacing_from_source_image
+from app.api.routes.segmentation_analysis import patient_age_for_dis   # REQ-SAFE-064 / RC-138
 from app.services import dis_review_gate as dis_gate   # PRB-003 (RC-070)
 
 
@@ -555,8 +556,12 @@ async def classify_regions(
                 metadata.analysis_data = {**(metadata.analysis_data or {}), "classification": response_data}
                 review = dis_gate.review_state(metadata, classified_mask)
                 if review["confirmed"]:
-                    dis_result = dis_gate.evaluated(
-                        compute_dis_criteria(classified_mask, label_map, voxel_spacing), review)
+                    # REQ-SAFE-064 / RC-138: the patient's age for the 2024 additional-evidence block (no DIS result
+                    # depends on it; the DIS route rebuilds the block on every request)
+                    age_years, age_basis = await patient_age_for_dis(getattr(metadata, "file_id", None))
+                    dis_criteria = compute_dis_criteria(classified_mask, label_map, voxel_spacing, age_years=age_years)
+                    dis_criteria["additional_evidence_2024"]["age_basis"] = age_basis
+                    dis_result = dis_gate.evaluated(dis_criteria, review)
                 else:
                     dis_result = dis_gate.not_evaluated(segmentation_id, review)
                 dis_result["segmentation_id"] = segmentation_id

@@ -2,7 +2,7 @@
  "schema": "mstool.agent-card/1",
  "status": "DRAFT, PENDING owner approval (REQ-AGT-005; RC-117; SOUP-AI-002)",
  "agent_id": "ms-clinical-assistant",
- "card_version": "2026-11-25.1",
+ "card_version": "2026-12-01.1",
  "model": {
   "id": null,
   "control": "client",
@@ -182,8 +182,8 @@
    "source": "backend/app/mcp/imaging_server.py"
   },
   "mcp.ms_clinical_server.instructions": {
-   "sha256": "d5941a3c256363089f4d21574332c8b8db6715ead696154be6ea244e01606630",
-   "chars": 3556,
+   "sha256": "330b34d8b395e92d8c81240a55a63ac9153af3a113dcef8993e68a8a6f09ef49",
+   "chars": 3945,
    "source": "backend/app/mcp/ms_clinical_server.py"
   },
   "mcp.ms_clinical_server.resource[prompts://ms-longitudinal-workflow]": {
@@ -297,6 +297,12 @@
    "date": "2026-11-25",
    "card_version": "2026-11-25.1",
    "what": "PRB-033 (REQ-SAFE-063): the ms-clinical-mcp instructions and dis_interpretation say that automatic marking marks spots in many people without known neurological disease, in different regions and not only next to the ventricles (before: in most healthy brains), and that a met result also occurs in many older adults and can occur in vascular white matter disease (before: in most of both), because the former wording rested on an unpublished study and on data not cleared for the product. Information only: no tool, argument, scope or data path changed. Template hash refreshed.",
+   "approved_by": null
+  },
+  {
+   "date": "2026-12-01",
+   "card_version": "2026-12-01.1",
+   "what": "RC-138 (REQ-SAFE-064), DRAFT - PENDING owner approval: after a met brain-DIS result, summarize_dis_items also returns `additional_evidence_note` - the 2024 McDonald rule that people older than 50 years or with vascular comorbidities, vascular risk factors or migraine need additional evidence (spinal cord lesion, CSF-specific oligoclonal bands or kappa free light chain index of at least 6.1, or central vein sign by Select 6) that the brain MRI count does not provide; 'could not be checked' when the age or vascular risk is not known. The instructions ask the assistant to give it and never to present it as a diagnosis. The patient's age is removed from the DIS block the assistant receives. Information only: no tool, argument, scope or data path changed. Template hash refreshed.",
    "approved_by": null
   }
  ]

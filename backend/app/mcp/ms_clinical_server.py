@@ -59,6 +59,10 @@ mcp = FastMCP(
         "matter disease, not evidence of multiple sclerosis on its own (RC-134). Only lesions of at least 3 mm in "
         "their largest extent count toward it. After a not-met result, give its `dis_interpretation` too: a not-met "
         "result does not exclude multiple sclerosis (RC-136).\n"
+        "- After a met brain-DIS result, also give its `additional_evidence_note` when present (RC-138): in people "
+        "older than 50 years or with vascular comorbidities, vascular risk factors or migraine, the 2024 criteria "
+        "ask for additional evidence that this brain MRI count does not provide. Never say it was checked when the "
+        "note says it could not be checked, and never present it as a diagnosis.\n"
         "- The central vein sign (CVS) and paramagnetic rim lesions (PRL) need "
         "susceptibility-sensitive MRI and a human reading. They give supportive evidence "
         "only in specific situations defined by the criteria; report the clinician-recorded "
@@ -103,6 +107,44 @@ DIS_INTERPRETATION_NOT_MET = (
     "is not met does not exclude multiple sclerosis: the spinal cord and optic nerve were not assessed, and "
     "lesions below the minimum size are not counted."
 )
+# RC-138 (REQ-SAFE-064): the 2024 McDonald rule for people older than 50 years or with vascular comorbidities, vascular
+# risk factors or migraine — the same English texts as the backend's
+# `lesion_analysis_service.ADDITIONAL_EVIDENCE_2024_NOTE` (a test checks they are equal). Chosen from the backend's
+# `additional_evidence_2024.applies`: True -> "applies", None or a block the backend did not send -> "could not be
+# checked"; False -> no note. Mirrored, not imported (as above).
+ADDITIONAL_EVIDENCE_NOTE_APPLIES = (
+    "This rule applies to this person: in people older than 50 years, or with vascular comorbidities, vascular risk "
+    "factors or migraine, the 2024 McDonald criteria ask for additional evidence to support a diagnosis of MS: a "
+    "spinal cord lesion, CSF-specific oligoclonal bands or a kappa free light chain index of at least 6.1, or the "
+    "central vein sign (Select 6). This brain MRI count does not provide it."
+)
+ADDITIONAL_EVIDENCE_NOTE_UNKNOWN = (
+    "Whether this rule applies could not be checked (age or vascular risk not known): in people older than 50 years, "
+    "or with vascular comorbidities, vascular risk factors or migraine, the 2024 McDonald criteria ask for additional "
+    "evidence to support a diagnosis of MS: a spinal cord lesion, CSF-specific oligoclonal bands or a kappa free light "
+    "chain index of at least 6.1, or the central vein sign (Select 6). This brain MRI count does not provide it."
+)
+
+
+def additional_evidence_note(dis):
+    """RC-138: the note that follows a met result, or None (not met, not evaluated, or the rule does not apply)."""
+    if not (isinstance(dis, dict) and dis.get("evaluation_status") == "evaluated" and dis.get("dis_met") is True):
+        return None
+    block = dis.get("additional_evidence_2024")
+    applies = block.get("applies") if isinstance(block, dict) else None
+    if applies is False:
+        return None
+    return ADDITIONAL_EVIDENCE_NOTE_APPLIES if applies is True else ADDITIONAL_EVIDENCE_NOTE_UNKNOWN
+
+
+def _without_age(dis):
+    """RC-138: the assistant gets whether the rule applies, never the patient's age."""
+    block = dis.get("additional_evidence_2024") if isinstance(dis, dict) else None
+    if not isinstance(block, dict):
+        return dis
+    return {**dis, "additional_evidence_2024": {k: v for k, v in block.items() if k != "age_years"}}
+
+
 REGIONS_ARE_NOT_DIS = (
     "Regions not confirmed by a radiologist are candidates to verify; not a DIS assessment. Never derive "
     "dissemination in space from them: DIS is reported only by summarize_dis_items, when a radiologist "
@@ -204,7 +246,7 @@ async def summarize_dis_items(segmentation_id: str) -> dict:
         {"dis_assessment", "lesion_analysis", "clinician_recorded_cvs", "clinician_recorded_prl",
          "criteria_version", "not_evaluable_from_brain_mri"}
     """
-    dis = only_evaluated_dis(await api_get(f"/segmentation/{segmentation_id}/dis-assessment"))
+    dis = _without_age(only_evaluated_dis(await api_get(f"/segmentation/{segmentation_id}/dis-assessment")))
     analysis = await api_get(f"/segmentation/{segmentation_id}/lesion-analysis")
     seg = await api_get(f"/segmentation/{segmentation_id}")
     analysis_data = (seg.get("metadata") or {}).get("analysis_data") or {}
@@ -214,6 +256,8 @@ async def summarize_dis_items(segmentation_id: str) -> dict:
         # RC-134: an evaluated result always travels with what it does not mean (RC-136: a not-met one with its own)
         **({"dis_interpretation": DIS_INTERPRETATION if dis.get("dis_met") is True else DIS_INTERPRETATION_NOT_MET}
            if evaluated else {}),
+        # RC-138: after a met result, the 2024 additional-evidence note (applies, or could not be checked)
+        **({"additional_evidence_note": additional_evidence_note(dis)} if additional_evidence_note(dis) else {}),
         "lesion_analysis": analysis,
         "clinician_recorded_cvs": analysis_data.get("cvs_summary"),
         "clinician_recorded_prl": analysis_data.get("prl_summary"),

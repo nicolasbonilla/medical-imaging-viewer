@@ -254,6 +254,124 @@ def analyze_lesions(
     }
 
 
+# REQ-SAFE-064, RC-138 (HAZ-008; DRAFT — PENDING owner approval): the 2024 McDonald rule for people older than
+# 50 years or with vascular comorbidities, vascular risk factors or migraine. Source (open, read): Solomon et al.,
+# Neurology 2026 (PMC13528897), table 1: "Age >50, vascular comorbidities, vascular risk factors, or migraine" ->
+# one of "CSF-restricted OCBs", "Intrathecal kappa free light chains index >=6.1", "Select 6 CVS" or ">=1 spinal cord
+# lesion"; original: Montalban et al., Lancet Neurology 2025 (PMID 40975101). It is a requirement for the DIAGNOSIS: it
+# does not change the definition of dissemination in space, and nothing below changes `dis_met_brain` or
+# `dis_met_full`. The threshold is strictly MORE than 50 years (51 applies, 50 does not). The number of oligoclonal
+# bands is not written (the source gives two different numbers); the text says "CSF-specific oligoclonal bands".
+ADDITIONAL_EVIDENCE_AGE_THRESHOLD_YEARS = 50
+ADDITIONAL_EVIDENCE_2024_NOTE = {
+    # applies is True: the person is older than 50 years or the clinician entered vascular risk or migraine
+    "applies": {
+        "en": "This rule applies to this person: in people older than 50 years, or with vascular comorbidities, "
+              "vascular risk factors or migraine, the 2024 McDonald criteria ask for additional evidence to support "
+              "a diagnosis of MS: a spinal cord lesion, CSF-specific oligoclonal bands or a kappa free light chain "
+              "index of at least 6.1, or the central vein sign (Select 6). This brain MRI count does not provide it.",
+        "es": "Esta regla se aplica a esta persona: en personas mayores de 50 años, o con comorbilidades vasculares, "
+              "factores de riesgo vascular o migraña, los criterios de McDonald 2024 piden pruebas adicionales que "
+              "apoyen un diagnóstico de esclerosis múltiple: una lesión en la médula espinal, bandas oligoclonales "
+              "específicas del LCR o un índice de cadenas ligeras libres kappa de al menos 6,1, o el signo de la vena "
+              "central (Select 6). Este recuento en la RM cerebral no las aporta.",
+        "de": "Diese Regel gilt für diese Person: Bei Menschen über 50 Jahren oder mit vaskulären Begleiterkrankungen, "
+              "vaskulären Risikofaktoren oder Migräne verlangen die McDonald-Kriterien 2024 zusätzliche Befunde, die "
+              "eine MS-Diagnose stützen: eine Läsion im Rückenmark, liquorspezifische oligoklonale Banden oder einen "
+              "Kappa-Index freier Leichtketten von mindestens 6,1 oder das Zentralvenenzeichen (Select 6). Diese "
+              "Zählung im Hirn-MRT liefert sie nicht.",
+    },
+    # applies is None: the age is not known (and no vascular risk was entered), or the age is 50 or less and the
+    # vascular risk was not entered — the application says it could not be checked, it never stays silent
+    "unknown": {
+        "en": "Whether this rule applies could not be checked (age or vascular risk not known): in people older than "
+              "50 years, or with vascular comorbidities, vascular risk factors or migraine, the 2024 McDonald criteria "
+              "ask for additional evidence to support a diagnosis of MS: a spinal cord lesion, CSF-specific "
+              "oligoclonal bands or a kappa free light chain index of at least 6.1, or the central vein sign "
+              "(Select 6). This brain MRI count does not provide it.",
+        "es": "No se pudo comprobar si esta regla se aplica (edad o riesgo vascular desconocidos): en personas mayores "
+              "de 50 años, o con comorbilidades vasculares, factores de riesgo vascular o migraña, los criterios de "
+              "McDonald 2024 piden pruebas adicionales que apoyen un diagnóstico de esclerosis múltiple: una lesión en "
+              "la médula espinal, bandas oligoclonales específicas del LCR o un índice de cadenas ligeras libres kappa "
+              "de al menos 6,1, o el signo de la vena central (Select 6). Este recuento en la RM cerebral no las aporta.",
+        "de": "Ob diese Regel gilt, konnte nicht geprüft werden (Alter oder vaskuläres Risiko unbekannt): Bei Menschen "
+              "über 50 Jahren oder mit vaskulären Begleiterkrankungen, vaskulären Risikofaktoren oder Migräne verlangen "
+              "die McDonald-Kriterien 2024 zusätzliche Befunde, die eine MS-Diagnose stützen: eine Läsion im "
+              "Rückenmark, liquorspezifische oligoklonale Banden oder einen Kappa-Index freier Leichtketten von "
+              "mindestens 6,1 oder das Zentralvenenzeichen (Select 6). Diese Zählung im Hirn-MRT liefert sie nicht.",
+    },
+}
+# What counts as this evidence among the clinician's entries: `cvs_positive` does not, because it is not recorded
+# whether the central vein sign was read with the Select 6 method.
+ADDITIONAL_EVIDENCE_2024_EVIDENCE_NOTE = {
+    "en": "Counted as this evidence: a spinal cord lesion or a CSF-specific finding entered by the clinician. A central "
+          "vein sign entered here is not counted: it is not recorded whether it was read with the Select 6 method.",
+    "es": "Cuenta como esta prueba: una lesión en la médula espinal o un hallazgo específico del LCR introducidos por "
+          "el clínico. Un signo de la vena central introducido aquí no cuenta: no consta si se leyó con el método "
+          "Select 6.",
+    "de": "Als dieser Befund zählt: eine Läsion im Rückenmark oder ein liquorspezifischer Befund, vom Kliniker "
+          "eingetragen. Ein hier eingetragenes Zentralvenenzeichen zählt nicht: Es ist nicht festgehalten, ob es mit "
+          "der Select-6-Methode gelesen wurde.",
+}
+
+
+def additional_evidence_2024(
+    age_years: Optional[float] = None,
+    vascular_risk_or_migraine: Optional[bool] = None,
+    *,
+    spinal_cord_involved: Optional[bool] = None,
+    csf_specific: Optional[bool] = None,
+    age_basis: Optional[str] = None,
+) -> dict:
+    """REQ-SAFE-064 / RC-138: the 2024 McDonald additional-evidence block (information for safety, never a diagnosis
+    and never a change of the DIS computation).
+
+    `applies`: True when the age is more than 50 years or vascular risk / migraine is True; False when the age is 50
+    or less and vascular risk / migraine is False; None when it cannot be known. `evidence_supplied`: True when the
+    clinician entered a spinal cord lesion or a CSF-specific finding; False when what was entered is False; None when
+    nothing was entered (the central vein sign does not count: see ADDITIONAL_EVIDENCE_2024_EVIDENCE_NOTE).
+    `age_basis` (set by the route): "study_date", "today" or "unknown"."""
+    # IEC 62304 Class C — input validation (REQ-SAFE-005)
+    if age_years is not None:
+        if isinstance(age_years, bool) or not isinstance(age_years, (int, float)) or not np.isfinite(age_years) \
+                or age_years < 0:
+            raise ValueError(f"age_years must be a non-negative number or None, got {age_years!r}")
+    for name, value in (("vascular_risk_or_migraine", vascular_risk_or_migraine),
+                        ("spinal_cord_involved", spinal_cord_involved), ("csf_specific", csf_specific)):
+        if value is not None and not isinstance(value, bool):
+            raise ValueError(f"{name} must be True, False or None, got {value!r}")
+
+    if vascular_risk_or_migraine is True or (age_years is not None
+                                             and age_years > ADDITIONAL_EVIDENCE_AGE_THRESHOLD_YEARS):
+        applies: Optional[bool] = True
+    elif age_years is not None and vascular_risk_or_migraine is False:
+        applies = False         # 50 or less, and the clinician entered no vascular risk and no migraine
+    else:
+        applies = None          # not known: never read as "does not apply"
+
+    supplied = [v for v in (spinal_cord_involved, csf_specific) if v is not None]
+    evidence_supplied: Optional[bool] = (True if any(v is True for v in supplied)
+                                         else False if supplied else None)
+
+    variant = {True: "applies", None: "unknown"}.get(applies)
+    note_i18n = dict(ADDITIONAL_EVIDENCE_2024_NOTE[variant]) if variant else None
+    return {
+        "applies": applies,
+        "age_years": age_years,
+        "age_basis": age_basis,
+        "age_threshold_years": ADDITIONAL_EVIDENCE_AGE_THRESHOLD_YEARS,
+        "vascular_risk_or_migraine": vascular_risk_or_migraine,
+        "evidence_supplied": evidence_supplied,
+        "cvs_counted": False,
+        "note": note_i18n["en"] if note_i18n else None,
+        "note_i18n": note_i18n,
+        "evidence_note": ADDITIONAL_EVIDENCE_2024_EVIDENCE_NOTE["en"],
+        "evidence_note_i18n": dict(ADDITIONAL_EVIDENCE_2024_EVIDENCE_NOTE),
+        "changes_dis": False,
+        "source": "McDonald 2024 (Montalban et al., Lancet Neurology 2025); table 1 of Solomon et al., Neurology 2026",
+    }
+
+
 def compute_dis_criteria(
     mask_3d: np.ndarray,
     labels: Optional[dict[int, str]] = None,
@@ -271,6 +389,11 @@ def compute_dis_criteria(
     cvs_positive: Optional[bool] = None,
     prl_present: Optional[bool] = None,
     csf_specific: Optional[bool] = None,
+    # REQ-SAFE-064 / RC-138: the person's age in completed years (None = not known) and the clinician's entry of
+    # vascular comorbidities, vascular risk factors or migraine (None = not entered). They only fill the
+    # `additional_evidence_2024` block; no DIS result depends on them.
+    age_years: Optional[float] = None,
+    vascular_risk_or_migraine: Optional[bool] = None,
 ) -> dict:
     """
     Evaluate McDonald 2024 Dissemination in Space (DIS) criteria.
@@ -302,12 +425,17 @@ def compute_dis_criteria(
         voxel_spacing: (dz, dy, dx) in mm — used for minimum volume filter.
         spinal_cord_involved / optic_nerve_involved: external topography evidence.
         cvs_positive / prl_present / csf_specific: supportive specificity markers.
+        age_years / vascular_risk_or_migraine: only for the `additional_evidence_2024` block (RC-138).
 
     Returns:
         Dict with McDonald 2024 DIS assessment integrating brain regions and any
         supplied external evidence.
     """
     voxel_spacing = require_spacing(voxel_spacing, caller="compute_dis_criteria")
+    # REQ-SAFE-064 / RC-138: built (and its inputs validated) first; added to the result unchanged at the end
+    additional_evidence = additional_evidence_2024(
+        age_years, vascular_risk_or_migraine,
+        spinal_cord_involved=spinal_cord_involved, csf_specific=csf_specific)
     # IEC 62304 Class C — Input validation (REQ-SAFE-005)
     if not isinstance(mask_3d, np.ndarray):
         raise ValueError("mask_3d must be a numpy ndarray")
@@ -437,6 +565,9 @@ def compute_dis_criteria(
             "source": "MAGNIMS 2021 (lesion of at least 3 mm in its long axis)",
         },
         "below_size_lesion_count": below_size_total,
+        # REQ-SAFE-064 / RC-138: the 2024 rule for people older than 50 years or with vascular risk or migraine —
+        # information for safety; it changes no DIS result above
+        "additional_evidence_2024": additional_evidence,
         "dwm_lesion_count": dwm_lesion_count,
         "dwm_voxels": dwm_voxels,
         "has_active_lesions": has_active,
