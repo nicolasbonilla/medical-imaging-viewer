@@ -40,7 +40,7 @@
 | 1.22 (draft) | 2026-11-21 | Development Team | Slice thickness of the original acquisition in the verified report (Addendum F): REQ-FUNC-122 (RC-135); branch `feat/report-slice-thickness`, stacked on PR #85, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-21 (PR #86). |
 | 1.24 (draft) | 2026-11-25 | Development Team | Statements of the device about people without MS rest on checked sources (Addendum H): REQ-SAFE-063 (RC-137); REQ-SAFE-040 and REQ-SAFE-061 reworded; from PRB-033; branch `fix/papers-record-and-notices`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-26 (PR #88). The manuscript named as origin of Addenda E and F ("paper 1", medRxiv MEDRXIV/2026/368633) was declined on 2026-11-22 and is not published: those texts are kept as history. |
 | 1.23 (draft) | 2026-11-21 | Development Team | A met brain-DIS result qualified in its own sentence; the interpretation after every evaluated result (Addendum G): REQ-SAFE-062 (RC-136), from paper 2's experiment E5; branch `feat/report-dis-qualifier`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-21 (PR #87). |
-| 1.25 (draft) | 2026-12-01 | Development Team | The 2024 McDonald rule for people older than 50 years or with vascular comorbidities, vascular risk factors or migraine (Addendum I): REQ-SAFE-064 (RC-138); branch `feat/mcdonald-2024-over-50`, not merged, not deployed. **DRAFT, PENDING owner approval.** |
+| 1.25 (draft) | 2026-12-01 | Development Team | The 2024 McDonald rule for people older than 50 years or with vascular comorbidities, vascular risk factors or migraine (Addendum I): REQ-SAFE-064 (RC-138); branch `feat/mcdonald-2024-over-50`, not merged, not deployed. **N. G. Bonilla Vargas — approved 2026-12-02 (PR #91).** |
 
 ---
 
@@ -520,7 +520,7 @@ in the investigational state.
 |----|-------------|----------|-------|--------------|-----------------------|
 | REQ-SAFE-063 | A statement of the device about how often, or where, automatic results occur in people without multiple sclerosis shall rest on data whose licence permits the use in the product or on published literature, recorded in the Risk Management File; no source file, text or packaged asset of the application shall cite an unpublished manuscript as published, or carry the figures of the internal studies of SibBMS, WMH 2017 or paper 2. Amends the wording of REQ-SAFE-040 and REQ-SAFE-061. | High | C | `backend/tests/unit/test_prb033_statements_rest_on_checked_sources.py`; `test_rc134_dis_interpretation.py`; `test_prb003_dis_requires_confirmed_segmentation.py`; frontend `LesionDashboard.papers.test.tsx`, `LesionDashboard.prb003.test.tsx`, `SegmentationPanel.prb003.test.tsx` | HAZ-008, HAZ-003 (RC-137) |
 
-## Addendum I — The 2024 McDonald rule for people older than 50 years or with vascular risk or migraine (DRAFT, PENDING owner approval)
+## Addendum I — The 2024 McDonald rule for people older than 50 years or with vascular risk or migraine (N. G. Bonilla Vargas — approved 2026-12-02 (PR #91))
 
 *Proposed 2026-12-01 on branch `feat/mcdonald-2024-over-50`; not merged, not deployed. Nothing in this addendum is approved until the owner records it. Source: Solomon et al., Neurology 2026 (PMC13528897), table 1 and text (read in full): "Age >50, vascular comorbidities, vascular risk factors, or migraine" -> one of "CSF-restricted OCBs", "Intrathecal kappa free light chains index >=6.1", "Select 6 CVS" or ">=1 spinal cord lesion"; original: Montalban et al., Lancet Neurology 2025, PMID 40975101 (abstract only read).*
 

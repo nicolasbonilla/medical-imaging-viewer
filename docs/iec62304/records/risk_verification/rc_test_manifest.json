@@ -1726,7 +1726,7 @@
       ],
       "requirement": "REQ-SAFE-064",
       "change": "branch feat/mcdonald-2024-over-50 (2026-12-01)",
-      "note": "DRAFT, PENDING owner approval. Research stage (owner decision 2026-11-14): CI + one review + owner sign-off; negative controls not run until clinical use. The lesion dashboard shows the note (LesionDashboard.rc138.test.tsx, CI)."
+      "note": "N. G. Bonilla Vargas — approved 2026-12-02 (PR #91). Research stage (owner decision 2026-11-14): CI + one review + owner sign-off; negative controls not run until clinical use. The lesion dashboard shows the note (LesionDashboard.rc138.test.tsx, CI)."
     }
   },
   "unverified_controls_note": [

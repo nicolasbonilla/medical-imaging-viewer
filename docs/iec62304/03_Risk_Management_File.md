@@ -65,7 +65,7 @@
 | 1.25 (draft) | 2026-11-21 | Development Team | Addendum F — slice thickness of the original acquisition in the verified report: cause (l) (HAZ-003, HAZ-015), RC-135; SRS Addendum F (REQ-FUNC-122); branch `feat/report-slice-thickness`, stacked on PR #85, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-21 (PR #86). |
 | 1.26 (draft) | 2026-11-21 | Development Team | Addendum G — a met DIS result qualified in its own sentence, the interpretation after every evaluated result: cause (m) (HAZ-008, HAZ-003), RC-136, from paper 2's experiment E5; SRS Addendum G (REQ-SAFE-062); branch `feat/report-dis-qualifier`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-21 (PR #87). |
 | 1.27 (draft) | 2026-11-25 | Development Team | Addendum H — statements about people without MS: causes (n), (o) (HAZ-008, HAZ-003), RC-137; RC-072 and RC-134 reworded; SRS Addendum H (REQ-SAFE-063); PRB-033; branch `fix/papers-record-and-notices`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-26 (PR #88). |
-| 1.28 (draft) | 2026-12-01 | Development Team | Addendum I — the 2024 McDonald rule for people older than 50 years or with vascular risk or migraine: cause (p) (HAZ-008), RC-138; SRS Addendum I (REQ-SAFE-064); branch `feat/mcdonald-2024-over-50`, not merged, not deployed. **DRAFT, PENDING owner approval.** |
+| 1.28 (draft) | 2026-12-01 | Development Team | Addendum I — the 2024 McDonald rule for people older than 50 years or with vascular risk or migraine: cause (p) (HAZ-008), RC-138; SRS Addendum I (REQ-SAFE-064); branch `feat/mcdonald-2024-over-50`, not merged, not deployed. **N. G. Bonilla Vargas — approved 2026-12-02 (PR #91).** |
 
 ---
 
@@ -1468,7 +1468,7 @@ Residual risk and limits (proposed): the change follows E5's findings and is del
 
 Residual risk and limits (proposed). (1) The protocols of the Dallas results (`PREREG-mimics-thickness.md` §2.5 and the November addendum) say that no number of them may appear in the product, its labelling or marketing: no number does, and "many" is a wording, not a figure; the numbers of this table are evidence of this file only. Owner decision: reading confirmed, N. G. Bonilla Vargas — approved 2026-11-26 (PR #88). (2) The internal results come from one cohort (two age groups, three tools) of unread images and their files are not in this repository; they are kept in the private copy. A spot may be a real nonspecific lesion, which the notice does not deny. (3) "Many" and "can be met" are weaker than "most": the reader still learns that a marked spot or a met result is nonspecific. (4) The evidence is of unreviewed output; a met result is shown only on a confirmed segmentation (RC-070). (5) The scan of the test recognises names, known figures and known wordings, not every rewording. (6) Addendum E's evidence columns and the records of PRB-003 and CAPA-016 are kept as written: they are the history of those decisions; this addendum says what they no longer support.
 
-## Addendum I — The 2024 McDonald rule for people older than 50 years or with vascular risk or migraine (DRAFT, PENDING owner approval)
+## Addendum I — The 2024 McDonald rule for people older than 50 years or with vascular risk or migraine (N. G. Bonilla Vargas — approved 2026-12-02 (PR #91))
 
 *Proposed 2026-12-01 on branch `feat/mcdonald-2024-over-50`; not merged, not deployed. SRS Addendum I (REQ-SAFE-064). Nothing in this addendum is approved until the owner records it.*
 
