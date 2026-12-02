@@ -334,6 +334,33 @@ DIS_INTERPRETATION: Dict[str, str] = {
           "Läsionen und des Gesamtbilds ist es kein Nachweis einer Multiplen Sklerose.",
 }
 
+# REQ-SAFE-064 / RC-138 (HAZ-008; DRAFT — PENDING owner approval): after a MET result, when the 2024 rule for people
+# older than fifty or with vascular risk or migraine applies or could not be checked (the server's
+# `additional_evidence_2024.applies` is True or None), the report says what that rule asks for and that this count does
+# not provide it. The dashboard's text (`lesion_analysis_service.ADDITIONAL_EVIDENCE_2024_NOTE`) has numbers; this one
+# has none, for the same reasons as RC-134 above (every word joins the RC-065 device-word list; a number could equal
+# one of the patient's own; "McDonald" is a surname): "50 years" -> "fifty years", "a kappa free light chain index of at
+# least 6.1" -> "an elevated kappa free light chain index", "the central vein sign (Select 6)" -> "the central vein
+# sign", "the 2024 McDonald criteria" -> "the current criteria for multiple sclerosis". And, for the frozen claim check
+# that reads the whole assembled report: no "diagnosis of multiple sclerosis" (lexicon L1 refuses it whatever the
+# context), and the spinal cord only in a sentence that says this count has not provided it (E3). One wording for
+# "applies" and "could not be checked": the sentence is conditional, so the record and the report never tell the model
+# the patient's age group.
+DIS_ADDITIONAL_EVIDENCE: Dict[str, str] = {
+    "en": "In people older than fifty years, or with vascular comorbidities, vascular risk factors or migraine, the "
+          "current criteria for multiple sclerosis ask for additional evidence, which this brain MRI count has not "
+          "provided: a spinal cord lesion, cerebrospinal fluid-specific oligoclonal bands or an elevated kappa free "
+          "light chain index, or the central vein sign.",
+    "es": "En personas mayores de cincuenta años, o con comorbilidades vasculares, factores de riesgo vascular o "
+          "migraña, los criterios actuales de la esclerosis múltiple piden pruebas adicionales, que este recuento en "
+          "la RM cerebral no aporta: una lesión en la médula espinal, bandas oligoclonales específicas del líquido "
+          "cefalorraquídeo o un índice elevado de cadenas ligeras libres kappa, o el signo de la vena central.",
+    "de": "Bei Menschen über fünfzig Jahren oder mit vaskulären Begleiterkrankungen, vaskulären Risikofaktoren oder "
+          "Migräne verlangen die aktuellen Kriterien der Multiplen Sklerose zusätzliche Befunde, die in dieser Zählung "
+          "im Hirn-MRT nicht enthalten sind: eine Läsion im Rückenmark, liquorspezifische oligoklonale Banden oder "
+          "einen erhöhten Kappa-Index freier Leichtketten oder das Zentralvenenzeichen.",
+}
+
 
 def _dis_not_evaluated_line(lang: str) -> str:
     from app.services.dis_review_gate import NOT_EVALUATED_LINE   # the app's own sentence (RC-070)
@@ -375,6 +402,7 @@ T: Dict[str, Dict[str, str]] = {
         "dis_ext": "Spinal cord and optic nerve: not assessed.",
         "dis_interp": DIS_INTERPRETATION["en"],
         "dis_interp_notmet": DIS_INTERPRETATION_NOT_MET["en"],
+        "dis_additional": DIS_ADDITIONAL_EVIDENCE["en"],   # RC-138
         # (not "which do not count": "do" is a surname the RC-065 tripwire must keep reporting alone)
         "dis_below_size": "Lesions in these regions under {d} mm in their largest extent, not counted toward "
                           "dissemination in space: {k}.",
@@ -451,6 +479,7 @@ T: Dict[str, Dict[str, str]] = {
         "dis_ext": "Médula espinal y nervio óptico: no evaluados.",
         "dis_interp": DIS_INTERPRETATION["es"],
         "dis_interp_notmet": DIS_INTERPRETATION_NOT_MET["es"],
+        "dis_additional": DIS_ADDITIONAL_EVIDENCE["es"],   # RC-138
         "dis_below_size": "Lesiones de estas regiones de menos de {d} mm en su mayor extensión, que no cuentan para la "
                           "diseminación en el espacio: {k}.",
         "not_included": "Aportado pero no incluido en este borrador verificado: {items}.",
@@ -525,6 +554,7 @@ T: Dict[str, Dict[str, str]] = {
         "dis_ext": "Rückenmark und Sehnerv: nicht beurteilt.",
         "dis_interp": DIS_INTERPRETATION["de"],
         "dis_interp_notmet": DIS_INTERPRETATION_NOT_MET["de"],
+        "dis_additional": DIS_ADDITIONAL_EVIDENCE["de"],   # RC-138
         "dis_below_size": "Läsionen dieser Regionen unter {d} mm größter Ausdehnung, die nicht für die räumliche "
                           "Dissemination zählen: {k}.",
         "not_included": "Übermittelt, aber nicht in diesen geprüften Entwurf aufgenommen: {items}.",
@@ -723,6 +753,10 @@ def build_view(findings_payload: Dict[str, Any], volumetry_payload: Optional[Dic
                        # RC-136 (review of PR #87, finding 4): a not-met result gets its own interpretation
                        "interpretation": (DIS_INTERPRETATION["en"] if dis_block.get("dis_met") is True
                                           else DIS_INTERPRETATION_NOT_MET["en"])}
+        if dis_block.get("dis_met") is True and dis_block.get("additional_evidence_note") is True:
+            # RC-138 (REQ-SAFE-064): after a met result, what the 2024 rule for people older than fifty or with
+            # vascular risk or migraine asks for, which this count does not provide
+            view["dis"]["additional_evidence"] = DIS_ADDITIONAL_EVIDENCE["en"]
         k = _count(dis_block.get("regions_with_lesions"))
         if k is not None:
             # absent when not computed (R6): the frozen check then refuses any count of regions (it compares with -1)
@@ -918,7 +952,8 @@ RENDERED_FINDINGS = ("lesion_analysis", "dis_assessment", "longitudinal")
 _RENDERED_LESION_KEYS = ("total_count", "total_burden_mm3", "total_burden_ml", "size_distribution", "region_status",
                          "regions")
 _RENDERED_DIS_KEYS = ("evaluation_status", "dis_met", "regions_with_lesions", "region_details",
-                      "below_size_lesion_count")   # RC-133: the lesions under 3 mm, stated in the findings
+                      "below_size_lesion_count",   # RC-133: the lesions under 3 mm, stated in the findings
+                      "additional_evidence_2024")  # RC-138: only whether its note is shown (see rendered_request)
 _RENDERED_VOLUMES = ("total_brain_volume_ml", "intracranial_volume_ml")
 
 
@@ -956,6 +991,11 @@ def rendered_request(findings: Any, volumetry: Any) -> Tuple[Dict[str, Any], Opt
         if isinstance(sub.get("region_details"), dict):
             sub["region_details"] = {name: ({"present": info.get("present")} if isinstance(info, dict) else info)
                                      for name, info in sub["region_details"].items()}
+        if "additional_evidence_2024" in sub:
+            # RC-138: only whether the 2024 note is shown — never the age, its basis or the clinician's entries
+            # (no sex or age reaches the model). Not "False" (it does not apply) only when the server said so.
+            ae = sub["additional_evidence_2024"]
+            sub["additional_evidence_2024"] = {"note_shown": not (isinstance(ae, dict) and ae.get("applies") is False)}
         # seventh review of PR #78, I2: a DIS block present in the request is never dropped — without any rendered key
         # it is the gate's "not evaluated" state (never "met"), so the draft states it
         out["dis_assessment"] = sub or {"evaluation_status": "not_evaluated"}
@@ -1096,6 +1136,8 @@ def skeleton(view: Dict[str, Any], lang: str) -> Tuple[List[str], Optional[List[
         # (RC-133 left one region with lesions under 3 mm) whose region line still listed lesions in 2 regions; a not-met
         # result gets its own wording, which says that it does not exclude MS (review of PR #87, finding 4)
         f.append(t["dis_interp"] if dis["dis_met_brain"] else t["dis_interp_notmet"])
+        if dis["dis_met_brain"] and dis.get("additional_evidence"):
+            f.append(t["dis_additional"])      # RC-138 (REQ-SAFE-064)
     elif dis["status"] == "not evaluated":
         dis_s = _dis_not_evaluated_line(lang)
         f.append(dis_s)
@@ -1130,6 +1172,9 @@ def skeleton(view: Dict[str, Any], lang: str) -> Tuple[List[str], Optional[List[
     imp = (([t[imp_key].format(count=count.rstrip("."))] if lesions_in else []) + ([dis_s] if dis["status"] == "evaluated" else [])
            # RC-134: the impression repeats a met result only with its interpretation
            + ([t["dis_interp"]] if dis["status"] == "evaluated" and dis["dis_met_brain"] else [])
+           # RC-138: and with the 2024 additional-evidence note when the record carries it
+           + ([t["dis_additional"]] if dis["status"] == "evaluated" and dis["dis_met_brain"]
+              and dis.get("additional_evidence") else [])
            + ([comp[0]] if comp else []))
     all_items = t["lim_items"].split("|")
     entry = (view.get("clinician_entry") or {}).get("clinical_indication") is True   # sixth review, W2
@@ -1784,6 +1829,9 @@ _BRANCHES: Dict[str, Dict[str, Any]] = {
                             "size_distribution": {"small": 4, "medium": 2, "large": 1}}},
     "dis": {"not_evaluated": {"evaluation_status": "not_evaluated"},
             "evaluated_met": {**_SC_EVALUATED, "dis_met": True}, "evaluated_not_met": {**_SC_EVALUATED, "dis_met": False},
+            # RC-138: a met result with the 2024 additional-evidence note (the rule applies or could not be checked)
+            "evaluated_met_additional_evidence": {**_SC_EVALUATED, "dis_met": True,
+                                                  "additional_evidence_2024": {"applies": None}},
             # RC-133: lesions under 3 mm in the DIS regions (the findings line that states them)
             "evaluated_below_size": {**_SC_EVALUATED, "dis_met": False, "below_size_lesion_count": 2}},
     # RC-135: the original acquisition's slice thickness, as the route reads it (absent in the base case)

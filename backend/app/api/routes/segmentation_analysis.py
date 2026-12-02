@@ -624,6 +624,73 @@ async def lesion_table(segmentation_id, segmentation_service, storage_service) -
     return result
 
 
+def completed_years(birth, on) -> int:
+    """Age in completed years on a date (a birthday not yet reached that year is not counted)."""
+    return on.year - birth.year - ((on.month, on.day) < (birth.month, birth.day))
+
+
+async def patient_age_for_dis(file_id) -> tuple:
+    """REQ-SAFE-064 / RC-138: (age in completed years, basis) of the segmented image's patient, for the 2024 McDonald
+    additional-evidence block — on the study date when the study and its date can be read, otherwise today.
+
+    The patient and the study come from the image's own storage path (`patients/{id}/studies/{id}/...`; the route
+    has already authorized this segmentation's patient). Anything that cannot be read gives (None, "unknown"): the
+    block then says it could not be checked, never "does not apply". Nothing is written; no identifier is logged."""
+    from datetime import date as _date
+    from uuid import UUID
+    from app.security.storage_access import extract_patient_id_from_path
+
+    patient_id = extract_patient_id_from_path(str(file_id)) if file_id else None
+    if patient_id is None:
+        return None, "unknown"
+    try:
+        from app.core.container import get_patient_service
+        patient = await get_patient_service().get_patient(UUID(patient_id))
+        birth = getattr(patient, "birth_date", None)
+    except Exception as e:  # noqa: BLE001 — an unreadable record is "unknown", never a failure of the DIS route
+        logger.warning("RC-138: patient birth date not readable for the DIS block (%s)", type(e).__name__)
+        return None, "unknown"
+    if isinstance(birth, datetime):
+        birth = birth.date()
+    if not isinstance(birth, _date):
+        return None, "unknown"
+
+    reference, basis = None, "today"
+    parts = str(file_id).split("/")
+    if len(parts) >= 4 and parts[2] == "studies":
+        try:
+            from app.core.container import get_study_service
+            study = await get_study_service().get_study(UUID(parts[3]))
+            study_patient = getattr(study, "patient_id", None)
+            if study_patient is None or str(study_patient) == patient_id:   # never another patient's study
+                study_date = getattr(study, "study_date", None)
+                if isinstance(study_date, datetime):
+                    reference = study_date.date()
+                elif isinstance(study_date, _date):
+                    reference = study_date
+        except Exception as e:  # noqa: BLE001 — no study date: today's date, and the block says so
+            logger.warning("RC-138: study date not readable for the DIS block (%s)", type(e).__name__)
+    if reference is not None:
+        basis = "study_date"
+    else:
+        reference = _date.today()
+    age = completed_years(birth, reference)
+    if age < 0:                              # a birth date after the reference date: not a usable age
+        return None, "unknown"
+    return age, basis
+
+
+def _with_additional_evidence(result: dict, external_evidence: dict, age_years, age_basis: str) -> dict:
+    """REQ-SAFE-064 / RC-138: the additional-evidence block of THIS request (the age of today's read and the evidence
+    the clinician entered now) — also on a cached result, which never carries another request's age or entries."""
+    from app.services.lesion_analysis_service import additional_evidence_2024
+    result["additional_evidence_2024"] = additional_evidence_2024(
+        age_years, external_evidence.get("vascular_risk_or_migraine"),
+        spinal_cord_involved=external_evidence.get("spinal_cord_involved"),
+        csf_specific=external_evidence.get("csf_specific"), age_basis=age_basis)
+    return result
+
+
 async def assess_dis(segmentation_id, segmentation_service, storage_service,
                      external_evidence: Optional[dict] = None, *, store: bool = True) -> dict:
     """The DIS assessment of a stored segmentation — evaluated only on classified, confirmed regions.
@@ -655,6 +722,9 @@ async def assess_dis(segmentation_id, segmentation_service, storage_service,
     # Only the brain-only assessment (no external evidence) is cached — a
     # parameterized result must not overwrite or be served from that cache.
     any_external = any(v is not None for v in external_evidence.values())
+    # REQ-SAFE-064 / RC-138: the patient's age for the 2024 additional-evidence block (it changes no DIS result, so
+    # it does not make the result uncacheable; the block is rebuilt for every request, also on a cached result)
+    age_years, age_basis = await patient_age_for_dis(getattr(metadata, "file_id", None))
 
     # Stale check — return the cached result if the mask hasn't changed and it was evaluated (a block
     # stored before PRB-003, or a "not evaluated" one, is never served as a result).
@@ -671,6 +741,7 @@ async def assess_dis(segmentation_id, segmentation_service, storage_service,
         logger.info("Returning cached DIS assessment for %s", segmentation_id)
         result = dict(cached["dis_assessment"])
         result["segmentation_id"] = segmentation_id
+        _with_additional_evidence(result, external_evidence, age_years, age_basis)   # RC-138
         return dis_gate.evaluated(result, state)
 
     # Build label map (from the snapshot of the labels the gate checked)
@@ -691,8 +762,9 @@ async def assess_dis(segmentation_id, segmentation_service, storage_service,
     )
 
     result = compute_dis_criteria(
-        masks_3d, label_map, voxel_spacing, **external_evidence
+        masks_3d, label_map, voxel_spacing, **external_evidence, age_years=age_years
     )
+    result["additional_evidence_2024"]["age_basis"] = age_basis     # RC-138: on which date the age was taken
     result["segmentation_id"] = segmentation_id
     result = dis_gate.evaluated(result, state)
 
@@ -736,6 +808,9 @@ async def get_dis_assessment(
     cvs_positive: Optional[bool] = None,
     prl_present: Optional[bool] = None,
     csf_specific: Optional[bool] = None,
+    # REQ-SAFE-064 / RC-138: vascular comorbidities, vascular risk factors or migraine, entered by the clinician
+    # (None = not entered). Only the 2024 additional-evidence block reads it; no DIS result depends on it.
+    vascular_risk_or_migraine: Optional[bool] = None,
 ):
     """
     Evaluate McDonald 2024 DIS (Dissemination in Space) criteria.
@@ -756,6 +831,7 @@ async def get_dis_assessment(
             "cvs_positive": cvs_positive,
             "prl_present": prl_present,
             "csf_specific": csf_specific,
+            "vascular_risk_or_migraine": vascular_risk_or_migraine,
         }
         # Second review of PR #68, N5: who confirmed is shown to radiologists and administrators only.
         return dis_gate.dis_for_viewer(

@@ -339,6 +339,12 @@ class _Projector:
             # RC-133: lesions of the DIS regions under 3 mm in largest extent (not counted toward DIS); only when the
             # result carries it (a block without it says nothing, never 0)
             o["below_size_lesion_count"] = self.count(dis.get("below_size_lesion_count"), "below_size_lesion_count")
+        if "additional_evidence_2024" in dis:
+            # RC-138 (REQ-SAFE-064): one yes/no — whether the 2024 additional-evidence note follows a met result. Not
+            # shown only when the server said the rule does not apply; never the age or the clinician's entries
+            ae = dis.get("additional_evidence_2024")
+            o["additional_evidence_note"] = not (isinstance(ae, dict) and (ae.get("note_shown") is False
+                                                                           or ae.get("applies") is False))
         o["has_active_lesions"] = dis.get("has_active_lesions") is True
         o["active_voxels"] = self.count(dis.get("active_voxels"), "active_voxels", _VOXELS_MAX)
         o["has_black_holes"] = dis.get("has_black_holes") is True

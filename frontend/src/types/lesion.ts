@@ -233,6 +233,17 @@ export interface DISEvaluated {
    *  extent), and how many components of the three DIS regions were below it. */
   lesion_size_rule?: { min_largest_extent_mm: number; min_volume_mm3: number; largest_extent: string; source: string };
   below_size_lesion_count?: number;
+  /** RC-138 (REQ-SAFE-064, DRAFT — PENDING owner approval): the 2024 McDonald rule for people older than 50 years or
+   *  with vascular risk or migraine. `applies` null = could not be checked; the note is written by the backend. */
+  additional_evidence_2024?: {
+    applies: boolean | null;
+    age_basis?: string | null;
+    evidence_supplied: boolean | null;
+    note: string | null;
+    note_i18n: Record<string, string> | null;
+    evidence_note?: string;
+    evidence_note_i18n?: Record<string, string>;
+  };
   dwm_lesion_count: number;
   dwm_voxels: number;
   has_active_lesions: boolean;

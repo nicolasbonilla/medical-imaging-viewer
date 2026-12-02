@@ -1715,6 +1715,18 @@
       "requirement": "REQ-SAFE-063",
       "change": "branch fix/papers-record-and-notices (2026-11-25)",
       "note": "Research stage (owner decision 2026-11-14): CI + one review + owner sign-off; negative controls not run until clinical use. N. G. Bonilla Vargas — approved 2026-11-26 (PR #88)."
+    },
+    "RC-138": {
+      "description": "The DIS block carries the 2024 McDonald additional-evidence block for people older than 50 years (strictly more than 50) or with vascular comorbidities, vascular risk factors or migraine: applies True / False / None, evidence supplied from the spinal cord and CSF entries (the central vein sign not counted), the age on the study date or today; after a met result the verified report and the assistant give its note when applies is True or None; no DIS result changes.",
+      "hazard": "HAZ-008",
+      "status": "unverified",
+      "implementation": "backend/app/services/lesion_analysis_service.py; backend/app/api/routes/segmentation_analysis.py; backend/app/api/routes/segmentation_regions.py; backend/app/services/report_payload_guard.py; backend/app/services/verified_report.py; backend/app/mcp/ms_clinical_server.py",
+      "tests": [
+        "tests/unit/test_rc138_mcdonald2024_over_50.py"
+      ],
+      "requirement": "REQ-SAFE-064",
+      "change": "branch feat/mcdonald-2024-over-50 (2026-12-01)",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-02 (PR #91). Research stage (owner decision 2026-11-14): CI + one review + owner sign-off; negative controls not run until clinical use. The lesion dashboard shows the note (LesionDashboard.rc138.test.tsx, CI)."
     }
   },
   "unverified_controls_note": [
