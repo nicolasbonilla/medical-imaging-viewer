@@ -11,7 +11,8 @@
  * @module components/AppHeader
  */
 
-import { ChevronRight, Brain } from 'lucide-react';
+import { ChevronRight, Brain, BookOpen } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { Link, useLocation } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
 import LanguageSelector from './LanguageSelector';
@@ -36,6 +37,7 @@ export default function AppHeader({
   rightControls,
   onBack,
 }: AppHeaderProps) {
+  const { t } = useTranslation();
   const location = useLocation();
   const autoBreadcrumbs: BreadcrumbItem[] = breadcrumbs || (() => {
     const parts = location.pathname.split('/').filter(Boolean);
@@ -89,6 +91,16 @@ export default function AppHeader({
               <div style={{ width: 1, height: 24, background: '#232833', margin: '0 8px' }} />
             </>
           )}
+          <Link
+            to="/app/research"
+            className="flex items-center no-underline text-gray-300 hover:text-white border border-gray-700 hover:border-brand-500/50"
+            style={{ height: 36, padding: '0 10px', gap: 6, borderRadius: 6, fontSize: 13 }}
+            data-testid="nav-research"
+            title={t('research.navTitle', 'The research behind MSTool-AI and what it changed in the application')}
+          >
+            <BookOpen style={{ width: 16, height: 16 }} aria-hidden />
+            <span>{t('research.title', 'Research')}</span>
+          </Link>
           <ThemeToggle variant="minimal" />
           <LanguageSelector variant="minimal" />
           <UserMenu />

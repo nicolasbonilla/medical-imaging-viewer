@@ -101,6 +101,31 @@ logger = get_logger(__name__)
 # Region Classification Endpoint (SynthSeg + EDT / Geometric)
 # =============================================================================
 
+
+async def _attach_review_zones(result, lesion_mask, zone_parcellation, voxel_spacing, source_image):
+    """REQ-SAFE-065 / RC-139. Parcellation path: the patient's own lateral ventricles. MSMask (MNI) path: the MNI152
+    template's lateral ventricles, stated as such. Other paths: not computed, with the reason."""
+    from app.services import periventricular_zones as pvz
+    method = result.get("method")
+    try:
+        if method == "parcellation" and zone_parcellation is not None:
+            src_img, _ = await source_image()
+            return pvz.annotate_result(result, lesion_mask, np.asarray(zone_parcellation),
+                                       pvz.internal_to_native_affine(src_img.affine), voxel_spacing,
+                                       "patient parcellation (FreeSurfer/SynthSeg labels)")
+        if method == "msmask":
+            src_img, _ = await source_image()
+            labels = pvz.template_ventricles_internal(src_img.affine, src_img.shape)
+            return pvz.annotate_result(result, lesion_mask, labels, pvz.internal_to_native_affine(src_img.affine),
+                                       voxel_spacing, "MNI152 template lateral ventricles (not the patient's own)")
+        result["review_zones"] = {"applied": False, "study": pvz.STUDY,
+                                  "reason": f"not computed for the '{method}' region method (needs lateral-ventricle labels)"}
+    except Exception as e:
+        logger.warning("[ClassifyRegions] Review zones not computed: %s", type(e).__name__)
+        result["review_zones"] = {"applied": False, "study": pvz.STUDY,
+                                  "reason": f"review zones not computed ({type(e).__name__})"}
+    return result
+
 @router.post("/{segmentation_id}/classify-regions")
 async def classify_regions(
     segmentation_id: str,
@@ -178,6 +203,7 @@ async def classify_regions(
             return _source["img"], _source["data"]
 
         result = None
+        zone_parcellation = None          # REQ-SAFE-065: the parcellation used, for the review zones
         atlas_unavailable_reason = None   # the atlas REFUSED this image (not MNI)
         atlas_error = None                # the atlas path FAILED (fault, not a refusal)
         geometric_unavailable_reason = None
@@ -286,6 +312,7 @@ async def classify_regions(
                     result = classify_lesions_with_parcellation(
                         lesion_mask, parcellation_mask, voxel_spacing
                     )
+                    zone_parcellation = parcellation_mask
                     logger.info(
                         "[ClassifyRegions] Parcellation-based classification succeeded",
                         extra={"segmentation_id": segmentation_id},
@@ -330,6 +357,7 @@ async def classify_regions(
                             result = classify_lesions_with_parcellation(
                                 lesion_mask, cand_mask, voxel_spacing
                             )
+                            zone_parcellation = cand_mask
                             break
                 except Exception:
                     continue
@@ -463,6 +491,12 @@ async def classify_regions(
                 status_code=400,
                 detail=f"No classification method available for method '{method}'.",
             )
+
+        # --- REQ-SAFE-065 / RC-139: periventricular review zones (review aid only) ---
+        # Labels each lesion lying at a frontal horn cap or in the posterior periventricular zone (independent paper 1
+        # study, manuscript). Nothing is removed, re-classified or recounted; DIS is untouched. Any failure leaves the
+        # classification as it was and says why (fail closed: no label rather than a wrong one).
+        result = await _attach_review_zones(result, lesion_mask, zone_parcellation, voxel_spacing, _source_image)
 
         # --- Update the segmentation mask in place ---
         classified_mask = result.get("classified_mask")
