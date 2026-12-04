@@ -90,7 +90,7 @@ export default function ResearchPage() {
             <GitCompare className="w-4 h-4" aria-hidden /> {t('research.p1.tested', 'How the application was tested against the study')}
           </h3>
           <p className="text-gray-300" style={{ fontSize: 13, lineHeight: 1.5 }} data-testid="equivalence">
-            {t('research.p1.equivalence', 'The application\'s implementation of the zones was run on the study\'s own cases (healthy adults, people with MS and the independent confirmation data) and compared, lesion by lesion, with the study\'s frozen code: zone, position and distance were identical in every lesion.')}
+            {t('research.p1.equivalence', 'The application\'s implementation of the zones was run on the study\'s own cases (healthy adults, people with MS and the independent confirmation data) and compared, lesion by lesion, with the study\'s frozen code: in 9,203 lesions from 352 scans, the zone was the same in every lesion, and position and distance agreed to the last digit shown, except for 3 lesions where a value exactly halfway was rounded the other way.')}
           </p>
 
           <div className="mt-7 flex flex-wrap gap-3">

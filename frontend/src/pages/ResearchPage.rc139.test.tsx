@@ -28,8 +28,10 @@ describe('ResearchPage (RC-139)', () => {
   });
 
   it('shows no number from the confirmation data whose licences do not permit commercial use', () => {
+    // The data-set names themselves are kept out of every application file by the PRB-033 guard
+    // (backend/tests/unit/test_prb033_statements_rest_on_checked_sources.py); here: their confirmation figures.
     const { container } = render(<MemoryRouter><ResearchPage /></MemoryRouter>);
     const text = container.textContent ?? '';
-    expect(text).not.toMatch(/SibBMS|Ljubljana|14%\s*→\s*2%|84\.6/);
+    expect(text).not.toMatch(/14%\s*→\s*2%|84\.6|Ljubljana/);
   });
 });
