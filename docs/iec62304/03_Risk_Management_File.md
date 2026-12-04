@@ -66,7 +66,7 @@
 | 1.26 (draft) | 2026-11-21 | Development Team | Addendum G — a met DIS result qualified in its own sentence, the interpretation after every evaluated result: cause (m) (HAZ-008, HAZ-003), RC-136, from paper 2's experiment E5; SRS Addendum G (REQ-SAFE-062); branch `feat/report-dis-qualifier`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-21 (PR #87). |
 | 1.27 (draft) | 2026-11-25 | Development Team | Addendum H — statements about people without MS: causes (n), (o) (HAZ-008, HAZ-003), RC-137; RC-072 and RC-134 reworded; SRS Addendum H (REQ-SAFE-063); PRB-033; branch `fix/papers-record-and-notices`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-26 (PR #88). |
 | 1.28 (draft) | 2026-12-01 | Development Team | Addendum I — the 2024 McDonald rule for people older than 50 years or with vascular risk or migraine: cause (p) (HAZ-008), RC-138; SRS Addendum I (REQ-SAFE-064); branch `feat/mcdonald-2024-over-50`, not merged, not deployed. **N. G. Bonilla Vargas — approved 2026-12-02 (PR #91).** |
-| 1.29 (draft) | 2026-12-04 | Development Team | Addendum J — periventricular review zones and the Research page: HAZ-026 (new), RC-139; branch `feat/p1-zone-review-aid`, not merged, not deployed. DRAFT, PENDING owner approval |
+| 1.29 (draft) | 2026-12-04 | Development Team | Addendum J — periventricular review zones and the Research page: HAZ-026 (new), RC-139; branch `feat/p1-zone-review-aid`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-04 (PR #92) |
 
 ---
 
@@ -1484,7 +1484,7 @@ Residual risk and limits (proposed). (1) The protocols of the Dallas results (`P
 Residual risk and limits (proposed). (1) Information only: the note cannot stop a reader from over-reading a met result. (2) The lesion dashboard shows the note under a met result when the rule applies and when it could not be checked (`LesionDashboard.rc138.test.tsx`, run in CI); RC-134's text above it still says that age and vascular risk are not taken into account by the location count. (3) The clinician can enter vascular risk or migraine only as "yes" through the route parameter; with an age of 50 or less and no entry, `applies` is None and the note says it could not be checked. (4) The CSF entry of the application (oligoclonal bands or elevated kappa free light chains) does not record whether the index reached 6.1. (5) The verified report uses one conditional wording for "applies" and "could not be checked" so that the model is never told the patient's age group.
 
 
-## Addendum J — Periventricular review zones and the Research page (DRAFT, PENDING owner approval)
+## Addendum J — Periventricular review zones and the Research page (N. G. Bonilla Vargas — approved 2026-12-04 (PR #92))
 
 *Proposed 2026-12-04 on branch `feat/p1-zone-review-aid`; not merged, not deployed. SRS Addendum J (REQ-SAFE-065). Nothing in this addendum is approved until the owner records it.*
 
