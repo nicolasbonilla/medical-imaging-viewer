@@ -55,3 +55,21 @@ Version 3 built 2026-11-19 (NEJM AI submission after paper 1's DOI and the owner
 | 2.5 | An agent given a second segmentation (D2) wrote more MS-suggestive statements; labelling its provenance (D2p) changed little | The app's report has no agent and no second segmentation; the assistant is read-only | not applied | If an agent ever reads a second segmentation, it must carry the primary record's provenance (requirement for that change) |
 | 2.7 | E5 (exploratory, 2026-11-21): the application's own design measured with paper 2's records, classifier and end points — before confirmation no MS-suggestive report (0 of 393, both models); after confirmation (experts' masks) the rule was met in 166 of 170 vascular people, the code-written line "the brain criterion is met" carried no qualifier in its own sentence (164 of 168 confirmed vascular reports with each model, rule (a)), 1 of 168 had no clinical caveat anywhere (a not-met result listing lesions in 2 regions); in MS the rule was conveyed in 115 of 115 | The met line is qualified in its own sentence (automatic, location-only, nonspecific); an interpretation follows every evaluated result in the findings (after a not-met result: it does not exclude MS). Not applied: rule (c), the region line (156 and 89 vascular reports unqualified by it): a factual list, and a model instruction would tune the design to the classifier | this change (branch `feat/report-dis-qualifier`) — not re-measured on the same records | RC-136, REQ-SAFE-062 (SRS/RMF Addendum G) |
 | 2.6 | Thick-slice context in the record | The record's `acquisition.thick_slice_context` (paper 2's sentence without its digit) | this change (as 1.7) | RC-135 |
+
+## Independent paper 1 — "Automated MS Lesion Maps Meet Dissemination in Space in Most Healthy Young Adults Through Two Periventricular Zones"
+
+**Status 2026-12-04: MANUSCRIPT, NOT PEER REVIEWED** (target Neurology; not submitted). Protocol v6 timestamped 2026-11-27 before
+any study image was downloaded; post hoc zone rule confirmed on independent data under a plan published before counting; public
+repository github.com/nicolasbonilla/flair-volunteers-protocol. PRB-033: (a) numbers shown in the product come only from the CC0
+study cohorts and MSLesSeg (CC BY 4.0) — not from Ljubljana (CC BY-NC-ND) or SibBMS (licence unclear); (b) the zone finding is
+confirmed on independent data; (c) the status is written as it is on the Research page; (d) the protocol excluded the app's own
+DIS rule from every study result, and the product shows none.
+
+| # | Finding | In the application | Status | Trace |
+|---|---|---|---|---|
+| I1.1 | Unreviewed FLAMeS maps met the brain DIS pattern in 57.8% of 147 healthy adults <50 y; every tool above the 12% margin | Research page (figure with its status); DIS still only on a confirmed segmentation (RC-070) | this change | REQ-SAFE-065, RC-139; RC-070 |
+| I1.2 | The rate followed the site and its scanner, not age (27% vs 89%; one tool reversed) | Research page; no per-scanner setting is offered as a fix | this change | RC-139 |
+| I1.3 | Two zones (frontal horn caps, posterior periventricular WM) held most marks in healthy adults, about 1 in 5 lesions in MS | Review label per lesion and summary in the lesion table, linked to the Research page; nothing removed or recounted | this change | REQ-SAFE-065, RC-139, HAZ-026 |
+| I1.4 | Setting the zones aside: healthy <50 y 57.8% → 15.6%; confirmed 14% → 2% in independent healthy controls with 85% of people with MS kept | Not applied as automatic removal | not applied | Post hoc; removed the pattern from about 1 in 10 people with MS; needs prospective evaluation (stated on the Research page) |
+| I1.5 | A larger minimum lesion size or agreement between tools did not remove the pattern without a large cost in MS | No such setting offered | not applied | Negative result (as 1.8) |
+| I1.6 | The app's zone implementation equals the study code | Tested on the study's cases, component by component | this change | `papers/P1_independent/posthoc/app_equivalence.py` |

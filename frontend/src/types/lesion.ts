@@ -542,6 +542,20 @@ export interface ClassifiedLesion {
   voxel_count: number;
   centroid: LesionCentroid;
   distances_mm: LesionDistances;
+  /** REQ-SAFE-065 / RC-139: review aid only (the lesion is never removed or recounted). Set when the lesion lies at a
+   *  frontal horn cap or in the posterior periventricular zone (independent paper 1 study, manuscript). */
+  review_zone?: { zone: 'frontal_horn_cap' | 'posterior_periventricular' | null; position: number | null;
+    distance_mm: number | null } | null;
+}
+
+/** REQ-SAFE-065 / RC-139: summary of the periventricular review zones attached to a classification. */
+export interface ReviewZonesSummary {
+  applied: boolean;
+  study: string;
+  anatomy?: string | null;
+  note?: string;
+  reason?: string | null;
+  counts?: { frontal_horn_cap: number; posterior_periventricular: number };
 }
 
 export interface RegionClassificationResult {
@@ -554,6 +568,8 @@ export interface RegionClassificationResult {
    *  fallback was applied. */
   atlas_error?: string;
   lesions: ClassifiedLesion[];
+  /** REQ-SAFE-065 / RC-139 */
+  review_zones?: ReviewZonesSummary;
   total_classified: number;
   classification_summary: Record<string, number>;
   thresholds_mm: Record<string, number | string>;

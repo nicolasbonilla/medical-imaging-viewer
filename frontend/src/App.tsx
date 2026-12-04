@@ -24,6 +24,7 @@ const loadDocuments = () => import('./pages/DocumentsPage');
 const loadViewer = () => import('./ViewerApp');
 const loadPACS = () => import('./pages/PACSBrowserPage');
 const loadProfile = () => import('./pages/ProfilePage');
+const loadResearch = () => import('./pages/ResearchPage');   // REQ-SAFE-065: the research behind the app
 
 const PatientsPage = lazy(loadPatients);
 const PatientDetailPage = lazy(loadPatientDetail);
@@ -31,6 +32,7 @@ const DocumentsPage = lazy(loadDocuments);
 const ViewerApp = lazy(loadViewer);
 const PACSBrowserPage = lazy(loadPACS);
 const ProfilePage = lazy(loadProfile);
+const ResearchPage = lazy(loadResearch);
 
 /** Minimal route-transition fallback, dark-theme matched. */
 function RouteFallback() {
@@ -68,6 +70,7 @@ function RouteFallback() {
  * - /app/patients/:patientId: Patient detail page
  * - /app/documents: Document management page
  * - /app/viewer: Medical imaging viewer
+ * - /app/research: The research behind the app and what it changed (REQ-SAFE-065)
  * - /: Redirects to login or app based on auth state
  */
 function App() {
@@ -173,6 +176,15 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <ProfilePage />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/app/research"
+                element={
+                  <ProtectedRoute>
+                    <ResearchPage />
                   </ProtectedRoute>
                 }
               />

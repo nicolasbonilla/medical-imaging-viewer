@@ -1414,6 +1414,25 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
             {t('classify.distanceDetails', 'Classification Distances')} ({analysis.total_count})
           </button>
 
+          {classification?.review_zones?.applied && ((classification.review_zones.counts?.frontal_horn_cap ?? 0)
+            + (classification.review_zones.counts?.posterior_periventricular ?? 0)) > 0 && (
+            // REQ-SAFE-065 / RC-139: shown with the classification, linked to the study (Research page).
+            <div className="mt-2 rounded border border-amber-500/30 bg-amber-500/5 px-2 py-1.5 text-[10px] text-amber-200"
+                 data-testid="review-zones-summary">
+              {t('classify.reviewZonesSummary', '{{n}} lesion(s) lie in periventricular review zones (frontal horn caps, posterior periventricular white matter), where FLAIR often shows normal hyperintensity in healthy adults. Review them before counting; nothing was removed.', {
+                n: (classification.review_zones.counts?.frontal_horn_cap ?? 0) + (classification.review_zones.counts?.posterior_periventricular ?? 0),
+              })}{' '}
+              <a href="/app/research#zones" target="_blank" rel="noreferrer" className="underline text-amber-300">
+                {t('classify.reviewZonesStudy', 'About the study')}
+              </a>
+              {classification.review_zones.anatomy && (
+                <span className="block text-amber-200/70 mt-0.5">
+                  {t('classify.reviewZonesAnatomy', 'Ventricles from: {{a}}', { a: classification.review_zones.anatomy })}
+                </span>
+              )}
+            </div>
+          )}
+
           {classification && classification.lesions.length > 0 && expanded && (
             <div className="mt-2">
               <label className="text-[10px] text-gray-400 block mb-1">
@@ -1448,6 +1467,21 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                             <span className={REGION_TEXT_COLORS[cl.region] ?? 'text-gray-300'}>
                               {cl.region}
                             </span>
+                            {cl.review_zone?.zone && (
+                              // REQ-SAFE-065 / RC-139: review aid only; the lesion is never removed or recounted.
+                              <a
+                                href="/app/research#zones"
+                                target="_blank"
+                                rel="noreferrer"
+                                data-testid="review-zone"
+                                className="ml-1 px-1 rounded border border-amber-500/40 text-amber-300 bg-amber-500/10 text-[8px] no-underline"
+                                title={t('classify.reviewZoneTooltip', 'Review before counting: this lesion lies at a frontal horn cap or in the posterior periventricular zone, where FLAIR often shows normal hyperintensity in healthy adults and where automated tools placed most of the marks that met the DIS pattern in healthy adults (study in Research). Periventricular MS lesions also occur here. Nothing was removed or recounted.')}
+                              >
+                                {cl.review_zone.zone === 'frontal_horn_cap'
+                                  ? t('classify.reviewZoneCap', 'Cap · review')
+                                  : t('classify.reviewZonePosterior', 'Posterior zone · review')}
+                              </a>
+                            )}
                           </span>
                         </td>
                         <td className="py-0.5 px-1 text-right font-mono text-gray-400">
