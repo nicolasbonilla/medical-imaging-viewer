@@ -666,7 +666,7 @@ The security architecture is designed against **IEC 81001-5-1:2021** (required f
 
 ## 13. License
 
-MIT
+MIT License, copyright (c) 2026 Daita AI. See [LICENSE](LICENSE). MSTool-AI is research software; it is not a medical device and is not approved for clinical use.
 
 ---
 
