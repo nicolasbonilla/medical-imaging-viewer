@@ -67,6 +67,7 @@
 | 1.27 (draft) | 2026-11-25 | Development Team | Addendum H — statements about people without MS: causes (n), (o) (HAZ-008, HAZ-003), RC-137; RC-072 and RC-134 reworded; SRS Addendum H (REQ-SAFE-063); PRB-033; branch `fix/papers-record-and-notices`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-26 (PR #88). |
 | 1.28 (draft) | 2026-12-01 | Development Team | Addendum I — the 2024 McDonald rule for people older than 50 years or with vascular risk or migraine: cause (p) (HAZ-008), RC-138; SRS Addendum I (REQ-SAFE-064); branch `feat/mcdonald-2024-over-50`, not merged, not deployed. **N. G. Bonilla Vargas — approved 2026-12-02 (PR #91).** |
 | 1.29 (draft) | 2026-12-04 | Development Team | Addendum J — periventricular review zones and the Research page: HAZ-026 (new), RC-139; branch `feat/p1-zone-review-aid`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-04 (PR #92) |
+| 1.30 (draft) | 2026-12-12 | Development Team | Addendum K — paper 2 v4, changes F3 and F4: causes (s) and (t) (HAZ-008), RC-141, RC-142; SRS Addendum K (REQ-SAFE-066, REQ-SAFE-067); branch `feat/p2-f3-f4-region-qualifier`, not merged, not deployed. PENDING owner approval. |
 
 ---
 
@@ -1500,6 +1501,22 @@ Residual risk and limits (proposed). (1) Information only: the note cannot stop 
 HAZ-026 — *A true MS lesion in a review zone discounted by the reader.* Severity S3, probability P2 (proposed): the label is advisory, the DIS result and the counts are unchanged, and the reviewing physician confirms every lesion (RC-070). Acceptable with RC-139 *(proposed; the owner decides)*.
 
 Residual risk and limits (proposed). (1) Post hoc rule: derived after seeing the study data and confirmed on independent data; not prospectively evaluated in people referred with suspected MS. (2) On MNI-grid images the template's ventricles, not the patient's, define the zones: an approximation, stated in the summary. (3) The app's lesions are 18-connected with a 3 mm³ floor; the study's components were 26-connected with a 3-mm extent: the label follows the app's lesions with the study's geometry; equivalence was tested on the study's components. (4) No label for the geometric or LST-AI region paths (no lateral-ventricle labels); the reason is returned.
+
+## Addendum K — Paper 2 v4: the two paths left open by the review gate (PENDING owner approval)
+
+*Proposed 2026-12-12 on branch `feat/p2-f3-f4-region-qualifier`; not merged, not deployed. SRS Addendum K (REQ-SAFE-066, REQ-SAFE-067). Nothing in this addendum is approved until the owner records it. Both changes and their rules were registered before any study report (paper 2 pre-registration v2.0, §5.6, signed 2026-12-08); the study's numbers below are provisional (four models) and come from public data only (Leipzig and NIMH, CC0; MSLesSeg, CC BY 4.0).*
+
+| Cause | Hazard | Evidence | Control |
+|---|---|---|---|
+| (s) The AI assistant, given the per-lesion regions of an unreviewed automatic marking, draws dissemination in space itself although the DIS block says "not evaluated" (RC-070 withholds the conclusion, not the regions it is computed from) | HAZ-008 | Paper 2 v4, E-C arm, unreviewed state: at least one of two answers suggested MS without a qualifier in 38 of 147 (Gemini 3.8 Flash) and 31 of 147 (Mistral Small) healthy people under 50; registered rule F4: > 5% | RC-141 |
+| (t) After a confirmation without edits ("rubber stamp"), the code-written region line lists lesions in two or more DIS regions with no statement of what the count is not; the model's comments do not add one | HAZ-008 | Paper 2 v4, App-R arm: 82 of 297 reports of the production model (Claude Sonnet 5.5) for people without MS (27.6%); no harmful sentence was model-written among people under 50; registered rule F3: > 3% | RC-142 |
+
+| RC | Measure | Type | Requirement | Implementation | Verification |
+|---|---|---|---|---|---|
+| RC-141 | No lesion region reaches the assistant before a radiologist has confirmed the classified segmentation; counts and volumes are kept; fail closed | Protective measure (information withheld) | REQ-SAFE-066 | `mcp/ms_clinical_server.py` (`regions_only_if_confirmed`, `REGIONS_WITHHELD_MESSAGE`, `get_region_classification`, `summarize_dis_items`, `analyze_lesions`); agent card `ms-clinical-assistant` 2026-12-12.1 | UT-RC141 (4 tests: unconfirmed, missing and malformed status; confirmed unchanged; instructions); `test_cards.py` |
+| RC-142 | The confirmed report's region line says, in the same sentence, that the counts are a count of lesion locations, not the diagnostic criteria and not evidence of multiple sclerosis (en, es, de) | Information for safety | REQ-SAFE-067 | `verified_report.T[*]["reg_conf"]`; agent card `report-drafter` 2026-12-12.1 (change log) | UT-RC142 (3 languages); `test_rc102_verified_report_flow.py` |
+
+Residual risk and limits (proposed). (1) The study's numbers are provisional and come from research volunteers at 3 T; the effect of each change on the study's rates has not been measured yet (a re-run on the reserve people, never on the article's people, is planned). (2) RC-141 removes regions, not coordinates: the assistant still receives lesion centroids and volumes. (3) RC-142 is a sentence: a reader who confirms without reading is not stopped by it; it does not replace the review it qualifies.
 
 *End of Risk Management File*
 

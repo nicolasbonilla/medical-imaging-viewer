@@ -36,7 +36,8 @@ mcp = FastMCP(
         "measurement that the physician must verify on the images.\n\n"
         "Typical workflow (open_study_session() first — the physician chooses and confirms the study in the "
         "client; every other tool is refused until a study session is open):\n"
-        "1. get_region_classification() — the stored MAGNIMS region per lesion (candidates)\n"
+        "1. get_region_classification() — the stored MAGNIMS region per lesion, given only once a radiologist has "
+        "confirmed the segmentation (RC-141)\n"
         "2. summarize_dis_items() — brain-MRI DIS items + clinician-recorded CVS/PRL readings\n"
         "3. compare_longitudinal() — new/enlarging lesion CANDIDATES between two timepoints\n"
         "Reports are drafted by the verified-report agent in the MSTool web app, not by this assistant.\n\n"
@@ -152,6 +153,39 @@ REGIONS_ARE_NOT_DIS = (
 )
 
 
+# RC-141 (REQ-SAFE-066; paper 2 v4, F4, registered rule met): with the regions of an unreviewed automatic marking in
+# hand, tool-using models drew dissemination in space themselves although the DIS block said "not evaluated". Until a
+# radiologist has confirmed the segmentation, no region reaches the assistant: counts and volumes only. Fail closed: a
+# response that does not say the regions are confirmed is treated as unconfirmed.
+REGIONS_WITHHELD_MESSAGE = (
+    "Lesion regions are withheld until a radiologist confirms the segmentation: the regions of an unreviewed "
+    "automatic marking are not given to the assistant. Report lesion counts and volumes only, and say that the "
+    "regions require clinician review of the segmentation."
+)
+REGION_KEYS = ("regions", "region_summary", "unique_labels")
+LESION_REGION_KEYS = ("region", "label_name", "label", "label_id")
+
+
+def regions_only_if_confirmed(analysis):
+    """RC-141: lesion measurements with their regions only when `region_status.confirmed` is True."""
+    if not isinstance(analysis, dict):
+        return analysis
+    status = analysis.get("region_status")
+    if isinstance(status, dict) and status.get("confirmed") is True:
+        return analysis
+    if not any(k in analysis for k in REGION_KEYS) and not isinstance(analysis.get("lesions"), list):
+        return analysis                                  # nothing that could carry a region
+    out = {k: v for k, v in analysis.items() if k not in REGION_KEYS}
+    if isinstance(out.get("lesions"), list):
+        out["lesions"] = [
+            {**{k: v for k, v in les.items() if k not in LESION_REGION_KEYS}, "region": "withheld until review"}
+            if isinstance(les, dict) else les
+            for les in out["lesions"]
+        ]
+    out["region_status"] = {"confirmed": False, "note": REGIONS_WITHHELD_MESSAGE}
+    return out
+
+
 def _without_reviewer_names(dis: dict) -> dict:
     """Second review of PR #68, N5: the assistant gets the confirmer's role and time, never the person."""
     review = dis.get("segmentation_review")
@@ -203,7 +237,9 @@ async def get_region_classification(segmentation_id: str) -> dict:
     atlas on MNI-grid images, or geometric heuristics); the stored result says which.
     Region-assignment accuracy has NOT been measured for any path (HAZ-005): present the
     regions as candidates to verify. `confidence` is always removed — there is no calibrated
-    probability; never report or estimate one.
+    probability; never report or estimate one. Until a radiologist has confirmed the classified
+    segmentation the regions are withheld (RC-141): the result is then `classification: None`
+    with `withheld: true`.
 
     Args:
         segmentation_id: ID of the lesion segmentation
@@ -221,6 +257,12 @@ async def get_region_classification(segmentation_id: str) -> dict:
             "message": "No region classification is stored for this segmentation. Ask the "
                        "physician to run the region classification in the application.",
         }
+    # RC-141: the regions only after a radiologist confirmed the classified segmentation (the same "evaluated" rule as
+    # the DIS block: confirmed for its current mask and classified)
+    dis = only_evaluated_dis(await api_get(f"/segmentation/{segmentation_id}/dis-assessment"))
+    if dis.get("evaluation_status") != "evaluated":
+        return {"classification": None, "withheld": True, "message": REGIONS_WITHHELD_MESSAGE,
+                "note": REGIONS_ARE_NOT_DIS}
     return {"classification": _strip_region_confidence(classification), "note": REGIONS_ARE_NOT_DIS}
 
 
@@ -247,7 +289,7 @@ async def summarize_dis_items(segmentation_id: str) -> dict:
          "criteria_version", "not_evaluable_from_brain_mri"}
     """
     dis = _without_age(only_evaluated_dis(await api_get(f"/segmentation/{segmentation_id}/dis-assessment")))
-    analysis = await api_get(f"/segmentation/{segmentation_id}/lesion-analysis")
+    analysis = regions_only_if_confirmed(await api_get(f"/segmentation/{segmentation_id}/lesion-analysis"))  # RC-141
     seg = await api_get(f"/segmentation/{segmentation_id}")
     analysis_data = (seg.get("metadata") or {}).get("analysis_data") or {}
     evaluated = dis.get("evaluation_status") == "evaluated"
@@ -273,13 +315,14 @@ async def analyze_lesions(segmentation_id: str) -> dict:
     """
     Lesion analysis of a segmentation (connected components).
 
-    Returns per-lesion volume (mm3, mL), centroid, size category and stored region, and the
-    total lesion burden. Volumes depend on the segmentation, which a physician must verify.
+    Returns per-lesion volume (mm3, mL), centroid, size category and the total lesion burden; the
+    stored region of each lesion only once a radiologist has confirmed the segmentation (RC-141).
+    Volumes depend on the segmentation, which a physician must verify.
 
     Args:
         segmentation_id: ID of the lesion segmentation
     """
-    return await api_get(f"/segmentation/{segmentation_id}/lesion-analysis")
+    return regions_only_if_confirmed(await api_get(f"/segmentation/{segmentation_id}/lesion-analysis"))  # RC-141
 
 
 @mcp.tool()
@@ -321,7 +364,8 @@ diagnosis, never state that criteria are met, never recommend treatment.
 ## Steps
 
 1. **Regions**: `get_region_classification(segmentation_id)` — stored MAGNIMS region per
-   lesion (candidates; accuracy not measured, HAZ-005). If none is stored, ask the physician
+   lesion (candidates; accuracy not measured, HAZ-005), withheld until a radiologist has
+   confirmed the segmentation (RC-141). If none is stored, ask the physician
    to run the classification in the application.
 
 2. **DIS items**: `summarize_dis_items(segmentation_id)` — brain-MRI DIS items of

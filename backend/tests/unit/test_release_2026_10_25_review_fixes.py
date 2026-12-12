@@ -91,7 +91,7 @@ def test_rc064_release_r1_confirmed_regions_are_still_sent(route):
     prompt = route.provider.prompt()
     assert "Lesion regions: not confirmed" not in prompt
     assert '"lesion_counts":{"Periventricular":1' in prompt and "lesion_table" not in prompt
-    assert "Lesions per MAGNIMS region: periventricular: 1;" in prompt
+    assert "multiple sclerosis): periventricular: 1;" in prompt  # RC-142 qualifier precedes the counts
 
 
 # ─────────────────────────────────────────── R2: zero-width characters do not hide a DIS statement

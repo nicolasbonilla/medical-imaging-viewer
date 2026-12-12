@@ -381,7 +381,8 @@ T: Dict[str, Dict[str, str]] = {
         "volume_nc": "Total lesion volume: not computed.",
         "size": "Size distribution: {s} small (<100 mm³), {m} medium (100-1000 mm³), {l} large (>1000 mm³).",
         "size_nc": "Size distribution: not computed.",
-        "reg_conf": "Lesions per MAGNIMS region: periventricular: {pv}; juxtacortical: {jc}; infratentorial: {it}; "
+        "reg_conf": "Lesions per MAGNIMS region (a count of lesion locations, not the diagnostic criteria and not "
+                    "evidence of multiple sclerosis): periventricular: {pv}; juxtacortical: {jc}; infratentorial: {it}; "
                     "deep white matter: {dwm}.",
         "reg_other": "Lesions with other segmentation labels (not MAGNIMS regions): {n}.",
         "reg_none": "Lesion regions: not confirmed by a radiologist; not given.",
@@ -460,7 +461,9 @@ T: Dict[str, Dict[str, str]] = {
         "volume_nc": "Volumen lesional total: no calculado.",
         "size": "Distribución por tamaño: {s} pequeñas (<100 mm³), {m} medianas (100-1000 mm³), {l} grandes (>1000 mm³).",
         "size_nc": "Distribución por tamaño: no calculada.",
-        "reg_conf": "Lesiones por región MAGNIMS: periventricular: {pv}; yuxtacortical: {jc}; infratentorial: {it}; "
+        "reg_conf": "Lesiones por región MAGNIMS (un recuento de localizaciones de lesiones, no los criterios "
+                    "diagnósticos ni una prueba de esclerosis múltiple): periventricular: {pv}; yuxtacortical: {jc}; "
+                    "infratentorial: {it}; "
                     "sustancia blanca profunda: {dwm}.",
         "reg_other": "Lesiones con otras etiquetas de segmentación (no regiones MAGNIMS): {n}.",
         "reg_none": "Regiones de las lesiones: no confirmadas por un radiólogo; no se indican.",
@@ -535,7 +538,9 @@ T: Dict[str, Dict[str, str]] = {
         "volume_nc": "Gesamtläsionsvolumen: nicht berechnet.",
         "size": "Größenverteilung: {s} klein (<100 mm³), {m} mittel (100-1000 mm³), {l} groß (>1000 mm³).",
         "size_nc": "Größenverteilung: nicht berechnet.",
-        "reg_conf": "Läsionen je MAGNIMS-Region: periventrikulär: {pv}; juxtakortikal: {jc}; infratentoriell: {it}; "
+        "reg_conf": "Läsionen je MAGNIMS-Region (eine Zählung von Läsionslokalisationen, nicht die diagnostischen "
+                    "Kriterien und kein Nachweis einer Multiplen Sklerose): periventrikulär: {pv}; juxtakortikal: {jc}; "
+                    "infratentoriell: {it}; "
                     "tiefe weiße Substanz: {dwm}.",
         "reg_other": "Läsionen mit anderen Segmentierungsbezeichnungen (keine MAGNIMS-Regionen): {n}.",
         "reg_none": "Regionen der Läsionen: nicht radiologisch bestätigt; nicht angegeben.",
@@ -1103,6 +1108,7 @@ def skeleton(view: Dict[str, Any], lang: str) -> Tuple[List[str], Optional[List[
 
         def rc(r):      # second review, E: a region not computed is "not computed" alone
             return str(c[r]) if r in c else t["nc"]
+        # RC-142 (REQ-SAFE-067; paper 2 v4, F3, registered rule met): the line says what the counts are not
         f.append(t["reg_conf"].format(pv=rc("Periventricular"), jc=rc("Juxtacortical"), it=rc("Infratentorial"),
                                       dwm=rc("Deep White Matter")))
     else:
