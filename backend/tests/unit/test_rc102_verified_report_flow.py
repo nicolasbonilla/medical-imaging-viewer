@@ -131,12 +131,14 @@ def test_rc102_regions_only_when_a_radiologist_confirmed_them():
     assert "periventricular" not in report.lower() and "periventricular" not in VR.record_json(unconfirmed).lower()
     confirmed = _view({"lesion_analysis": _la(7, REGIONS), "dis_assessment": EVALUATED})
     report = VR.assemble(confirmed, "en", "", "")
-    assert ("Lesions per MAGNIMS region: periventricular: 3; juxtacortical: 2; infratentorial: 0; "
+    assert ("Lesions per MAGNIMS region (a count of lesion locations, not the diagnostic criteria and not "
+            "evidence of multiple sclerosis): periventricular: 3; juxtacortical: 2; infratentorial: 0; "
             "deep white matter: 2.") in report
     other_labels = _view({"lesion_analysis": _la(7, {**REGIONS, "Black Hole (T1)": REGIONS["Juxtacortical"]}),
                           "dis_assessment": EVALUATED})
     report = VR.assemble(other_labels, "en", "", "")
-    assert ("Lesions per MAGNIMS region: periventricular: 3; juxtacortical: 2; infratentorial: 0; "
+    assert ("Lesions per MAGNIMS region (a count of lesion locations, not the diagnostic criteria and not "
+            "evidence of multiple sclerosis): periventricular: 3; juxtacortical: 2; infratentorial: 0; "
             "deep white matter: 2.") in report
     assert VR.T["en"]["reg_other"].format(n=2) in report and "Black Hole" not in report
 

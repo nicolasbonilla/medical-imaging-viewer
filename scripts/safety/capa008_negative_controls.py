@@ -62,8 +62,9 @@ M = {  # name: (file, anchor, replacement, what it re-introduces)
     "A5_diagnosis_framing": (CLINICAL, '"You assist a physician who reviews brain MRI measurements computed by an "',
                              '"You are analyzing brain MRI for MS diagnosis. You assist a physician who reviews brain MRI measurements computed by an "',
                              "the assistant is told it diagnoses MS"),
-    "A6_unauthorized_get": (CLINICAL, '    return await api_get(f"/segmentation/{segmentation_id}/lesion-analysis")\n',
-                            '    return await api_get(f"/ai/segment/{segmentation_id}/status")\n',
+    # re-anchored for RC-141 (paper 2 v4, F4): analyze_lesions now withholds unconfirmed regions around the same read
+    "A6_unauthorized_get": (CLINICAL, '    return regions_only_if_confirmed(await api_get(f"/segmentation/{segmentation_id}/lesion-analysis"))  # RC-141\n',
+                            '    return regions_only_if_confirmed(await api_get(f"/ai/segment/{segmentation_id}/status"))  # RC-141\n',
                             "a tool reads a route without object-level authorization"),
     "A7_post_outside_allow_list": (CLINICAL, LONG_TOOL, LONG_TOOL.replace("/segmentation/longitudinal/compare", "/segmentation/longitudinal/sel"),
                                    "a tool posts to a route that is not on the compute-only list"),
