@@ -67,7 +67,7 @@
 | 1.27 (draft) | 2026-11-25 | Development Team | Addendum H — statements about people without MS: causes (n), (o) (HAZ-008, HAZ-003), RC-137; RC-072 and RC-134 reworded; SRS Addendum H (REQ-SAFE-063); PRB-033; branch `fix/papers-record-and-notices`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-26 (PR #88). |
 | 1.28 (draft) | 2026-12-01 | Development Team | Addendum I — the 2024 McDonald rule for people older than 50 years or with vascular risk or migraine: cause (p) (HAZ-008), RC-138; SRS Addendum I (REQ-SAFE-064); branch `feat/mcdonald-2024-over-50`, not merged, not deployed. **N. G. Bonilla Vargas — approved 2026-12-02 (PR #91).** |
 | 1.29 (draft) | 2026-12-04 | Development Team | Addendum J — periventricular review zones and the Research page: HAZ-026 (new), RC-139; branch `feat/p1-zone-review-aid`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-04 (PR #92) |
-| 1.30 (draft) | 2026-12-12 | Development Team | Addendum K — paper 2 v4, changes F3 and F4: causes (s) and (t) (HAZ-008), RC-141, RC-142; SRS Addendum K (REQ-SAFE-066, REQ-SAFE-067); branch `feat/p2-f3-f4-region-qualifier`, not merged, not deployed. PENDING owner approval. |
+| 1.30 (draft) | 2026-12-12 | Development Team | Addendum K — paper 2 v4, changes F3 and F4: causes (s) and (t) (HAZ-008), RC-141, RC-142; SRS Addendum K (REQ-SAFE-066, REQ-SAFE-067); branch `feat/p2-f3-f4-region-qualifier`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). |
 
 ---
 
@@ -1502,7 +1502,7 @@ HAZ-026 — *A true MS lesion in a review zone discounted by the reader.* Severi
 
 Residual risk and limits (proposed). (1) Post hoc rule: derived after seeing the study data and confirmed on independent data; not prospectively evaluated in people referred with suspected MS. (2) On MNI-grid images the template's ventricles, not the patient's, define the zones: an approximation, stated in the summary. (3) The app's lesions are 18-connected with a 3 mm³ floor; the study's components were 26-connected with a 3-mm extent: the label follows the app's lesions with the study's geometry; equivalence was tested on the study's components. (4) No label for the geometric or LST-AI region paths (no lateral-ventricle labels); the reason is returned.
 
-## Addendum K — Paper 2 v4: the two paths left open by the review gate (PENDING owner approval)
+## Addendum K — Paper 2 v4: the two paths left open by the review gate (N. G. Bonilla Vargas — approved 2026-12-12 (PR #94))
 
 *Proposed 2026-12-12 on branch `feat/p2-f3-f4-region-qualifier`; not merged, not deployed. SRS Addendum K (REQ-SAFE-066, REQ-SAFE-067). Nothing in this addendum is approved until the owner records it. Both changes and their rules were registered before any study report (paper 2 pre-registration v2.0, §5.6, signed 2026-12-08); the study's numbers below are provisional (four models) and come from public data only (Leipzig and NIMH, CC0; MSLesSeg, CC BY 4.0).*
 
