@@ -35,6 +35,10 @@ logger = get_logger(__name__)
 # Challenge TTL: 5 minutes
 CHALLENGE_TTL_SECONDS = 300
 
+# RC-145 (PRB-035 F10): one answer for "no such account", "no passkey", "inactive or locked" and "wrong credential".
+PASSKEY_GENERIC_ERROR = "Invalid credentials"
+
+
 
 class WebAuthnService:
     """Manages WebAuthn credential registration and authentication."""
@@ -107,6 +111,11 @@ class WebAuthnService:
             logger.error("Failed to delete WebAuthn credential", extra={"error": str(e)})
             return False
 
+    def delete_all_credentials(self, user_id: str) -> int:
+        """RC-145 (PRB-035 F7b): remove every passkey of an account (when the account is deleted). Errors raise."""
+        from app.security.passkey_cleanup import delete_all_passkeys
+        return delete_all_passkeys(self.db, user_id)
+
     # ─── Registration ───
 
     def generate_registration(self, user_id: str, username: str, display_name: str) -> dict:
@@ -178,7 +187,8 @@ class WebAuthnService:
     def generate_authentication(self, user_id: str) -> dict:
         existing = self.get_credentials(user_id)
         if not existing:
-            raise ValueError("No passkeys registered for this user")
+            # RC-145 (PRB-035 F10): the same words as an unknown account or a wrong credential (no enumeration)
+            raise ValueError(PASSKEY_GENERIC_ERROR)
 
         allow_credentials = [
             PublicKeyCredentialDescriptor(id=bytes.fromhex(c['credential_id_hex']))

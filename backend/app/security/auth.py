@@ -34,11 +34,15 @@ from .models import (
 from .password import PasswordManager
 from .jwt_manager import TokenManager, get_token_manager
 from .rbac import RBACManager
+from .user_storage import get_user_storage
 
 logger = get_logger(__name__)
 
 # HTTP Bearer token scheme
 security = HTTPBearer()
+
+# RC-144 / RC-143 (PRB-035): one message for every refused credential, whatever the reason.
+GENERIC_CREDENTIALS_ERROR = "Could not validate credentials"
 
 
 class AuthService:
@@ -590,6 +594,21 @@ class AuthService:
             extra={"user_id": user_id, "username": user.username}
         )
 
+    def find_stored_user(self, identifier: str) -> Optional[User]:
+        """RC-145 (PRB-035 F7a): the account by username or e-mail, read from the persistent store (the source of
+        truth), never from this instance's copy, so a deactivation or lock made elsewhere is seen. None when absent
+        or unreadable (the caller answers with the generic credential error)."""
+        if not identifier:
+            return None
+        try:
+            user = self._storage.get_user_by_username(identifier) or self._storage.get_user_by_email(identifier)
+        except Exception as e:  # noqa: BLE001
+            logger.error("Stored user lookup failed", extra={"error_type": type(e).__name__})
+            return None
+        if user is not None:
+            self._refresh_cached_user(user)
+        return user
+
     def _find_user_by_username_or_email(self, identifier: str) -> Optional[User]:
         """Find user by username or email."""
         for user in self._users.values():
@@ -740,6 +759,8 @@ class AuthService:
                 detail="The account could not be updated: its stored password could not be read. Nothing was changed.",
             )
         self._users[user_id] = user
+        from .account_state import invalidate_account
+        invalidate_account(user_id)   # RC-143: this instance sees the new state at once
 
         changed = {"fields_changed": sorted(update_data.keys())}
         if "role" in update_data and update_data["role"] is not None:
@@ -766,9 +787,22 @@ class AuthService:
         self._users.pop(user_id, None)
         self._user_passwords.pop(user_id, None)
         self._password_history.pop(user_id, None)
+        from .account_state import invalidate_account
+        invalidate_account(user_id)   # RC-143: a deleted account is refused at once on this instance
+
+        # RC-145 (PRB-035 F7b): the account's passkeys (users/{id}/webauthn_credentials) go with it; a failure is
+        # reported in the log and the audit record (the account itself is gone and can no longer sign in).
+        removed = None
+        try:
+            from .passkey_cleanup import delete_all_credentials_for_user
+            removed = delete_all_credentials_for_user(user_id)
+        except Exception as e:  # noqa: BLE001
+            logger.error("Passkeys of a deleted user not removed", extra={"user_id": user_id,
+                                                                          "error_type": type(e).__name__})
 
         self._log_audit_event("user_deleted", f"user:{user_id}", "success",
-                              user_id=deleted_by, username=user.username)
+                              user_id=deleted_by, username=user.username,
+                              details={"passkeys_removed": removed if removed is not None else "failed"})
 
     def logout(self, token: str) -> None:
         """Revoke an access token (logout). The route records the audit event with its actor."""
@@ -883,16 +917,20 @@ async def get_current_user(
         return user
 
     except Exception as e:
-        logger.error(f"Token validation failed in get_current_user: {type(e).__name__}: {e}")
+        # RC-144 (PRB-035 F9b): the reason (expired, revoked, bad signature...) is logged by type only and never
+        # returned; the caller always reads the same message.
+        logger.warning("Token validation failed", extra={"error_type": type(e).__name__})
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Could not validate credentials: {type(e).__name__}: {str(e)}",
+            detail=GENERIC_CREDENTIALS_ERROR,
             headers={"WWW-Authenticate": "Bearer"},
         )
 
 
 async def get_current_active_user(
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    # RC-143: the request's user store (the same dependency the auth routes use; tests override it)
+    user_storage=Depends(get_user_storage),
 ) -> User:
     """
     FastAPI dependency to get current active user.
@@ -917,7 +955,29 @@ async def get_current_active_user(
             detail="Inactive user"
         )
 
-    return current_user
+    # RC-143 (REQ-SAFE-068, PRB-035 F1): the token alone is not enough. The account is read from the persistent
+    # store (short per-instance cache, app/security/account_state.py) and the request is refused when the account
+    # no longer exists, is inactive or locked, or now holds another role than the token. 401 makes the client
+    # refresh: the refresh route re-reads the account and issues a token with its current role, or ends the session.
+    from starlette.concurrency import run_in_threadpool
+    from .account_state import get_account_state_cache, refusal_reason, AccountStoreUnavailable
+    try:
+        stored = await run_in_threadpool(get_account_state_cache().get, current_user.id,
+                                         getattr(user_storage, "lookup_user", None))
+    except AccountStoreUnavailable:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Authentication service temporarily unavailable.",
+        )
+    reason = refusal_reason(stored, current_user.role)
+    if reason:
+        logger.warning("Request refused: account state", extra={"user_id": current_user.id, "reason": reason})
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=GENERIC_CREDENTIALS_ERROR,
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return stored
 
 
 def require_role(required_role: UserRole):

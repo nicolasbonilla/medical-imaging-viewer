@@ -83,6 +83,12 @@ for _name in ('HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'GRPC_PROXY',
               'http_proxy', 'https_proxy', 'all_proxy', 'grpc_proxy'):
     os.environ.pop(_name, None)
 os.environ['NO_PROXY'] = os.environ['no_proxy'] = '*'   # also overrides a Windows system proxy
+# PRB-035 (RC-147): the request limiter now runs on every route of the app (it never did: '/' in its exempt list
+# matched every path). The suite shares ONE app and one in-memory limiter, so its many logins from the same test
+# client would be refused with 429 by unrelated tests. The suite therefore runs the app with the limiter off, as it
+# effectively ran before; RC-147 is verified on its own middleware instances (test_rc147_*), and a test checks that
+# the shipped default is ON.
+os.environ['RATE_LIMIT_ENABLED'] = 'false'
 PRB002_APP_IMPORTED_BEFORE_ENV_LAYERS = _app_modules()
 
 

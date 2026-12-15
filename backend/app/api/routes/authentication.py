@@ -44,6 +44,9 @@ from app.security.models import (
 
 logger = get_logger(__name__)
 
+# RC-145 (PRB-035 F10): one answer for an unknown account, a wrong password, a locked and an inactive account.
+GENERIC_LOGIN_ERROR = "Incorrect username or password"
+
 # PRB-020: self-registration is off unless explicitly enabled outside production.
 from app.security.registration_policy import require_self_registration_enabled  # noqa: E402
 
@@ -101,9 +104,13 @@ class CAPTCHARequest(BaseModel):
 
 
 class CAPTCHAResponse(BaseModel):
-    """CAPTCHA generation response."""
+    """CAPTCHA generation response.
+
+    RC-147 (PRB-035 F2b): `challenge_image` is a picture (data: URI, PNG) of the digits; the digits themselves are
+    never in the response (they were returned as text in `challenge_text`, so any script could answer).
+    """
     challenge_id: str
-    challenge_text: str
+    challenge_image: str
     expires_in_seconds: int = 300  # 5 minutes
     message: str = "Enter the numbers shown"
 
@@ -441,7 +448,7 @@ async def login_user(
                      attempted=request.username)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password",
+            detail=GENERIC_LOGIN_ERROR,
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -459,9 +466,12 @@ async def login_user(
                 }
             )
             _audit_login(http_request, AuditEventType.AUTH_LOGIN_FAILED, _F, user=user, reason="account_locked")
+            # RC-145 (PRB-035 F10): the same answer as a wrong password, so a locked account cannot be told from an
+            # unknown one (the lock, its end and the reason are in the log and the audit trail for an administrator).
             raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Account is locked until {user.locked_until.isoformat()}"
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail=GENERIC_LOGIN_ERROR,
+                headers={"WWW-Authenticate": "Bearer"},
             )
         else:
             # Unlock if lockout period expired
@@ -476,9 +486,10 @@ async def login_user(
             extra={"user_id": user.id, "username": user.username, "ip_address": ip_address}
         )
         _audit_login(http_request, AuditEventType.AUTH_LOGIN_FAILED, _F, user=user, reason="account_inactive")
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Account is inactive"
+        raise HTTPException(   # RC-145 (PRB-035 F10): as a wrong password
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=GENERIC_LOGIN_ERROR,
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
     # Verify password
@@ -533,7 +544,7 @@ async def login_user(
 
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password",
+            detail=GENERIC_LOGIN_ERROR,
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -705,7 +716,7 @@ async def generate_captcha(
     ip_address = get_client_ip(http_request)
 
     try:
-        challenge_id, challenge_text = captcha_manager.generate_captcha(
+        challenge_id, challenge_image = captcha_manager.generate_captcha(
             ip_address=ip_address,
             difficulty=request.difficulty
         )
@@ -721,7 +732,7 @@ async def generate_captcha(
 
         return CAPTCHAResponse(
             challenge_id=challenge_id,
-            challenge_text=challenge_text,
+            challenge_image=challenge_image,
             expires_in_seconds=300,
             message="Enter the numbers shown"
         )
@@ -751,23 +762,21 @@ async def get_current_user_info(
 ) -> User:
     """Get current authenticated user."""
     try:
-        # Accept token from Authorization header or query param
+        # RC-149 (PRB-035 F4d): the token only from the Authorization header. A token in the URL (?token=) is
+        # written to access logs, proxies and browser history; the client never sent it that way.
         token = None
         auth_header = request.headers.get("Authorization", "")
         if auth_header.startswith("Bearer "):
             token = auth_header[7:]
         if not token:
-            token = request.query_params.get("token", "")
-        if not token:
             raise HTTPException(status_code=401, detail="Not authenticated")
         token_data = token_manager.decode_token_data(token)
         user = user_storage.get_user_by_id(token_data.user_id)
 
-        if not user:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="User not found"
-            )
+        # RC-143 (PRB-035 F1): the same account-state rule as every other authenticated route.
+        from app.security.account_state import refusal_reason
+        if refusal_reason(user, token_data.role):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authentication credentials")
 
         return user
 

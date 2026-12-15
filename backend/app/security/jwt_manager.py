@@ -11,7 +11,7 @@ Provides JWT token generation, validation, and revocation.
 
 import uuid
 from typing import Optional, Dict, Set
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import jwt
 from jwt.exceptions import InvalidTokenError, ExpiredSignatureError
@@ -351,6 +351,12 @@ class TokenManager:
             jti = payload.get("jti")
             if jti:
                 self._revoked_tokens.add(jti)
+                # RC-144 (PRB-035 F9a): also in the store shared by every instance, until the token's own expiry.
+                from .revocation_store import get_revocation_check
+                exp = payload.get("exp")
+                expires_at = (datetime.fromtimestamp(exp, tz=timezone.utc) if exp
+                              else datetime.now(timezone.utc) + timedelta(minutes=self.access_token_expire_minutes))
+                get_revocation_check().revoke(jti, expires_at)
 
                 logger.info(
                     "Token revoked",
@@ -377,7 +383,11 @@ class TokenManager:
         Returns:
             True if token is revoked, False otherwise
         """
-        return jti in self._revoked_tokens
+        if jti in self._revoked_tokens:
+            return True
+        # RC-144 (PRB-035 F9a): a logout made on another instance (shared store, short negative cache).
+        from .revocation_store import get_revocation_check
+        return get_revocation_check().is_revoked(jti)
 
     def is_token_revoked_str(self, token: str) -> bool:
         """
@@ -397,7 +407,7 @@ class TokenManager:
                 options={"verify_exp": False}
             )
             jti = payload.get("jti")
-            return jti in self._revoked_tokens if jti else False
+            return self.is_token_revoked(jti) if jti else False
 
         except InvalidTokenError:
             return False

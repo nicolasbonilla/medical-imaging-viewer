@@ -239,7 +239,8 @@ def test_rc067_failed_logins_captcha_and_lockout_are_recorded_without_the_typed_
         _login(env, password="wrong-password-123", captcha_challenge_id="c", captcha_response="1")
     # existing control kept: locked after 5 failed passwords
     r = _login(env, password=PASSWORD, captcha_challenge_id="c", captcha_response="1")
-    assert r.status_code == 403, r.text
+    # PRB-035 F10 (RC-145): a locked account answers exactly as a wrong password (was 403 with the lock state)
+    assert r.status_code == 401, r.text
     invalid = [x for x in env.records("auth.login.failed") if x.get("reason") == "invalid_password"]
     assert len(invalid) == 5 and all(x["actor_user_id"] == env.rad.id for x in invalid)
     locked = env.records("auth.account.locked")
@@ -656,8 +657,9 @@ def test_rc068_passkey_login_also_starts_a_rotating_session_and_keeps_lock_check
     assert _cookie(r) and _refresh(env, _cookie(r)).status_code == 200
     env.rad.is_locked = True
     env.client.cookies.clear()
+    # PRB-035 F7/F10 (RC-145): refused before verifying, with the generic answer (was 403 with the lock state)
     assert env.client.post("/api/v1/auth/webauthn/login/complete",
-                           json={"username": "dr_rad", "credential": {}}).status_code == 403
+                           json={"username": "dr_rad", "credential": {}}).status_code == 401
 
 
 @pytest.mark.unit
