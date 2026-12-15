@@ -144,7 +144,7 @@ M = {  # name: ([(file, anchor, replacement), ...], what it re-introduces, bound
         [(MAIN, '    return (environment or "").strip().lower() != "production"\n', "    return True\n")],
         "the API description served in production", T["RC149"]),
     "RC149_M3_concrete_path_logged": (
-        [(LOGM, "        return route.path\n", "        return str(request.url)\n")],
+        [(LOGM, "        template = route_template(request)\n", "        template = str(request.url)\n")],
         "the concrete path and query (record numbers, file names) written to the log", T["RC149"]),
     "RC149_M4_mrn_404_tells_apart": (
         [(PAT, '        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found")\n'

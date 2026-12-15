@@ -45,7 +45,10 @@ No finding was false: all twelve were confirmed in the code at `ff27a80`.
   `test_rc146_role_checks_on_changing_routes.py`, `test_rc147_request_limits_validation_captcha.py`,
   `test_rc148_upload_integrity.py`, `test_rc149_exposure_headers_logs_rules.py` (helpers `prb035_helpers.py`).
 - Negative controls: one or more mutation per control re-introduces the defect in the real source, one at a time
-  (`scripts/safety/prb035_negative_controls.py`); results in the JSON record above.
+  (`scripts/safety/prb035_negative_controls.py`): **22 of 22 mutations detected** (RC-143: 2, RC-144: 1, RC-145: 3,
+  RC-146: 5, RC-147: 3, RC-148: 3, RC-149: 5); baseline and restored 93 passed / 0 failed. A first run detected 21 of
+  22: the log mutation sat on a branch of `route_template` the request log does not use; it was moved to the call
+  site (the real defect) and the whole run repeated. Record in the JSON file above.
 - Existing tests whose expectation was the defect were updated and say so (locked/inactive sign-in 403 → 401; the
   input-validation middleware is no longer bypassed for every path; websocket admission needs a stored account).
 - Whole suites (`tests/unit`, `tests/security`, `tests/services`, offline per PRB-002): see the traceability matrix

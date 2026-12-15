@@ -26,7 +26,7 @@
   ],
   "manifest_version": 1,
   "capa_reference": "CAPA-001, CAPA-002, CAPA-004, CAPA-005, CAPA-006, CAPA-007, CAPA-010, CAPA-011, CAPA-013, CAPA-014, CAPA-015, CAPA-016",
-  "last_updated": "2026-11-11",
+  "last_updated": "2026-12-15",
   "controls": {
     "RC-006": {
       "description": "AI-generated report carries a mandatory physician-review disclaimer",
@@ -1727,6 +1727,97 @@
       "requirement": "REQ-SAFE-064",
       "change": "branch feat/mcdonald-2024-over-50 (2026-12-01)",
       "note": "N. G. Bonilla Vargas — approved 2026-12-02 (PR #91). Research stage (owner decision 2026-11-14): CI + one review + owner sign-off; negative controls not run until clinical use. The lesion dashboard shows the note (LesionDashboard.rc138.test.tsx, CI)."
+    },
+    "RC-143": {
+      "description": "Own-profile route changes e-mail and full name only (other fields refused); the stored account is re-read on every authenticated request (cache 15 s; stale copy up to 5 min when the store fails, else 503): unknown, inactive, locked or other-role accounts refused with a generic 401.",
+      "hazard": "HAZ-010",
+      "status": "implemented",
+      "implementation": "backend/app/security/models.py; backend/app/security/account_state.py; backend/app/security/auth.py; backend/app/api/routes/auth.py",
+      "tests": [
+        "tests/unit/test_rc143_account_state_every_request.py"
+      ],
+      "requirement": "REQ-SAFE-068",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 2 of 2 mutations for this control detected (RC143_M1_account_state_not_applied, RC143_M2_own_profile_accepts_extra_fields); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "Pending owner approval. Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-144": {
+      "description": "Access-token revocation shared by every server instance (Firestore revoked_access_tokens/{jti} with expires_at, behind a replaceable interface; negative cache 15 s; fails open with a logged event); one generic token error.",
+      "hazard": "HAZ-010",
+      "status": "implemented",
+      "implementation": "backend/app/security/revocation_store.py; backend/app/security/jwt_manager.py; backend/app/security/auth.py",
+      "tests": [
+        "tests/unit/test_rc144_shared_token_revocation.py"
+      ],
+      "requirement": "REQ-SAFE-068",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 1 of 1 mutations for this control detected (RC144_M1_revocation_only_in_this_process); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "Pending owner approval. Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-145": {
+      "description": "Passkey sign-in reads the stored account and refuses an inactive or locked one before verifying; passkeys deleted with their user; locked, inactive, unknown and no-passkey accounts get the same answer as a wrong password.",
+      "hazard": "HAZ-010",
+      "status": "implemented",
+      "implementation": "backend/app/api/routes/auth.py; backend/app/api/routes/authentication.py; backend/app/security/webauthn_service.py; backend/app/security/passkey_cleanup.py; backend/app/security/auth.py",
+      "tests": [
+        "tests/unit/test_rc145_passkeys_and_uniform_signin_errors.py"
+      ],
+      "requirement": "REQ-SAFE-068",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC145_M1_locked_account_told_apart, RC145_M2_passkey_ignores_account_state, RC145_M3_passkeys_survive_user_deletion); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "Pending owner approval. Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-146": {
+      "description": "Permission and object checks on data-changing routes: permanent document deletion administrator-only, document change and soft deletion PATIENT_UPDATE, segmentation deletion SEGMENTATION_DELETE, study, series and upload IMAGE_UPLOAD; care-team revoke bound to its patient (else 404); every websocket message authorized for its file and the current account.",
+      "hazard": "HAZ-010",
+      "status": "implemented",
+      "implementation": "backend/app/api/routes/documents.py; backend/app/api/routes/segmentation.py; backend/app/api/routes/studies.py; backend/app/api/routes/patients.py; backend/app/services/care_team_service.py; backend/app/services/websocket_service.py; backend/app/api/routes/websocket.py",
+      "tests": [
+        "tests/unit/test_rc146_role_checks_on_changing_routes.py"
+      ],
+      "requirement": "REQ-SAFE-069",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 5 of 5 mutations for this control detected (RC146_M1_hard_delete_document_any_role, RC146_M2_segmentation_delete_view_permission, RC146_M3_upload_init_view_permission, RC146_M4_care_team_revoke_any_patient, RC146_M5_websocket_message_not_authorized); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "Pending owner approval. Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-147": {
+      "description": "Rate-limit and validation exemptions by exact match ('/' only itself); sign-in limited per address; input validation on every route in detection mode by default, secrets never validated, no typed value logged; CAPTCHA served as an image, its answer never sent.",
+      "hazard": "HAZ-010",
+      "status": "implemented",
+      "implementation": "backend/app/core/security/rate_limit_middleware.py; backend/app/core/security/validation_middleware.py; backend/app/core/security/validators.py; backend/app/core/config.py; backend/app/security/captcha.py; backend/app/api/routes/authentication.py; frontend/src/pages/LoginPage.tsx; frontend/src/components/SessionExpiredDialog.tsx",
+      "tests": [
+        "tests/unit/test_rc147_request_limits_validation_captcha.py"
+      ],
+      "requirement": "REQ-SAFE-070",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC147_M1_root_exempts_every_path, RC147_M2_captcha_returns_its_answer, RC147_M3_secrets_validated); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "Pending owner approval. Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-148": {
+      "description": "Image uploads: extension allow-list (.dcm, .dicom, .nii, .nii.gz); signed URL with size range and no overwrite; completion checks the stored size, the DICOM/NIfTI header and the SHA-256 and deletes a refused object.",
+      "hazard": "HAZ-009, HAZ-010",
+      "status": "implemented",
+      "implementation": "backend/app/services/storage_service.py; backend/app/services/study_service_firestore.py; backend/app/core/interfaces/storage_interface.py",
+      "tests": [
+        "tests/unit/test_rc148_upload_integrity.py"
+      ],
+      "requirement": "REQ-SAFE-071",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC148_M1_checksum_not_checked, RC148_M2_content_not_checked, RC148_M3_overwrite_allowed); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "Pending owner approval. Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-149": {
+      "description": "Exposure: route templates (never path or query) in logs; no MRN in logs or in the 404; no query token on /auth/me; baseline security headers on every answer; private, no-store on patient images and masks; no API description in production; deny-all Firestore and Storage client rules (not published).",
+      "hazard": "HAZ-027",
+      "status": "implemented",
+      "implementation": "backend/app/core/logging/middleware.py; backend/app/core/exception_handlers.py; backend/app/core/security/baseline_headers.py; backend/app/main.py; backend/app/api/routes/imaging.py; backend/app/api/routes/studies.py; backend/app/api/routes/segmentation.py; backend/app/api/routes/conformal.py; backend/app/api/routes/patients.py; backend/app/services/patient_service_firestore.py; firestore.rules; storage.rules",
+      "tests": [
+        "tests/unit/test_rc149_exposure_headers_logs_rules.py"
+      ],
+      "requirement": "REQ-SAFE-072",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 5 of 5 mutations for this control detected (RC149_M1_patient_images_cacheable, RC149_M2_api_docs_in_production, RC149_M3_concrete_path_logged, RC149_M4_mrn_404_tells_apart, RC149_M5_firestore_rules_open); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "Pending owner approval. Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
     }
   },
   "unverified_controls_note": [

@@ -1,0 +1,392 @@
+{
+  "executed": "2026-12-15T23:29:55",
+  "tree": "586aa82cf8fbe8904e3432140ccee16b557423cf",
+  "method": "one mutation at a time; each anchor asserted to occur exactly once (LF text); the bound test file of the mutated control runs (backend pytest offline per PRB-002); original bytes restored after each mutation, on exit and on signals, and verified at the end; the baseline must pass first",
+  "hash_basis": "sha256 of the UTF-8 text with LF line endings",
+  "source_sha256": {
+    "backend/app/api/routes/auth.py": "44f5e56fa2fa85b468791446dec31c878f7bf4ac6ea0e3298c7c1b24f6691481",
+    "backend/app/api/routes/authentication.py": "add391aa73bb50a6ec5e75b2e56c2a948e2f64da6653c4b7acb8f1a4594558cd",
+    "backend/app/api/routes/documents.py": "fb6cf66a244ac0adfc2e40b46b02ba058a983543a0c9febe0919292ae3272539",
+    "backend/app/api/routes/patients.py": "c6dbf9397cdb102a884acd52f76ae9fd03d66e0a8a6c11b2b4d532cf03294278",
+    "backend/app/api/routes/segmentation.py": "e5922da9608584d12b563a23e1a36fef1f0e379ca76dfa1f8121cda3909134b6",
+    "backend/app/api/routes/studies.py": "49dd4fa0eb4628e8ecaf652e7d54cfd7b4ca65fd44468fd3239494626199ec45",
+    "backend/app/core/logging/middleware.py": "ea3b50abbc5442d6885681616ba27055e027d7d858de76d60ec8255c1b4de3a0",
+    "backend/app/core/security/baseline_headers.py": "9842aa96dd5b79c7fa2d1343cddfb186e7bdfcd5f5d648db64480439ff6aa5ea",
+    "backend/app/core/security/rate_limit_middleware.py": "5ce88dd28cfc4cf206e4a0bc5c9627e601b61e0595730b5a67ffc236bd9b66f0",
+    "backend/app/core/security/validation_middleware.py": "d81d0f5c5ef8841f803a56d46bde46da62b03f09ef5a582887fb6f887809993b",
+    "backend/app/main.py": "39f47fca27644592fd1f04acf9f709a32afce84de2611b722a5296018b2f072b",
+    "backend/app/security/auth.py": "d72895e4cad20f4b15b90e9a4cfbd946668ad6054a29b13ff1c977ebf3e697f7",
+    "backend/app/security/captcha.py": "cc6d4b95f76bde7ca87c56073feb1aad6a176537e6814e8a684065e6ef4a455c",
+    "backend/app/security/jwt_manager.py": "7629190c5f8f8dc75b4a93429eac3f39829388588a8a262612db17bd647f3ecc",
+    "backend/app/security/models.py": "c9962cf76b90f6df51cd3f7c4a2b241b2e0d66bd93870f8b639f4682e573c63b",
+    "backend/app/services/care_team_service.py": "8ec06931c6b2b3e657dfe7d0db2b22a50caa06b55ab186ef3c53a716387f88fc",
+    "backend/app/services/storage_service.py": "fa38ed37acbbec11fe833af39d2b5bc4295b6934e06f3c5c81e3b44dc6c2e3dc",
+    "backend/app/services/study_service_firestore.py": "5d2e13a552821496b13baefab57f3703dafb7f3db4a9357a3caa1ac31473b9a6",
+    "backend/app/services/websocket_service.py": "945bf02fc3444f30caea49ebdbfb2a909241183ba5a01393605841a493915891",
+    "firestore.rules": "41a05df4da16eeb446d08719a6db435cd11c772fb7f418de05063ce74a86c5ef"
+  },
+  "test_sha256": {
+    "tests/unit/test_rc143_account_state_every_request.py": "38d5986c5f9e7b69be04bff0cfd297bf463b5333678f0ceedb4c2a79e1431263",
+    "tests/unit/test_rc144_shared_token_revocation.py": "feeee1678a39974749b84533ab92d6646ce0efa6fdd35086635d9bae041eee24",
+    "tests/unit/test_rc145_passkeys_and_uniform_signin_errors.py": "2bc8b3951a5d5f9b6cdc3bc0efa9d27f296fc1e34869fd96c9803779d8f4cd8a",
+    "tests/unit/test_rc146_role_checks_on_changing_routes.py": "65a5a556a0f54820d2fd2f1110015533bcd73cdcbf3fccfa8bc31b6b8cdcc676",
+    "tests/unit/test_rc147_request_limits_validation_captcha.py": "1e5276ab56a7b760652cc31eab0c79937efacb0ef00317f722b2c68392926fed",
+    "tests/unit/test_rc148_upload_integrity.py": "2ec421243184bd71dd103f72f7a25a8e96e528ac630f4b984ab3fdb292b6de9e",
+    "tests/unit/test_rc149_exposure_headers_logs_rules.py": "f3817ef5a51701d50e589445e0fd3ce25b07a05263bc132f85e3fa5bc3c3a22b"
+  },
+  "tests": [
+    "tests/unit/test_rc143_account_state_every_request.py",
+    "tests/unit/test_rc144_shared_token_revocation.py",
+    "tests/unit/test_rc145_passkeys_and_uniform_signin_errors.py",
+    "tests/unit/test_rc146_role_checks_on_changing_routes.py",
+    "tests/unit/test_rc147_request_limits_validation_captcha.py",
+    "tests/unit/test_rc148_upload_integrity.py",
+    "tests/unit/test_rc149_exposure_headers_logs_rules.py"
+  ],
+  "baseline": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 93,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "mutations": {
+    "RC143_M1_account_state_not_applied": {
+      "exit": 1,
+      "failed": 4,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc143_token_of_a_deleted_account_is_refused",
+        "test_rc143_token_of_a_demoted_account_is_refused",
+        "test_rc143_valid_token_of_a_deactivated_account_is_refused",
+        "test_rc143_valid_token_of_a_locked_account_is_refused_until_the_lock_ends"
+      ],
+      "reintroduces": "a deactivated, locked, demoted or deleted account keeps working until its token expires",
+      "test": "tests/unit/test_rc143_account_state_every_request.py",
+      "applied": true,
+      "executed": "2026-12-15T23:30:22",
+      "detected": true
+    },
+    "RC143_M2_own_profile_accepts_extra_fields": {
+      "exit": 1,
+      "failed": 4,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc143_own_profile_refuses_any_field_but_email_and_name[email_verified-True]",
+        "test_rc143_own_profile_refuses_any_field_but_email_and_name[is_active-True]",
+        "test_rc143_own_profile_refuses_any_field_but_email_and_name[is_locked-False]",
+        "test_rc143_own_profile_refuses_any_field_but_email_and_name[role-admin]"
+      ],
+      "reintroduces": "PATCH /auth/me silently accepts role and is_active",
+      "test": "tests/unit/test_rc143_account_state_every_request.py",
+      "applied": true,
+      "executed": "2026-12-15T23:30:36",
+      "detected": true
+    },
+    "RC144_M1_revocation_only_in_this_process": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 6,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc144_a_logout_on_one_instance_holds_on_another",
+        "test_rc144_revoked_token_refused_by_the_app_with_the_generic_message"
+      ],
+      "reintroduces": "a logout on one instance leaves the token valid on the others",
+      "test": "tests/unit/test_rc144_shared_token_revocation.py",
+      "applied": true,
+      "executed": "2026-12-15T23:30:47",
+      "detected": true
+    },
+    "RC145_M1_locked_account_told_apart": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc145_locked_and_inactive_accounts_answer_like_a_wrong_password"
+      ],
+      "reintroduces": "a locked account answers differently from a wrong password (account enumeration)",
+      "test": "tests/unit/test_rc145_passkeys_and_uniform_signin_errors.py",
+      "applied": true,
+      "executed": "2026-12-15T23:30:58",
+      "detected": true
+    },
+    "RC145_M2_passkey_ignores_account_state": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc145_passkey_begin_refuses_an_inactive_account_like_an_unknown_one"
+      ],
+      "reintroduces": "a passkey sign-in starts for an inactive or locked account",
+      "test": "tests/unit/test_rc145_passkeys_and_uniform_signin_errors.py",
+      "applied": true,
+      "executed": "2026-12-15T23:31:10",
+      "detected": true
+    },
+    "RC145_M3_passkeys_survive_user_deletion": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc145_deleting_a_user_deletes_its_passkeys"
+      ],
+      "reintroduces": "the passkeys of a deleted user stay in the store",
+      "test": "tests/unit/test_rc145_passkeys_and_uniform_signin_errors.py",
+      "applied": true,
+      "executed": "2026-12-15T23:31:20",
+      "detected": true
+    },
+    "RC146_M1_hard_delete_document_any_role": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 22,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc146_document_delete_needs_update_and_hard_delete_needs_an_administrator[rad-True-False]"
+      ],
+      "reintroduces": "a non-administrator erases a document permanently",
+      "test": "tests/unit/test_rc146_role_checks_on_changing_routes.py",
+      "applied": true,
+      "executed": "2026-12-15T23:31:33",
+      "detected": true
+    },
+    "RC146_M2_segmentation_delete_view_permission": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 21,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc146_segmentation_delete_needs_segmentation_delete[tech-False]",
+        "test_rc146_segmentation_delete_needs_segmentation_delete[viewer-False]"
+      ],
+      "reintroduces": "a viewer or technician deletes a segmentation",
+      "test": "tests/unit/test_rc146_role_checks_on_changing_routes.py",
+      "applied": true,
+      "executed": "2026-12-15T23:31:46",
+      "detected": true
+    },
+    "RC146_M3_upload_init_view_permission": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 22,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc146_study_creation_and_upload_need_image_upload[post-/api/v1/studies/upload/init-body1]"
+      ],
+      "reintroduces": "a viewer starts an image upload",
+      "test": "tests/unit/test_rc146_role_checks_on_changing_routes.py",
+      "applied": true,
+      "executed": "2026-12-15T23:31:59",
+      "detected": true
+    },
+    "RC146_M4_care_team_revoke_any_patient": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 22,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc146_care_team_revoke_only_for_the_authorized_patient"
+      ],
+      "reintroduces": "a care-team assignment of another patient is revoked through this patient's route",
+      "test": "tests/unit/test_rc146_role_checks_on_changing_routes.py",
+      "applied": true,
+      "executed": "2026-12-15T23:32:09",
+      "detected": true
+    },
+    "RC146_M5_websocket_message_not_authorized": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 22,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc146_websocket_authorizes_every_file_request"
+      ],
+      "reintroduces": "a websocket message reads any file id without authorization",
+      "test": "tests/unit/test_rc146_role_checks_on_changing_routes.py",
+      "applied": true,
+      "executed": "2026-12-15T23:32:20",
+      "detected": true
+    },
+    "RC147_M1_root_exempts_every_path": {
+      "exit": 1,
+      "failed": 4,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc147_detection_mode_records_and_runs_the_route_exactly_once",
+        "test_rc147_root_is_exempt_only_as_itself",
+        "test_rc147_sign_in_attempts_are_limited_per_address",
+        "test_rc147_strict_mode_refuses_with_400_not_500"
+      ],
+      "reintroduces": "'/' exempts every path from the rate limit and the input validation (the defect as found)",
+      "test": "tests/unit/test_rc147_request_limits_validation_captcha.py",
+      "applied": true,
+      "executed": "2026-12-15T23:32:29",
+      "detected": true
+    },
+    "RC147_M2_captcha_returns_its_answer": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 8,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc147_captcha_response_holds_a_picture_and_never_the_answer"
+      ],
+      "reintroduces": "the CAPTCHA response carries its own answer in plain text",
+      "test": "tests/unit/test_rc147_request_limits_validation_captcha.py",
+      "applied": true,
+      "executed": "2026-12-15T23:32:38",
+      "detected": true
+    },
+    "RC147_M3_secrets_validated": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 8,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc147_passwords_and_passkey_blobs_are_never_validated"
+      ],
+      "reintroduces": "passwords and credential blobs go through the keyword validators",
+      "test": "tests/unit/test_rc147_request_limits_validation_captcha.py",
+      "applied": true,
+      "executed": "2026-12-15T23:32:47",
+      "detected": true
+    },
+    "RC148_M1_checksum_not_checked": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 23,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc148_size_and_checksum_are_read_from_the_storage_not_trusted"
+      ],
+      "reintroduces": "a stored file that does not match the declared checksum is accepted",
+      "test": "tests/unit/test_rc148_upload_integrity.py",
+      "applied": true,
+      "executed": "2026-12-15T23:32:54",
+      "detected": true
+    },
+    "RC148_M2_content_not_checked": {
+      "exit": 1,
+      "failed": 5,
+      "passed": 19,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc148_complete_registers_only_a_verified_object",
+        "test_rc148_content_that_is_not_the_declared_kind_is_refused_and_deleted[brain.nii-MZ\\x90\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00-an",
+        "test_rc148_content_that_is_not_the_declared_kind_is_refused_and_deleted[brain.nii.gz-\\\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00n+1\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00-a",
+        "test_rc148_content_that_is_not_the_declared_kind_is_refused_and_deleted[brain.nii.gz-\\x1f\\x8b\\x08\\x00\\x1b\\xc0!k\\x02\\xff\\xcb\\xcb/QHT\\xc8\\xcbL+\\xc9T\\xc8HMLI-\\xca\\x1b\\x15\\x19\\x15\\x19\\xb2\"\\x00\\xcf\\xbb\\xd8\\x00\\xd0\\x02\\x00\\x00-gzip",
+        "test_rc148_content_that_is_not_the_declared_kind_is_refused_and_deleted[img.dcm-\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00-a"
+      ],
+      "reintroduces": "a file that is not DICOM or NIfTI is accepted under an allowed extension",
+      "test": "tests/unit/test_rc148_upload_integrity.py",
+      "applied": true,
+      "executed": "2026-12-15T23:33:01",
+      "detected": true
+    },
+    "RC148_M3_overwrite_allowed": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 21,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc148_init_refuses_other_kinds_and_signs_size_and_no_overwrite",
+        "test_rc148_signed_conditions_limit_size_and_forbid_overwrite",
+        "test_rc148_the_signing_call_carries_the_conditions"
+      ],
+      "reintroduces": "a signed upload URL can overwrite an existing object",
+      "test": "tests/unit/test_rc148_upload_integrity.py",
+      "applied": true,
+      "executed": "2026-12-15T23:33:08",
+      "detected": true
+    },
+    "RC149_M1_patient_images_cacheable": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc149_patient_images_are_sent_private_no_store"
+      ],
+      "reintroduces": "patient images and masks kept by shared caches",
+      "test": "tests/unit/test_rc149_exposure_headers_logs_rules.py",
+      "applied": true,
+      "executed": "2026-12-15T23:33:17",
+      "detected": true
+    },
+    "RC149_M2_api_docs_in_production": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc149_api_description_is_off_in_production"
+      ],
+      "reintroduces": "the API description served in production",
+      "test": "tests/unit/test_rc149_exposure_headers_logs_rules.py",
+      "applied": true,
+      "executed": "2026-12-15T23:33:25",
+      "detected": true
+    },
+    "RC149_M3_concrete_path_logged": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc149_request_log_holds_the_route_template_never_the_path_or_query"
+      ],
+      "reintroduces": "the concrete path and query (record numbers, file names) written to the log",
+      "test": "tests/unit/test_rc149_exposure_headers_logs_rules.py",
+      "applied": true,
+      "executed": "2026-12-15T23:33:34",
+      "detected": true
+    },
+    "RC149_M4_mrn_404_tells_apart": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc149_unknown_mrn_answers_exactly_like_a_refused_patient"
+      ],
+      "reintroduces": "an unknown record number answered differently, with the MRN echoed",
+      "test": "tests/unit/test_rc149_exposure_headers_logs_rules.py",
+      "applied": true,
+      "executed": "2026-12-15T23:33:43",
+      "detected": true
+    },
+    "RC149_M5_firestore_rules_open": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc149_firebase_rules_deny_every_client[firestore.rules]"
+      ],
+      "reintroduces": "any signed-in Firebase user reads and writes the database directly (the defect as found)",
+      "test": "tests/unit/test_rc149_exposure_headers_logs_rules.py",
+      "applied": true,
+      "executed": "2026-12-15T23:33:51",
+      "detected": true
+    }
+  },
+  "restored": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 93,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "summary": {
+    "mutations": 22,
+    "detected": 22,
+    "undetected": []
+  }
+}
