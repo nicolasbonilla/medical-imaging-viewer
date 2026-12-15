@@ -28,6 +28,7 @@
 | 1.19 (draft) | 2026-12-01 | Development Team | The 2024 McDonald rule for people older than 50 years or with vascular risk or migraine: REQ-SAFE-064 → RC-138 → UT-RC138 (addendum below). | **N. G. Bonilla Vargas — approved 2026-12-02 (PR #91)** |
 | 1.20 (draft) | 2026-12-04 | Development Team | Periventricular review zones and the Research page: REQ-SAFE-065 → RC-139 → UT-RC139, equivalence with the study code (addendum below). | N. G. Bonilla Vargas — approved 2026-12-04 (PR #92) |
 | 1.21 (draft) | 2026-12-12 | Development Team | Paper 2 v4, registered changes F3 and F4: REQ-SAFE-066 → RC-141 → UT-RC141, REQ-SAFE-067 → RC-142 → UT-RC142 (addendum below). | N. G. Bonilla Vargas — approved 2026-12-12 (PR #94) |
+| 1.22 (draft) | 2026-12-15 | Development Team | Server security review of 2026-12-15 (PRB-035): REQ-SAFE-068 → RC-143, RC-144, RC-145; REQ-SAFE-069 → RC-146; REQ-SAFE-070 → RC-147; REQ-SAFE-071 → RC-148; REQ-SAFE-072 → RC-149 → UT-RC143..UT-RC149, negative controls (addendum below). | Pending owner approval |
 
 ---
 
@@ -563,3 +564,17 @@ by `backend/tests/unit/test_risk_control_manifest.py`.
 |---|---|---|---|---|---|
 | REQ-SAFE-066 | HAZ-008 | RC-141 | `mcp/ms_clinical_server.py` (`regions_only_if_confirmed`, `get_region_classification`), `agent_platform/cards/ms-clinical-assistant.json` | UT-RC141: `backend/tests/unit/test_rc141_rc142_paper2_f3_f4.py`; CAPA-008 negative control A6 | N. G. Bonilla Vargas — approved 2026-12-12 (PR #94) |
 | REQ-SAFE-067 | HAZ-008 | RC-142 | `services/verified_report.py` (region line, en/es/de), `agent_platform/cards/report-drafter.json` | UT-RC142: `backend/tests/unit/test_rc141_rc142_paper2_f3_f4.py`, `test_rc102_verified_report_flow.py` | N. G. Bonilla Vargas — approved 2026-12-12 (PR #94) |
+
+---
+*Branch `fix/app-review-2026-12`, 2026-12-15. SRS and RMF Addendum L; PRB-035. Negative controls:
+`scripts/safety/prb035_negative_controls.py`, record `docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json`.*
+
+| Requirement | Hazard | Risk control | Design | Tests | Verified? |
+|---|---|---|---|---|---|
+| REQ-SAFE-068 (a, b) | HAZ-010 | RC-143 | `security/models.py` (`OwnProfileUpdate`), `security/account_state.py`, `security/auth.py` (`get_current_active_user`) | UT-RC143: `backend/tests/unit/test_rc143_account_state_every_request.py` | Pending owner approval |
+| REQ-SAFE-068 (c) | HAZ-010 | RC-144 | `security/revocation_store.py`, `security/jwt_manager.py` | UT-RC144: `backend/tests/unit/test_rc144_shared_token_revocation.py` | Pending owner approval |
+| REQ-SAFE-068 (d, e) | HAZ-010 | RC-145 | `api/routes/auth.py`, `api/routes/authentication.py`, `security/webauthn_service.py`, `security/passkey_cleanup.py` | UT-RC145: `backend/tests/unit/test_rc145_passkeys_and_uniform_signin_errors.py` | Pending owner approval |
+| REQ-SAFE-069 | HAZ-010 | RC-146 | `api/routes/documents.py`, `segmentation.py`, `studies.py`, `patients.py`, `websocket.py`; `services/care_team_service.py`, `services/websocket_service.py` | UT-RC146: `backend/tests/unit/test_rc146_role_checks_on_changing_routes.py` | Pending owner approval |
+| REQ-SAFE-070 | HAZ-010 | RC-147 | `core/security/rate_limit_middleware.py`, `validation_middleware.py`, `validators.py`, `security/captcha.py`, `LoginPage.tsx`, `SessionExpiredDialog.tsx` | UT-RC147: `backend/tests/unit/test_rc147_request_limits_validation_captcha.py` | Pending owner approval |
+| REQ-SAFE-071 | HAZ-009, HAZ-010 | RC-148 | `services/storage_service.py`, `services/study_service_firestore.py` | UT-RC148: `backend/tests/unit/test_rc148_upload_integrity.py` | Pending owner approval |
+| REQ-SAFE-072 | HAZ-027 | RC-149 | `core/logging/middleware.py`, `core/security/baseline_headers.py`, `main.py`, image and mask routes, `firestore.rules`, `storage.rules` | UT-RC149: `backend/tests/unit/test_rc149_exposure_headers_logs_rules.py` | Pending owner approval |

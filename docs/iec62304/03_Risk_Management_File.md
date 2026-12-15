@@ -68,6 +68,7 @@
 | 1.28 (draft) | 2026-12-01 | Development Team | Addendum I — the 2024 McDonald rule for people older than 50 years or with vascular risk or migraine: cause (p) (HAZ-008), RC-138; SRS Addendum I (REQ-SAFE-064); branch `feat/mcdonald-2024-over-50`, not merged, not deployed. **N. G. Bonilla Vargas — approved 2026-12-02 (PR #91).** |
 | 1.29 (draft) | 2026-12-04 | Development Team | Addendum J — periventricular review zones and the Research page: HAZ-026 (new), RC-139; branch `feat/p1-zone-review-aid`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-04 (PR #92) |
 | 1.30 (draft) | 2026-12-12 | Development Team | Addendum K — paper 2 v4, changes F3 and F4: causes (s) and (t) (HAZ-008), RC-141, RC-142; SRS Addendum K (REQ-SAFE-066, REQ-SAFE-067); branch `feat/p2-f3-f4-region-qualifier`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). |
+| 1.31 (draft) | 2026-12-15 | Development Team | Addendum L — server security review of 2026-12-15 (PRB-035): causes (u)–(ag) (HAZ-010, HAZ-009), HAZ-027 (new: disclosure of patient identifiers outside the intended users), RC-143..RC-149; SRS Addendum L (REQ-SAFE-068..072); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
 
 ---
 
@@ -699,7 +700,7 @@ All identified risks have been evaluated and are either ACCEPTABLE or ALARP with
 | Account and registry exposure (PRB-020, PRB-021 — 2026-10-28, DRAFT) | Owner only (production was not contacted): (1) review every production account and deactivate self-registered or unknown ones (PRB-002 also wrote 62 test accounts); (2) establish from production access logs whether `GET /patients` or `/patients/search` were called by VIEWER or self-registered accounts, and decide on a GDPR art. 33 assessment; (3) approve the decision: self-registration off by default and never in production | **CRITICAL** | Before the next deployment |
 | Care-team backfill before deployment (PRB-021, PRB-023 — review of PR #70, DRAFT) | Owner only, BEFORE deploying the backend: run `scripts/owner/prb021_backfill_creator_care_team.py` (dry run, read the plan, then --apply with the word ASSIGN; keep the backup), then assign the remaining treating clinicians; otherwise clinicians see no patients after the deployment | **CRITICAL** | Before the next deployment |
 | Validation logs may hold typed passwords (PRB-020, review of PR #70) | Owner: if production logs are kept, check "Request validation failed" entries for password `input` values and restrict or delete them | HIGH | Before the next deployment |
-| Input-validation middleware (PRB-020 known issue, re-review of PR #70) | Before re-enabling it (today every path is bypassed): remove `value_sample` from the SQL/XSS/command validators or never validate password fields — otherwise passwords containing a listed keyword are written to the audit log | HIGH | Before re-enabling |
+| Input-validation middleware (PRB-020 known issue, re-review of PR #70) | Before re-enabling it (today every path is bypassed): remove `value_sample` from the SQL/XSS/command validators or never validate password fields — otherwise passwords containing a listed keyword are written to the audit log. *2026-12-15 (PRB-035 F2, RC-147, branch `fix/app-review-2026-12`, Pending owner approval): both done (`value_sample` removed; passwords, tokens and credential blobs never validated); the middleware now runs on every route in detection mode (logs, does not block); blocking waits for a false-positive study (PRB-035 D2) and PRB-032 C1–C5* | HIGH | Precondition met on branch; blocking open |
 | MRN conflict signal (PRB-027 B) | Owner decision on the proposed wording and audit of MRN conflicts | MEDIUM | Owner decision |
 | Account lifecycle (PRB-020 §7, PRB-024) | Role and active flag travel in the access token (a change takes effect at the next sign-in); no invitation or e-mail verification; no user-management page — proposed CAPA | HIGH | Owner decision |
 | Labelling claims (PRB-022 rows 10–15) | Verify the production TLS policy and correct the "TLS 1.3 enforced" and "JWT RS256" statements; decide the regulatory-status wording on the sign-in page; link or remove the Privacy / Terms / Cookie links and the social sign-in buttons | HIGH | Owner decision |
@@ -1517,6 +1518,52 @@ Residual risk and limits (proposed). (1) Post hoc rule: derived after seeing the
 | RC-142 | The confirmed report's region line says, in the same sentence, that the counts are a count of lesion locations, not the diagnostic criteria and not evidence of multiple sclerosis (en, es, de) | Information for safety | REQ-SAFE-067 | `verified_report.T[*]["reg_conf"]`; agent card `report-drafter` 2026-12-12.1 (change log) | UT-RC142 (3 languages); `test_rc102_verified_report_flow.py` |
 
 Residual risk and limits (proposed). (1) The study's numbers are provisional and come from research volunteers at 3 T; the effect of each change on the study's rates has not been measured yet (a re-run on the reserve people, never on the article's people, is planned). (2) RC-141 removes regions, not coordinates: the assistant still receives lesion centroids and volumes. (3) RC-142 is a sentence: a reader who confirms without reading is not stopped by it; it does not replace the review it qualifies.
+
+## Addendum L — Server security review of 2026-12-15 (Pending owner approval)
+
+*Proposed 2026-12-15 on branch `fix/app-review-2026-12`; not merged, not deployed. SRS Addendum L (REQ-SAFE-068 ..
+REQ-SAFE-072); problem report PRB-035 (twelve findings F1–F12, each confirmed in the code at `main` @ `ff27a80`).
+Nothing in this addendum is approved until the owner records it.*
+
+| Cause | Hazard | Evidence | Control |
+|---|---|---|---|
+| (u) A signed-in user raises their own role or re-activates their account through the own-profile route; a deactivated, locked, demoted or deleted account keeps working until its token expires (F1) | HAZ-010 | `PATCH /auth/me` accepted `role`, `is_active`; `get_current_user` never read the store | RC-143 |
+| (v) A logged-out token stays valid on the other server instances; token errors say why they failed (F9) | HAZ-010 | Revocation in a per-process set; detailed messages | RC-144 |
+| (w) A passkey signs in an inactive or locked account; passkeys of a deleted user survive (F7) | HAZ-010 | Passkey routes read the in-memory copy; deletion left `webauthn_credentials` | RC-145 |
+| (x) Sign-in answers reveal which accounts exist, are locked or inactive, or have passkeys (F10) | HAZ-010 | 403 with the state; different passkey answers | RC-145 |
+| (y) A user without the permission deletes or changes documents (also permanently), deletes segmentations, creates studies or uploads images (F3) | HAZ-010 | No permission dependency on these routes | RC-146 |
+| (z) A care-team assignment of another patient is revoked (F8) | HAZ-010 | `revoke` did not compare the patient | RC-146 |
+| (aa) A websocket message reads a file the user may not see (F12) | HAZ-010 | Connection authorized, messages not | RC-146 |
+| (ab) The rate limit and the input validation never run (every path exempt); the CAPTCHA answer is in its own response (F2) | HAZ-010 | `'/'` prefix match; `challenge_text` | RC-147 |
+| (ac) An upload larger than allowed, overwriting another object, of another type, or not the file declared, is stored and attached to a study (F5) | HAZ-009, HAZ-010 | Signed URL without conditions; completion trusted the client | RC-148 |
+| (ad) Record numbers and file names written to the logs; an unknown record number told apart; a token in a URL (F4) | **HAZ-027 (new)** | Request log wrote `request.url`; MRN in the creation log and in the 404 | RC-149 |
+| (ae) Any signed-in Firebase user reads and writes the database and the image bucket directly (F6) | HAZ-027, HAZ-010 | `firestore.rules`, `storage.rules` allowed `request.auth != null` | RC-149 (files changed; publication is an owner step) |
+| (af) Patient images kept by shared caches; frames and referrers not restricted on every answer (F11a, b) | HAZ-027 | `Cache-Control: public, max-age=3600` on two NIfTI routes; headers per route | RC-149 |
+| (ag) The full API description served in production (F11c) | HAZ-010, HAZ-027 | Docs always on | RC-149 |
+
+HAZ-027 — *Patient identifiers disclosed outside the intended users* (logs, shared caches, URLs, open client rules,
+the API description). No existing hazard covers it: HAZ-016 is specific to the external model provider and HAZ-022 to
+tracing. Severity **S3** (mapping of a confidentiality harm, as CAPA-014 D-2), probability before the controls **P4**
+(the client rules were open to any signed-in Firebase user and the request log wrote every concrete path): UNACCEPTABLE *(proposed)*. After RC-149: S3 / P2,
+ALARP *(proposed; the owner decides)* — the rules count only once published.
+
+| RC | Measure | Type | Requirement | Implementation | Verification |
+|---|---|---|---|---|---|
+| RC-143 | Own-profile model (e-mail, full name; extra fields refused); the stored account re-read on every authenticated request (cache 15 s, stale copy up to 5 min when the store fails, else 503); unknown, inactive, locked or other-role accounts refused with a generic 401 | Protective | REQ-SAFE-068 | `security/models.py` (`OwnProfileUpdate`), `security/account_state.py`, `security/auth.py` (`get_current_active_user`), `api/routes/auth.py` | UT-RC143 |
+| RC-144 | Shared revocation list `revoked_access_tokens/{jti}` with `expires_at` behind an interface (memory store in tests); negative cache 15 s; fails open with a logged event; one generic token error | Protective | REQ-SAFE-068 | `security/revocation_store.py`, `security/jwt_manager.py`, `security/auth.py` | UT-RC144 |
+| RC-145 | Passkey begin and complete read the stored account and refuse inactive or locked ones before verifying; passkeys deleted with the user; one answer for unknown, locked, inactive, no-passkey and wrong password | Protective | REQ-SAFE-068 | `api/routes/auth.py`, `api/routes/authentication.py`, `security/webauthn_service.py`, `security/passkey_cleanup.py`, `security/auth.py` | UT-RC145 |
+| RC-146 | Permission and object checks on data-changing routes (documents, segmentation delete, study, series, upload); care-team revoke bound to its patient; websocket messages authorized per file | Protective | REQ-SAFE-069 | `api/routes/documents.py`, `segmentation.py`, `studies.py`, `patients.py`, `services/care_team_service.py`, `services/websocket_service.py`, `api/routes/websocket.py` | UT-RC146 |
+| RC-147 | Exemptions by exact match; sign-in limited per address; validation on every route (detection mode by default), secrets never validated, no typed value logged; CAPTCHA as an image | Protective | REQ-SAFE-070 | `core/security/rate_limit_middleware.py`, `validation_middleware.py`, `validators.py`, `core/config.py`, `security/captcha.py`, `api/routes/authentication.py`, `LoginPage.tsx`, `SessionExpiredDialog.tsx` | UT-RC147 |
+| RC-148 | Extension allow-list; signed size range and no-overwrite; completion checks the stored size, header and SHA-256 and deletes a refused object | Protective | REQ-SAFE-071 | `services/storage_service.py`, `services/study_service_firestore.py`, `core/interfaces/storage_interface.py` | UT-RC148 |
+| RC-149 | Route templates in logs; no MRN in logs or 404; no query token on `/me`; baseline security headers; `private, no-store` on patient images and masks; no API description in production; deny-all client rules | Protective | REQ-SAFE-072 | `core/logging/middleware.py`, `core/exception_handlers.py`, `core/security/baseline_headers.py`, `main.py`, `imaging.py`, `studies.py`, `segmentation.py`, `conformal.py`, `patients.py`, `patient_service_firestore.py`, `firestore.rules`, `storage.rules` | UT-RC149 |
+
+Residual risk and limits (proposed). (1) A deactivation or a logout reaches other instances within 15 s; a revocation
+store that cannot be read lets a token through (logged). (2) Input validation detects and does not block (PRB-035
+D2; PRB-032 C1–C5 open). (3) The image CAPTCHA can be read by OCR; the account lock and the rate limit remain the
+brute-force controls. (4) A locked legitimate user is told "incorrect password" (PRB-035 D4). (5) The rules count only
+once published, and the signed upload conditions need the bucket CORS to allow their headers (owner actions). (6)
+Document uploads do not yet carry the signed conditions. (7) Sign-in is limited per address: a hospital behind one
+address shares the budget.
 
 *End of Risk Management File*
 

@@ -54,13 +54,16 @@ Internet
 | Control | Implementation | IEC 81001-5-1 | ISO 27001 | Status |
 |---------|---------------|---------------|-----------|--------|
 | User authentication | Firebase Auth + JWT — 103 API endpoints, 100% coverage | 5.3.2 | A.8.5 | IMPLEMENTED |
-| Biometric auth (WebAuthn/Passkeys) | FIDO2 protocol, credentials in Firestore | 5.3.2 | A.8.5 | IMPLEMENTED |
-| Role-based access control (RBAC) | 4 roles, 15 granular permissions | 5.3.3 | A.5.2, A.8.3 | IMPLEMENTED |
+| Biometric auth (WebAuthn/Passkeys) | FIDO2 protocol, credentials in Firestore; *2026-12-15 (RC-145, PRB-035, branch `fix/app-review-2026-12`, not deployed — Pending owner approval): the stored account is read and an inactive or locked one refused before verifying; passkeys deleted with the user* | 5.3.2 | A.8.5 | IMPLEMENTED |
+| Role-based access control (RBAC) | 4 roles, 15 granular permissions; *2026-12-15 (RC-146, PRB-035, branch `fix/app-review-2026-12`, not deployed — Pending owner approval): the review found document change and deletion, segmentation deletion, study, series and upload routes without a permission check, a care-team revoke not bound to its patient and websocket messages not authorized — fixed on the branch* | 5.3.3 | A.5.2, A.8.3 | IMPLEMENTED on branch |
 | Token expiration | JWT expires in 60 minutes | 5.3.2 | A.8.5 | IMPLEMENTED |
 | Account lockout | After 5 failed attempts, 30 min lock | 5.3.2 | A.8.5 | IMPLEMENTED |
 | Password policy | Argon2id, 12+ chars, complexity, history | 5.3.2 | A.8.5 | IMPLEMENTED |
 | Session management | Configurable idle timeout with warning | 5.3.4 | A.8.5 | IMPLEMENTED |
-| CAPTCHA | Numeric challenge after failed attempts | 5.3.2 | A.8.5 | IMPLEMENTED |
+| Account state on every request | *2026-12-15 (RC-143, PRB-035, branch `fix/app-review-2026-12`, not deployed — Pending owner approval)*: the stored account is re-read on every authenticated request (inactive, locked, deleted or re-roled accounts refused within 15 s); the own-profile route changes e-mail and name only | 5.3.2, 5.3.4 | A.8.5 | IMPLEMENTED on branch |
+| Token revocation across instances | *2026-12-15 (RC-144, PRB-035, branch `fix/app-review-2026-12`, not deployed — Pending owner approval)*: shared revocation list in Firestore with expiry (before: one process only); fails open with a logged event | 5.3.4 | A.8.5 | IMPLEMENTED on branch |
+| No account enumeration | *2026-12-15 (RC-145, PRB-035, branch `fix/app-review-2026-12`, not deployed — Pending owner approval)*: locked, inactive, unknown and no-passkey accounts get the same answer as a wrong password | 5.3.2 | A.8.5 | IMPLEMENTED on branch |
+| CAPTCHA | Numeric challenge after failed attempts; *2026-12-15 (RC-147, PRB-035, branch `fix/app-review-2026-12`, not deployed — Pending owner approval): the response carried its own answer in plain text — now a distorted image, the answer stays on the server; OCR can still read it (PRB-035 D5)* | 5.3.2 | A.8.5 | IMPLEMENTED on branch |
 
 ### 3.2 Data Protection
 
@@ -78,10 +81,14 @@ Internet
 | Control | Implementation | IEC 81001-5-1 Clause | Status |
 |---------|---------------|---------------------|--------|
 | HTTPS only | Firebase + Cloud Run enforce HTTPS | 5.3.5 | IMPLEMENTED |
-| API rate limiting | Token bucket (100 req/min per IP) | 5.3.9 | IMPLEMENTED |
+| API rate limiting | Token bucket (100 req/min per IP); *2026-12-15 (RC-147, PRB-035, branch `fix/app-review-2026-12`, not deployed — Pending owner approval): the review found that `'/'` in the exemption list exempted EVERY path, so the limiter never ran — fixed (exact match); sign-in 5/min per address* | 5.3.9 | IMPLEMENTED on branch (was not effective) |
 | CORS configuration | Explicit allowlist of origins | 5.3.9 | IMPLEMENTED |
-| Input validation | Pydantic schemas on all API endpoints | 5.3.10 | IMPLEMENTED |
+| Input validation | Pydantic schemas on all API endpoints; the keyword-validation middleware bypassed every path (PRB-032 D) — *2026-12-15 (RC-147, PRB-035, branch `fix/app-review-2026-12`, not deployed — Pending owner approval): it runs on every route in detection mode (logs, does not block; PRB-035 D2), secrets never validated, no typed value logged* | 5.3.10 | IMPLEMENTED (schemas); detection only (middleware) |
 | Content Security Policy | Not implemented | 5.3.9 | GAP |
+| Baseline security headers | *2026-12-15 (RC-149, PRB-035, branch `fix/app-review-2026-12`, not deployed — Pending owner approval)*: nosniff, frame DENY, no referrer, HSTS and `no-store` on every API answer; `private, no-store` on patient images and masks (two NIfTI routes were `public, max-age=3600`); API description off in production | 5.3.9 | IMPLEMENTED on branch |
+| Upload integrity | *2026-12-15 (RC-148, PRB-035, branch `fix/app-review-2026-12`, not deployed — Pending owner approval)*: extension allow-list; signed size limit and no-overwrite; size, file header and SHA-256 checked on the stored object at completion. Needs the bucket CORS to allow the two signed headers (owner action) | 5.3.5, 5.3.10 | IMPLEMENTED on branch |
+| Firebase client rules | *2026-12-15 (RC-149, PRB-035, branch `fix/app-review-2026-12`, not deployed — Pending owner approval)*: `firestore.rules` and `storage.rules` let any signed-in Firebase user read and write patient data — changed to deny all; **not published** (owner action) | 5.3.3 | GAP until published |
+| Patient identifiers in logs | *2026-12-15 (RC-149, PRB-035, branch `fix/app-review-2026-12`, not deployed — Pending owner approval)*: request logs carry the route template, never the path or query; no record number in logs or in the 404 answer | 5.3.6, 5.3.7 | IMPLEMENTED on branch |
 
 ### 3.4 Software Supply Chain
 
@@ -113,7 +120,7 @@ Internet
 | **Tampering** | Modification of segmentation data in transit | TLS 1.3 encryption | Low |
 | **Repudiation** | User denies performing action | Audit logging with timestamps | Low |
 | **Information Disclosure** | PHI leaked to AI APIs | Measurements only sent; identifier check before sending (CAPA-014, RC-064/RC-065; HAZ-016) — the earlier "de-identification pipeline" did not exist (withdrawn) | Not established *(2026-10-24, CAPA-014 — N. G. Bonilla Vargas — approved 2026-10-30 (PR #72))* |
-| **Information Disclosure** | Patient data in error messages | Pydantic validation, no PHI in logs | Medium |
+| **Information Disclosure** | Patient data in error messages | Pydantic validation, no PHI in logs — *2026-12-15: the review found record numbers and file names in the request log, the MRN in a 404 answer, open client rules and cacheable images (PRB-035, HAZ-027, RC-149 on branch; rules not published)* | Medium |
 | **Denial of Service** | API overwhelmed | Rate limiting (100/min), Cloud Run auto-scaling | Low |
 | **Elevation of Privilege** | User gains admin access | RBAC with 15 granular permissions | Low |
 | **Supply Chain** | Compromised SOUP component | Version pinning + vulnerability scanning | Medium |
@@ -173,8 +180,8 @@ npm audit and pip-audit are already integrated in `.github/workflows/ci.yml` and
 | 5.3.6 | AI report data | measurements only to the AI service, identifier check before sending — IMPLEMENTED on branch (CAPA-014, draft, N. G. Bonilla Vargas — approved 2026-10-30 (PR #72)); the earlier row "PHI de-identification — Stripped before AI API calls — IMPLEMENTED" was not true (withdrawn) |
 | 5.3.7 | Audit and accountability | IMPLEMENTED |
 | 5.3.8 | Backup and recovery | PARTIAL |
-| 5.3.9 | Network security | PARTIAL (CSP missing) |
-| 5.3.10 | Input validation | IMPLEMENTED |
+| 5.3.9 | Network security | PARTIAL (CSP missing; *2026-12-15: rate limit was not effective — fixed on branch, RC-147; baseline headers RC-149; Pending owner approval*) |
+| 5.3.10 | Input validation | PARTIAL (*2026-12-15: schemas on all routes; keyword middleware in detection mode only, PRB-035 D2; upload content checked, RC-148; Pending owner approval*) |
 | 5.3.11 | SOUP security management | IMPLEMENTED (37 items inventoried in SOUP-001, CI scanning active) |
 | 5.3.12 | Vulnerability management | IMPLEMENTED (npm audit + pip-audit in GitHub Actions CI) |
 | 5.3.13 | Security testing | GAP (no penetration test) |
