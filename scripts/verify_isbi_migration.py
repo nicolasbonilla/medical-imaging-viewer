@@ -5,18 +5,41 @@ from collections import defaultdict
 
 BASE = os.environ.get("MSTOOL_API_BASE", "https://brain-mri-209356685171.us-central1.run.app/api/v1")
 ADMIN_PASSWORD = os.environ.get("ADMIN_DEFAULT_PASSWORD")
-assert ADMIN_PASSWORD, "Set ADMIN_DEFAULT_PASSWORD env var; do not hardcode the admin password"
+assert ADMIN_PASSWORD or os.environ.get("MSTOOL_ACCESS_TOKEN"), (
+    "Set ADMIN_DEFAULT_PASSWORD (or MSTOOL_ACCESS_TOKEN); do not hardcode the admin password")
+
+def _ask_operator_for_captcha():
+    """PRB-036 F7c: since PRB-035 (RC-147) the CAPTCHA answer is never in the response (`challenge_text` is gone); the
+    challenge is a PNG picture. The operator reads it and types the digits; a script can no longer answer it alone.
+    Without a terminal the script stops and says how to run it (interactively, or with MSTOOL_ACCESS_TOKEN)."""
+    import base64, tempfile
+    cr = requests.post(f"{BASE}/auth/captcha", json={})
+    cr.raise_for_status()
+    captcha = cr.json()
+    image = captcha["challenge_image"]
+    png = base64.b64decode(image.split(",", 1)[1] if image.startswith("data:") else image)
+    fd, path = tempfile.mkstemp(suffix=".png", prefix="captcha-")
+    with os.fdopen(fd, "wb") as f:
+        f.write(png)
+    if not sys.stdin.isatty():
+        sys.exit(f"A CAPTCHA is required (picture saved to {path}). Run this script in a terminal to type it, or set "
+                 "MSTOOL_ACCESS_TOKEN to a token obtained by signing in through the app.")
+    answer = input(f"CAPTCHA required: open {path} and type the digits shown: ").strip().replace(" ", "")
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+    return captcha["challenge_id"], answer
+
 
 def login():
+    token = os.environ.get("MSTOOL_ACCESS_TOKEN")
+    if token:
+        return token
     payload = {"username": "admin", "password": ADMIN_PASSWORD}
     r = requests.post(f"{BASE}/auth/login", json=payload)
     if r.status_code == 400 and "CAPTCHA" in r.text:
-        cr = requests.post(f"{BASE}/auth/captcha", json={})
-        captcha = cr.json()
-        cid = captcha["challenge_id"]
-        answer = captcha["challenge_text"].replace(" ", "")
-        payload["captcha_challenge_id"] = cid
-        payload["captcha_response"] = answer
+        payload["captcha_challenge_id"], payload["captcha_response"] = _ask_operator_for_captcha()
         r = requests.post(f"{BASE}/auth/login", json=payload)
     assert r.status_code == 200, f"Login failed: {r.status_code} {r.text}"
     return r.json()["token"]

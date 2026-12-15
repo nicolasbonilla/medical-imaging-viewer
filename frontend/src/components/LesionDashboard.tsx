@@ -52,6 +52,7 @@ import { AutomaticMarkingNotice } from './AutomaticMarkingNotice';
 import { regionEvidence, REGION_ABBREV } from '../utils/regionEvidence';
 import { FEATURES } from '../config/features';
 import { fetchWithSession } from '../services/session';
+import { requestDicomSeg } from '../utils/serverError';
 import { REGION_DOT_CLASSES, REGION_TEXT_CLASSES } from '@/utils/regionColors';
 
 // CP-SLICE-THICKNESS-001 (DRAFT, RC-058): only reachable through the flag, loaded lazily so that
@@ -1572,12 +1573,17 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
             onClick={() => {
               const url = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000'}/api/v1/segmentation/${segmentationId}/export/dicom-seg`;
               const toastId = toast.loading(t('lesions.exportingSeg', 'Exporting DICOM-SEG…'));
-              fetchWithSession(url)   // CAPA-015 RC-069: silent refresh / re-login on 401
-                .then(res => {
-                  if (!res.ok) throw new Error(`Export failed (${res.status})`);
-                  return res.blob();
-                })
-                .then(blob => {
+              // CAPA-015 RC-069: silent refresh / re-login on 401. RC-150 (PRB-036 F1): a 501 is the server saying the
+              // export is not available — its reason is shown, never a generic "failed (501)".
+              requestDicomSeg(fetchWithSession, url)
+                .then(outcome => {
+                  if (outcome.kind === 'unavailable') {
+                    toast.error(t('lesions.exportSegUnavailable', outcome.message || 'DICOM-SEG export is not available'),
+                      { id: toastId, duration: 10000 });
+                    return;
+                  }
+                  if (outcome.kind === 'failed') throw new Error(outcome.message);
+                  const blob = outcome.blob;
                   const a = document.createElement('a');
                   a.href = URL.createObjectURL(blob);
                   a.download = `${segmentationId}_seg.dcm`;

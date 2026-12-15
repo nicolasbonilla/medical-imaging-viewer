@@ -145,22 +145,22 @@ class TestDetectAnomalies:
         self.service = AISegmentationService()
 
     @pytest.mark.asyncio
-    async def test_returns_empty_result(self):
-        """Anomaly detection returns empty result (not yet available)."""
+    async def test_refuses_instead_of_an_empty_result(self):
+        """PRB-036 F6b (RC-155): no model exists, so the service refuses. It used to return an EMPTY anomaly list
+        with confidence 0 ("nothing found") without analysing the image — this test's former expectation."""
+        from app.services.ai_segmentation_service import AnomalyDetectionUnavailableError
         request = AnomalyDetectionRequest(file_id="test-file-123", sensitivity="medium")
-        result = await self.service.detect_anomalies(request)
-        assert result is not None
-        assert result.anomalies == []
-        assert result.overall_confidence == 0.0
-        assert result.processing_time_ms == 0
+        with pytest.raises(AnomalyDetectionUnavailableError):
+            await self.service.detect_anomalies(request)
 
     @pytest.mark.asyncio
-    async def test_all_sensitivity_levels_accepted(self):
-        """All valid sensitivity levels are accepted without error."""
+    async def test_all_sensitivity_levels_refused_alike(self):
+        """Every sensitivity level gets the same refusal (never a result)."""
+        from app.services.ai_segmentation_service import AnomalyDetectionUnavailableError
         for level in ("low", "medium", "high"):
             request = AnomalyDetectionRequest(file_id="test-file", sensitivity=level)
-            result = await self.service.detect_anomalies(request)
-            assert result.anomalies == []
+            with pytest.raises(AnomalyDetectionUnavailableError):
+                await self.service.detect_anomalies(request)
 
 
 @pytest.mark.unit

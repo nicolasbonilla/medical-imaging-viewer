@@ -1170,6 +1170,7 @@
     "showPreprocessed": "Zu vorverarbeiteten Bildern wechseln"
   },
   "comparison": {
+    "notComparable": "Diese beiden Masken konnten nicht verglichen werden: Sie liegen auf unterschiedlichen Voxelgittern. Wählen Sie Masken desselben Bildes.",
     "title": "Vergleichsmetriken",
     "compare": "Vergleichen",
     "needTwo": "Aktivieren Sie 2+ Experten-Masken zum Vergleichen",
@@ -1243,6 +1244,7 @@
     "confirmGeometric": "Sie bestätigen außerdem, dass Sie die Region jeder dieser {{count}} Läsionen einzeln geprüft haben (geometrischer Ersatz: Koordinatenregeln, keine Anatomie)."
   },
   "lesions": {
+    "exportSegUnavailable": "Der DICOM-SEG-Export ist noch nicht verfügbar: Position, Ausrichtung und Pixelabstand der ursprünglichen DICOM-Serie werden nicht mit der Segmentierung gespeichert, und eine Datei ohne sie würde in einem PACS-Viewer falsch platziert. Die Läsionstabelle kann weiterhin als CSV exportiert werden.",
     "title": "Läsionsanalyse",
     "analyze": "Analysieren",
     "totalBurden": "T2-Läsionslast",

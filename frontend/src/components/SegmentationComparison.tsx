@@ -25,6 +25,7 @@ import { studyAPI } from '@/api/study';
 import { useViewerStore } from '@/store/useViewerStore';
 import { classifySegOrigin } from '@/utils/segmentationList';
 import type { SegmentationResponse } from '@/types';
+import { messageFromRequestError, pairNotComparableReason } from '@/utils/serverError';
 
 /** Fetch all image file_ids for a study (mirrors LongitudinalCompare). */
 function useStudyFileIds(studyId: string | null) {
@@ -117,13 +118,21 @@ export function SegmentationComparison() {
         { type: 'segmentation', id: predId, label: nameFor(predId) },
         { type: 'segmentation', id: refId, label: nameFor(refId) },
       ]);
-      setResult(res.comparisons?.[0] ?? null);
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || String(err));
+      const first = res.comparisons?.[0] ?? null;
+      // RC-154 (PRB-036 F5): a pair that was not compared shows its reason, never figures.
+      const notComparable = pairNotComparableReason(first);
+      if (notComparable !== null) {
+        setError(notComparable || t('comparison.notComparable', 'These two masks could not be compared.'));
+      } else {
+        setResult(first);
+      }
+    } catch (err: unknown) {
+      // the server's reason (e.g. masks on different voxel grids, 422), never only "status 422"
+      setError(messageFromRequestError(err));
     } finally {
       setIsLoading(false);
     }
-  }, [canCompare, predId, refId, nameFor]);
+  }, [canCompare, predId, refId, nameFor, t]);
 
   // Only meaningful when the study has at least two segmentations to compare.
   if (options.length < 2) return null;
@@ -210,7 +219,7 @@ export function SegmentationComparison() {
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-gray-200">
                   <span title={t('comparison.diceTip', 'Voxel overlap (Sørensen–Dice)')}>
-                    Dice <b className="text-white">{result.dice.toFixed(3)}</b>
+                    Dice <b className="text-white">{(result.dice as number).toFixed(3)}</b>
                   </span>
                   {result.ndsc != null && (
                     <span title={t('comparison.ndscTip', 'Normalised Dice (Shifts) — load-corrected, comparable across lesion loads')}>
@@ -228,7 +237,7 @@ export function SegmentationComparison() {
                     </span>
                   )}
                   <span>
-                    Δvol <b className="text-white">{result.volume.diff_percent.toFixed(1)}%</b>
+                    Δvol <b className="text-white">{result.volume!.diff_percent.toFixed(1)}%</b>
                   </span>
                   {result.avd != null && (
                     <span title={t('comparison.avdTip', 'Absolute volume difference vs reference (MSSEG/ISBI), unsigned')}>

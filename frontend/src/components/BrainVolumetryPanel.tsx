@@ -16,10 +16,10 @@ import { useTranslation } from 'react-i18next';
 import { useMutation } from '@tanstack/react-query';
 import { aiSegmentationAPI } from '@/api/aiSegmentation';
 import type { VolumetryResult, BrainStructureVolume, VolumetryRequest } from '@/types';
+import { messageFromRequestError } from '@/utils/serverError';
 
 interface BrainVolumetryPanelProps {
   segmentationId?: string;
-  voxelSpacing?: [number, number, number];
   patientAge?: number;
   patientSex?: 'M' | 'F';
 }
@@ -59,7 +59,6 @@ const VENTRICULAR_LABELS = new Set([4, 43, 5, 44, 14, 15]);
 
 export const BrainVolumetryPanel: React.FC<BrainVolumetryPanelProps> = ({
   segmentationId,
-  voxelSpacing = [1, 1, 1],
   patientAge,
   patientSex,
 }) => {
@@ -76,8 +75,9 @@ export const BrainVolumetryPanel: React.FC<BrainVolumetryPanelProps> = ({
   const handleCompute = () => {
     if (!segmentationId) return;
     computeMutation.mutate({
+      // RC-152 (PRB-036 F3): no voxel spacing is sent — the server reads it from the source image (this panel always
+      // sent [1, 1, 1]) and refuses (422, with the reason shown below) when it cannot.
       segmentation_id: segmentationId,
-      voxel_spacing: voxelSpacing,
       patient_age: patientAge,
       patient_sex: patientSex,
     });
@@ -159,7 +159,7 @@ export const BrainVolumetryPanel: React.FC<BrainVolumetryPanelProps> = ({
           {/* Error */}
           {computeMutation.isError && (
             <div className="p-2 bg-red-900/30 border border-red-800 rounded text-xs text-red-300">
-              {(computeMutation.error as Error)?.message || t('volumetry.computeError', 'Volumetry computation failed')}
+              {messageFromRequestError(computeMutation.error) || t('volumetry.computeError', 'Volumetry computation failed')}
             </div>
           )}
 

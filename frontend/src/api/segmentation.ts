@@ -425,7 +425,11 @@ export const segmentationAPI = {
 export interface PairwiseComparison {
   label_a: string;
   label_b: string;
-  dice: number;
+  /** RC-154 (PRB-036 F5): false when the two masks are on different voxel grids — then every figure is null. */
+  comparable?: boolean;
+  /** Why the pair was not compared (only when `comparable` is false). */
+  not_comparable_reason?: string;
+  dice: number | null;
   /** Normalised Dice (nDSC, Shifts) — load-corrected Dice, comparable across lesion loads. */
   ndsc?: number;
   hausdorff_mm: number | null;
@@ -438,7 +442,7 @@ export interface PairwiseComparison {
     volume_b_mm3: number;
     diff_mm3: number;
     diff_percent: number;
-  };
+  } | null;
   per_slice_dice: number[];
   /** Lesion-wise detection metrics (ISBI-2015/MSSEG-2016). B = reference, A = prediction. */
   lesion_detection?: LesionDetectionMetrics;

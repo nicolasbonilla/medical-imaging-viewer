@@ -1814,10 +1814,15 @@ def synthetic_payloads() -> Iterator[Tuple[Dict[str, Any], Optional[Dict[str, An
     from app.services.quality_gate import CAVEAT_REASONS
     codes = sorted(CAVEAT_REASONS)
     through = _BRANCHES["longitudinal"]["complete"]
+    # PRB-036 (RC-153): while the measured false-candidate rate is withheld (it was measured on the former matching
+    # rule), nothing stands between the registration line and the gate's warnings when the pair carries no minimum
+    # size — that shape is listed too, so the device's words do not depend on whether the rate is served.
+    through_no_size = {k: v for k, v in through.items() if k != "new_lesion_min_diameter_mm"}
     yield {"longitudinal": {"abstained": True, "abstained_by": "quality_gate", "causes": []}}, None, None
     for group in [[c] for c in codes] + [codes]:
         for gated in ({"abstained": True, "abstained_by": "quality_gate", "causes": group},
-                      {"abstained": True, "quality_gate_warnings": group}, {**through, "quality_gate_warnings": group}):
+                      {"abstained": True, "quality_gate_warnings": group}, {**through, "quality_gate_warnings": group},
+                      {**through_no_size, "quality_gate_warnings": group}):
             yield {"longitudinal": gated}, None, None
 
 

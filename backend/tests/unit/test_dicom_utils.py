@@ -242,7 +242,7 @@ class TestCreateDicomSeg:
         mask = np.zeros((10, 64, 64), dtype=np.uint8)
         mask[3:7, 20:40, 20:40] = 1
         labels = [{"id": 1, "name": "Lesion", "color": "#FF0000"}]
-        result = create_dicom_seg(mask, labels)
+        result = create_dicom_seg(mask, labels, allow_placeholder_geometry=True)
         assert result is not None
 
     def test_multi_label_seg(self):
@@ -255,7 +255,7 @@ class TestCreateDicomSeg:
             {"id": 1, "name": "PV", "color": "#FF0000"},
             {"id": 2, "name": "JC", "color": "#00FF00"},
         ]
-        result = create_dicom_seg(mask, labels)
+        result = create_dicom_seg(mask, labels, allow_placeholder_geometry=True)
         assert result is not None
 
     def test_empty_mask_seg(self):
@@ -263,7 +263,7 @@ class TestCreateDicomSeg:
         from app.utils.dicom_utils import create_dicom_seg
         mask = np.zeros((5, 32, 32), dtype=np.uint8)
         labels = [{"id": 1, "name": "Empty", "color": "#FFFFFF"}]
-        result = create_dicom_seg(mask, labels)
+        result = create_dicom_seg(mask, labels, allow_placeholder_geometry=True)
         assert result is not None
 
     def test_seg_with_patient_metadata(self):
@@ -276,6 +276,7 @@ class TestCreateDicomSeg:
             mask, labels,
             patient_id="PAT001",
             patient_name="Test Patient",
-            study_description="MS Brain MRI"
+            study_description="MS Brain MRI",
+            allow_placeholder_geometry=True,
         )
         assert result is not None

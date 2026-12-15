@@ -67,6 +67,10 @@ SYNTHSEG_LABELS = {
 }
 
 
+class AnomalyDetectionUnavailableError(NotImplementedError):
+    """RC-155 (PRB-036 F6b): anomaly detection was asked for but no detection model exists."""
+
+
 class AISegmentationService(IAISegmentationService):
     """
     AI segmentation service.
@@ -133,12 +137,12 @@ class AISegmentationService(IAISegmentationService):
         self,
         request: AnomalyDetectionRequest,
     ) -> AnomalyDetectionResult:
-        """Anomaly detection is not yet available."""
-        return AnomalyDetectionResult(
-            anomalies=[],
-            overall_confidence=0.0,
-            processing_time_ms=0,
-        )
+        """Anomaly detection is not available: no model is wired (RC-155, REQ-SAFE-075, HAZ-004; PRB-036 F6b).
+
+        This returned an EMPTY anomaly list with confidence 0 for every image, without analysing anything — read by
+        any client as "no anomalies found". It now refuses; the route answers 501."""
+        raise AnomalyDetectionUnavailableError(
+            "Brain anomaly detection is not available: no detection model is installed, and no image was analysed.")
 
     async def get_task_status(self, task_id: str) -> AITaskResult:
         """Get the status of an async AI inference task."""

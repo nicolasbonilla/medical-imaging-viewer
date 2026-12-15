@@ -339,7 +339,7 @@ async def compare_masks(
 
             if mask_type == "segmentation":
                 # Load from segmentation cache (marker-aware, correctly oriented).
-                entry = segmentation_service.get_loaded(mask_id)
+                entry = segmentation_service.get_current(mask_id)      # RC-151: the stored version
                 if entry is None or entry.get("masks_3d") is None:
                     raise HTTPException(status_code=404, detail=f"Segmentation {mask_id} not found")
                 mask_3d = entry["masks_3d"]
@@ -383,32 +383,28 @@ async def compare_masks(
                 detail="Voxel spacing unavailable for the provided masks; cannot compute mm-based comparison metrics.",
             )
 
-        # Compute pairwise metrics (skip pairs with shape mismatch)
+        # Compute pairwise metrics. RC-154 (REQ-SAFE-075, HAZ-001; PRB-036 F5): a pair on different voxel grids has
+        # NO metrics — every figure is null and the reason is given. It used to answer dice 0.0, volumes 0 and
+        # diff 0 % next to an "error" field the screen did not read, so the screen showed "Dice 0.000, Δvol 0.0 %"
+        # for two masks that were never compared. When no pair can be compared the request is refused (422).
         comparisons = []
         for i in range(len(loaded_masks)):
             for j in range(i + 1, len(loaded_masks)):
-                if loaded_masks[i]["mask"].shape != loaded_masks[j]["mask"].shape:
-                    logger.warning(
-                        "Shape mismatch in comparison, skipping pair",
-                        extra={
-                            "label_a": loaded_masks[i]["label"],
-                            "label_b": loaded_masks[j]["label"],
-                            "shape_a": str(loaded_masks[i]["mask"].shape),
-                            "shape_b": str(loaded_masks[j]["mask"].shape),
-                        }
-                    )
+                shape_a, shape_b = loaded_masks[i]["mask"].shape, loaded_masks[j]["mask"].shape
+                if shape_a != shape_b:
+                    logger.warning("Masks on different grids: pair not compared", extra={
+                        "shape_a": str(shape_a), "shape_b": str(shape_b)})
                     comparisons.append({
                         "label_a": loaded_masks[i]["label"],
                         "label_b": loaded_masks[j]["label"],
-                        "dice": 0.0,
+                        "comparable": False,
+                        "not_comparable_reason": (
+                            f"The two masks are on different voxel grids ({tuple(shape_a)} and {tuple(shape_b)}): "
+                            "they were not compared, so no overlap, distance or volume figure exists for this pair."),
+                        "dice": None,
                         "hausdorff_mm": None,
-                        "volume": {
-                            "volume_a_mm3": 0,
-                            "volume_b_mm3": 0,
-                            "diff_percent": 0,
-                        },
+                        "volume": None,
                         "per_slice_dice": [],
-                        "error": f"Shape mismatch: {loaded_masks[i]['mask'].shape} vs {loaded_masks[j]['mask'].shape}",
                     })
                     continue
                 result = compare_two_masks(
@@ -418,7 +414,12 @@ async def compare_masks(
                     loaded_masks[j]["label"],
                     voxel_spacing=resolved_spacing,
                 )
+                result["comparable"] = True
                 comparisons.append(result)
+
+        if comparisons and not any(c.get("comparable") for c in comparisons):
+            raise HTTPException(status_code=422, detail=" ".join(
+                c["not_comparable_reason"] for c in comparisons[:1]) + " Choose masks of the same image.")
 
         return {"comparisons": comparisons, "mask_count": len(loaded_masks)}
 
@@ -456,7 +457,7 @@ async def get_agreement_map(
             mask_id = spec.get("id")
 
             if mask_type == "segmentation":
-                mask_3d = segmentation_service.get_mask(mask_id)
+                mask_3d = segmentation_service.get_current_mask(mask_id)      # RC-151: the stored version
                 if mask_3d is None:
                     raise HTTPException(status_code=404, detail=f"Segmentation {mask_id} not found")
                 loaded_masks.append((mask_3d > 0).astype(np.uint8))
@@ -517,8 +518,8 @@ async def get_lesion_analysis(
     region summary, total burden, and size distribution.
     """
     try:
-        # Load segmentation
-        seg_data = segmentation_service.get_loaded(segmentation_id)
+        # Load segmentation (RC-151: reloaded when another instance stored a newer mask)
+        seg_data = segmentation_service.get_current(segmentation_id)
         if seg_data is None:
             raise HTTPException(status_code=404, detail=f"Segmentation {segmentation_id} not found")
         masks_3d = seg_data["masks_3d"]
@@ -570,7 +571,9 @@ async def get_lesion_analysis(
             "lesion_analysis": result,
             "analysis_mask_modified_at": mask_mod,
         }
-        segmentation_service.persist(segmentation_id)
+        # RC-151 (PRB-036 F2): the analysis is stored in the metadata only — the mask object is never uploaded
+        # again (that advanced its version and refused the clinician's next save with 409).
+        segmentation_service.persist_analysis(segmentation_id, ("lesion_analysis", "analysis_mask_modified_at"))
         result = {**result, "region_status": region_status}
 
         logger.info("Lesion analysis completed and cached", extra={
@@ -610,7 +613,7 @@ async def lesion_table(segmentation_id, segmentation_service, storage_service) -
     PRB-003 (second review of PR #68, N7): the AI report never takes a lesion table from the client — it is derived
     here for the report's own segmentation, so a table of another segmentation (with or without its
     `segmentation_id`) can never be put next to this segmentation's DIS state. Compute-only (RC-033)."""
-    seg_data = segmentation_service.get_loaded(segmentation_id)
+    seg_data = segmentation_service.get_current(segmentation_id)       # RC-151: the stored version
     if seg_data is None:
         raise HTTPException(status_code=404, detail=f"Segmentation {segmentation_id} not found")
     masks_3d = np.array(seg_data["masks_3d"], dtype=np.uint8, copy=True)   # a copy of the stored mask
@@ -704,7 +707,7 @@ async def assess_dis(segmentation_id, segmentation_service, storage_service,
     run on one snapshot of the mask and labels, so a save during the spacing download cannot mix two masks,
     and a result is cached only if the stored mask is still the snapshot (review of PR #68, finding 8).
     """
-    seg_data = segmentation_service.get_loaded(segmentation_id)
+    seg_data = segmentation_service.get_current(segmentation_id)       # RC-151: the stored version
     if seg_data is None:
         raise HTTPException(status_code=404, detail=f"Segmentation {segmentation_id} not found")
     masks_3d = np.array(seg_data["masks_3d"], dtype=np.uint8, copy=True)   # snapshot
@@ -779,7 +782,8 @@ async def assess_dis(segmentation_id, segmentation_service, storage_service,
             "dis_assessment": result,
             "analysis_mask_modified_at": mask_mod,
         }
-        segmentation_service.persist(segmentation_id)
+        # RC-151 (PRB-036 F2): metadata only, never the mask object again.
+        segmentation_service.persist_analysis(segmentation_id, ("dis_assessment", "analysis_mask_modified_at"))
 
     logger.info("DIS assessment completed", extra={
         "segmentation_id": segmentation_id,
@@ -896,7 +900,7 @@ async def compare_longitudinal(
             mask_id = spec.get("id")
 
             if mask_type == "segmentation":
-                _m = segmentation_service.get_mask(mask_id)
+                _m = segmentation_service.get_current_mask(mask_id)      # RC-151: the stored version
                 if _m is None:
                     raise HTTPException(status_code=404, detail=f"Segmentation {mask_id} not found")
                 spacing = None
@@ -1141,8 +1145,8 @@ async def review_longitudinal_candidates(
             "Compare the visits again."))
 
     tp1_id, tp2_id = tp1_spec.get("id"), tp2_spec.get("id")
-    entry_tp1 = segmentation_service.get_loaded(tp1_id)
-    entry_tp2 = segmentation_service.get_loaded(tp2_id)
+    entry_tp1 = segmentation_service.get_current(tp1_id)     # RC-151: the stored versions
+    entry_tp2 = segmentation_service.get_current(tp2_id)
     if entry_tp1 is None or entry_tp2 is None:
         raise HTTPException(status_code=404, detail="Segmentation not found")
     current = lcs.mask_binding(entry_tp1["masks_3d"], entry_tp2["masks_3d"])
@@ -1178,7 +1182,13 @@ async def review_longitudinal_candidates(
     reviews[tp1_id] = {**current, "decisions": decisions, "history": history}
     metadata.analysis_data = {**analysis, "longitudinal_reviews": reviews}
     metadata.modified_at = datetime.utcnow()
-    segmentation_service.persist(tp2_id)
+    # RC-151 (PRB-036 F2): the decisions are metadata — the mask object is never uploaded again. A decision that was
+    # not stored is reported, never answered as recorded.
+    if segmentation_service.persist_analysis(tp2_id, ("longitudinal_reviews",), include_modified_at=True) != "firestore":
+        segmentation_service.discard_cached(tp2_id)      # the in-memory decisions were not stored: drop them
+        raise HTTPException(status_code=503, detail=(
+            "Your decisions could not be recorded (the stored segmentation could not be updated, or it changed "
+            "meanwhile). Nothing was recorded. Compare the visits again and record them again."))
     if getattr(segmentation_service, "cache", None):
         await segmentation_service.cache.delete(f"seg:metadata:{tp2_id}")
     logger.info("Longitudinal candidate decisions recorded", extra={
@@ -1226,7 +1236,7 @@ async def detect_slowly_expanding_lesions(
         async def _load(spec):
             if spec.get("type") != "segmentation":   # gate off: where the base branch checked it (G26)
                 _sel_input_type_error()
-            mask = segmentation_service.get_mask(spec["id"])
+            mask = segmentation_service.get_current_mask(spec["id"])      # RC-151: the stored version
             if mask is None:
                 raise HTTPException(status_code=404, detail=f"Segmentation {spec['id']} not found")
             meta = metas[spec["id"]] if spec["id"] in metas else await segmentation_service.get_metadata(spec["id"])
@@ -1376,7 +1386,7 @@ async def annotate_lesions(
                         detail=f"{field} must be one of positive, negative, indeterminate or null",
                     )
 
-        seg_data = segmentation_service.get_loaded(segmentation_id)
+        seg_data = segmentation_service.get_current(segmentation_id)       # RC-151: the stored version
         if seg_data is None:
             raise HTTPException(status_code=404, detail=f"Segmentation {segmentation_id} not found")
         metadata = seg_data["metadata"]
@@ -1420,7 +1430,14 @@ async def annotate_lesions(
             "cvs_summary": cvs_summary,
             "prl_summary": prl_summary,
         }
-        segmentation_service.persist(segmentation_id)
+        # RC-151 (PRB-036 F2): the readings are metadata — the mask object is never uploaded again; a reading that
+        # was not stored is reported, never answered as saved.
+        if segmentation_service.persist_analysis(
+                segmentation_id, ("lesion_annotations", "cvs_summary", "prl_summary")) != "firestore":
+            segmentation_service.discard_cached(segmentation_id)
+            raise HTTPException(status_code=503, detail=(
+                "The lesion readings could not be saved (the stored segmentation could not be updated, or it "
+                "changed meanwhile). Nothing was saved. Reload the segmentation and enter them again."))
 
         logger.info("Lesion annotations saved", extra={
             "segmentation_id": segmentation_id,
@@ -1447,6 +1464,13 @@ async def annotate_lesions(
 # DICOM-SEG Export
 # =============================================================================
 
+# RC-150 (PRB-036 F1): the message the viewer shows when the DICOM-SEG export is asked for.
+DICOM_SEG_UNAVAILABLE_MESSAGE = (
+    "DICOM-SEG export is not available yet: the position, orientation and pixel spacing of the original DICOM "
+    "series are not stored with the segmentation, and a file without them would be placed wrongly in a PACS viewer. "
+    "The lesion table can still be exported as CSV.")
+
+
 @router.get("/{segmentation_id}/export/dicom-seg")
 async def export_dicom_seg(
     segmentation_id: str,
@@ -1456,70 +1480,17 @@ async def export_dicom_seg(
     _authorized=Depends(require_segmentation_access),
 ):
     """
-    Export a segmentation as a DICOM Segmentation (DICOM-SEG) object.
+    Export a segmentation as a DICOM Segmentation (DICOM-SEG) object — NOT AVAILABLE (501).
 
-    Returns a binary DICOM file (.dcm) suitable for PACS archival.
-    The file uses SOP Class 1.2.840.10008.5.1.4.1.1.66.4 (Segmentation Storage)
-    with BINARY segmentation type and per-label segment entries.
+    RC-150 (REQ-SAFE-073, HAZ-011, HAZ-006; PRB-036 F1). The former export (1) failed for every label colour with red
+    or blue below 128 (the default red included): the colour was written as [L, r-128, b-128] into an unsigned
+    attribute; and (2) when it did write a file, the geometry was invented — new Study/Series/Frame-of-Reference UIDs,
+    identity orientation, 1 mm pixels, positions [0, 0, k], an empty PatientID, rows and columns in NIfTI order — so
+    a PACS viewer would draw the lesions in another place than the images, or attach them to no study at all.
+    The source images are stored as NIfTI; the geometry of the source DICOM series is not kept with the
+    segmentation, so the real geometry cannot be written. Until it is, the export is refused with this message.
+    Authorization still runs first (RC-029: 404 for a segmentation the caller may not see).
     """
-    from app.utils.dicom_utils import create_dicom_seg, save_dicom
-    import tempfile
-
-    try:
-        # Load mask
-        cache_entry = segmentation_service.get_loaded(segmentation_id)
-        if cache_entry is None:
-            raise HTTPException(status_code=404, detail=f"Segmentation {segmentation_id} not found")
-        mask_3d = cache_entry["masks_3d"]
-        metadata = cache_entry["metadata"]
-
-        # Extract label info
-        labels = []
-        if hasattr(metadata, 'labels') and metadata.labels:
-            labels = [{"id": l.id, "name": l.name, "color": l.color} for l in metadata.labels]
-        else:
-            # Fallback: detect unique labels
-            unique_labels = np.unique(mask_3d)
-            labels = [{"id": int(v), "name": f"Label {v}", "color": "#FF0000"} for v in unique_labels if v > 0]
-
-        if not labels:
-            raise HTTPException(status_code=400, detail="Segmentation has no labels")
-
-        # Create DICOM-SEG
-        description = getattr(metadata, 'description', '') or 'Segmentation'
-        ds = create_dicom_seg(
-            mask_3d=mask_3d,
-            labels=labels,
-            study_description=description,
-            series_description=description,
-        )
-
-        # Serialize to bytes
-        with tempfile.NamedTemporaryFile(suffix='.dcm', delete=False) as tmp:
-            tmp_path = tmp.name
-        save_dicom(ds, tmp_path)
-        with open(tmp_path, 'rb') as f:
-            dicom_bytes = f.read()
-        import os
-        os.unlink(tmp_path)
-
-        logger.info("DICOM-SEG export generated", extra={
-            "segmentation_id": segmentation_id,
-            "labels_count": len(labels),
-            "size_bytes": len(dicom_bytes),
-        })
-
-        return Response(
-            content=dicom_bytes,
-            media_type="application/dicom",
-            headers={
-                "Content-Disposition": f'attachment; filename="{segmentation_id}_seg.dcm"',
-                "Content-Length": str(len(dicom_bytes)),
-            }
-        )
-
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error("DICOM-SEG export failed", extra={"error": str(e)})
-        raise HTTPException(status_code=500, detail=f"DICOM-SEG export failed: {str(e)}")
+    logger.info("DICOM-SEG export refused: source series geometry unavailable (RC-150)",
+                extra={"segmentation_id": segmentation_id})
+    raise HTTPException(status_code=501, detail=DICOM_SEG_UNAVAILABLE_MESSAGE)

@@ -22,6 +22,8 @@ from app.security.resource_access import authorize_mask_specs, authorize_patient
 from app.security.ownership import initiators
 
 from app.core.logging import get_logger
+from app.utils import VoxelSpacingUnavailableError
+from app.core.container import get_segmentation_service, get_storage_service
 from app.core.interfaces.ai_interface import (
     InteractiveSegmentRequest,
     AutoSegmentRequest,
@@ -132,7 +134,13 @@ async def detect_anomalies(
         f"[AI] Anomaly detection requested: "
         f"file_id={request.file_id}, sensitivity={request.sensitivity}"
     )
-    result = await ai_service.detect_anomalies(request)
+    # RC-155 (REQ-SAFE-075, HAZ-004; PRB-036 F6b): no detection model exists. This answered 200 with an empty
+    # anomaly list — "nothing found" for an image nobody analysed. Now 501 with the reason.
+    from app.services.ai_segmentation_service import AnomalyDetectionUnavailableError
+    try:
+        result = await ai_service.detect_anomalies(request)
+    except AnomalyDetectionUnavailableError as e:
+        raise HTTPException(status_code=status.HTTP_501_NOT_IMPLEMENTED, detail=str(e))
     return result
 
 
@@ -210,11 +218,10 @@ async def get_synthseg_labels(current_user: User = Depends(get_current_active_us
 class VolumetryRequest(BaseModel):
     """Request for brain volumetry computation."""
     segmentation_id: str = Field(..., description="ID of the segmentation to measure")
-    voxel_spacing: List[float] = Field(
-        default=[1.0, 1.0, 1.0],
-        min_length=3,
-        max_length=3,
-        description="Voxel spacing in mm [z, y, x]",
+    voxel_spacing: Optional[List[float]] = Field(
+        default=None,
+        description="IGNORED (RC-152, PRB-036 F3): accepted for older clients only. The voxel spacing is always "
+                    "read from the segmentation's source image; the request is refused (422) when it cannot be.",
     )
     patient_age: Optional[int] = Field(None, ge=0, le=150)
     patient_sex: Optional[str] = Field(
@@ -252,6 +259,8 @@ async def compute_volumetry(
     request: VolumetryRequest,
     volumetry_service=Depends(get_volumetry_service),
     current_user: User = Depends(get_current_active_user),
+    seg_service=Depends(get_segmentation_service),
+    storage_service=Depends(get_storage_service),
 ):
     """Volumetry: segmentation_id → per-structure volumes in mm3 and mL."""
     # CAPA-009 (RC-036): the segmentation must belong to a patient the caller may access.
@@ -264,24 +273,16 @@ async def compute_volumetry(
 
     # Load the segmentation mask from storage via SegmentationService
     try:
-        from app.core.container import get_container
-        import numpy as np
-
-        container = get_container()
-        seg_service = container.segmentation_service()
         seg_id = request.segmentation_id
 
-        # Load segmentation into cache if not already there
-        if seg_id not in seg_service.segmentations_cache:
-            loaded = seg_service._load_segmentation(seg_id)
-            if not loaded:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"Segmentation {seg_id} not found. "
-                           f"Make sure the segmentation is saved before computing volumetry.",
-                )
-
-        seg_data = seg_service.segmentations_cache[seg_id]
+        # RC-151: the stored version of the segmentation
+        seg_data = seg_service.get_current(seg_id)
+        if seg_data is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Segmentation {seg_id} not found. "
+                       f"Make sure the segmentation is saved before computing volumetry.",
+            )
         mask = seg_data["masks_3d"]  # numpy array (D, H, W), dtype=uint8
 
         if mask is None or mask.size == 0:
@@ -290,25 +291,18 @@ async def compute_volumetry(
                 detail=f"Segmentation {seg_id} has no mask data",
             )
 
-        voxel_spacing = tuple(request.voxel_spacing)
-        # AUTHORITATIVE spacing (audit #1, Class C wrong-number + fabricated atrophy flag):
-        # the client default [1,1,1] gives wrong volumes/mL and a false atrophy/enlargement
-        # badge on any anisotropic (thick-slice) scan. When the request is default 1mm-iso
-        # (indistinguishable from "not provided"), resolve the real spacing from the mask's
-        # STORED NIfTI header, which was saved with the source MRI geometry. Volume =
-        # voxel_count * prod(spacing) is order-invariant, so header order is irrelevant here.
-        if all(abs(float(v) - 1.0) < 1e-6 for v in voxel_spacing):
-            try:
-                nifti_bytes = seg_service.get_segmentation_nifti(seg_id)
-                if nifti_bytes:
-                    from app.utils.nifti_utils import load_nifti_from_bytes
-                    _img, _ = load_nifti_from_bytes(nifti_bytes)
-                    zooms = _img.header.get_zooms()[:3]
-                    if len(zooms) == 3 and all(float(z) > 0 for z in zooms):
-                        voxel_spacing = tuple(float(z) for z in zooms)
-                        logger.info(f"[AI] resolved authoritative voxel spacing {voxel_spacing} from stored NIfTI")
-            except Exception as e:
-                logger.warning(f"[AI] authoritative spacing resolution failed, using request spacing: {e}")
+        # RC-152 (REQ-SAFE-075, RC-024, HAZ-014/HAZ-002; PRB-036 F3): the voxel spacing comes ONLY from the source
+        # image, read by the same function as the lesion routes. Before: the client's value was used (the viewer
+        # always sent [1, 1, 1]); when it was [1, 1, 1] the spacing was read from the stored mask's header — which
+        # carries an identity 1 mm affine when the source image could not be read at save time — and any failure
+        # fell back to 1 mm in silence: volumes in mL and atrophy flags from an assumed geometry. Never assumed now:
+        # unreadable -> VoxelSpacingUnavailableError -> 422 VOXEL_SPACING_UNAVAILABLE (exception handler).
+        from app.api.routes.segmentation_analysis import _voxel_spacing_from_source_image
+        voxel_spacing = await _voxel_spacing_from_source_image(
+            getattr(seg_data["metadata"], "file_id", None), storage_service, context=f"segmentation {seg_id}")
+        voxel_spacing = tuple(float(v) for v in voxel_spacing)
+        if request.voxel_spacing is not None:
+            logger.info("[AI] client voxel_spacing ignored (RC-152); source image spacing used")
 
         result = volumetry_service.compute_volumes(
             mask=mask,
@@ -321,6 +315,8 @@ async def compute_volumetry(
 
     except HTTPException:
         raise
+    except VoxelSpacingUnavailableError:
+        raise          # RC-152: 422 by its handler, never a 500 and never an assumed 1 mm
     except Exception as e:
         logger.error(f"[AI] Volumetry computation failed: {e}")
         raise HTTPException(

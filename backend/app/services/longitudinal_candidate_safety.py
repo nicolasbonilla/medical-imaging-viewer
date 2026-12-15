@@ -66,16 +66,19 @@ def current_rule_parameters() -> Dict[str, Optional[float]]:
     from app.services import longitudinal_subtraction as sub
 
     params = inspect.signature(lts.compare_timepoints).parameters
-    iou = params["iou_threshold"].default
+    # RC-153 (PRB-036 F4): the matching rule is now an overlap fraction of the smaller lesion (it was IoU >= 0.3). The
+    # measured false-candidate rate (RC-061) was measured on the IoU rule: its asset no longer equals this rule, so
+    # the rate is withheld until it is measured again on this one.
+    overlap = params["min_overlap_fraction"].default
     try:  # the registered path passes its own default; both must agree
         from app.services.registration_service import registered_change_candidates
-        reg_iou = inspect.signature(registered_change_candidates).parameters["iou_threshold"].default
+        reg_overlap = inspect.signature(registered_change_candidates).parameters["min_overlap_fraction"].default
     except Exception:  # noqa: BLE001 — registration unavailable: the index-aligned default applies
-        reg_iou = iou
+        reg_overlap = overlap
     return {
         "new_lesion_min_diameter_mm": float(lts.NEW_LESION_MIN_DIAMETER_MM),
         "enlarged_change_threshold": float(params["change_threshold"].default),
-        "match_iou_threshold": float(iou) if iou == reg_iou else None,
+        "match_min_overlap_fraction_of_smaller": float(overlap) if overlap == reg_overlap else None,
         "subtraction_signal_sd": float(sub.DEFAULT_MIN_SIGNAL_SD),
     }
 

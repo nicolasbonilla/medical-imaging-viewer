@@ -46,6 +46,43 @@ from app.models.document_schemas import (
 logger = logging.getLogger(__name__)
 
 
+# RC-156 (REQ-SAFE-077, HAZ-009/HAZ-010; PRB-036 F7a, completing PRB-035 F5 / RC-148 for documents): the signed
+# document upload URL had no size limit and could overwrite the object for its whole validity, and completion only
+# checked that an object existed — any bytes of any size became the patient's document, and could be replaced after.
+def max_document_upload_bytes() -> int:
+    from app.core.config import get_settings
+    return int(getattr(get_settings(), "MAX_DOCUMENT_UPLOAD_SIZE", 104_857_600))
+
+
+def check_document_upload_size(file_size_bytes: int) -> None:
+    limit = max_document_upload_bytes()
+    if int(file_size_bytes) > limit:
+        raise ValidationException(message=f"File too large (maximum {limit} bytes)", error_code="UPLOAD_TOO_LARGE")
+
+
+async def verify_stored_document(storage, object_name: str, declared_size: int, declared_sha256: str) -> None:
+    """Read back the size and SHA-256 of the stored object; on a mismatch delete it and refuse."""
+
+    async def refuse(code: str, message: str):
+        try:
+            await storage.delete_file(object_name)
+        except Exception as e:  # noqa: BLE001 — the refusal stands; the orphan is reported
+            logger.error("Rejected document upload not deleted",
+                         extra={"object": object_name, "error_type": type(e).__name__})
+        logger.warning("Document upload refused at completion", extra={"object": object_name, "reason": code})
+        raise ValidationException(message=message, error_code=code)
+
+    info = await storage.describe_object(object_name)
+    if not info:
+        raise ValidationException(message="File not found in storage", error_code="FILE_NOT_UPLOADED")
+    size = info.get("size")
+    if size is None or int(size) != int(declared_size) or int(size) > max_document_upload_bytes():
+        await refuse("UPLOAD_SIZE_MISMATCH", "The stored file does not have the declared size")
+    digest = await storage.sha256_of_object(object_name, generation=info.get("generation"))
+    if (digest or "").lower() != (declared_sha256 or "").lower():
+        await refuse("CHECKSUM_MISMATCH", "The stored file does not match the declared checksum")
+
+
 class DocumentServiceFirestore(IDocumentService):
     """
     Document service implementation with Firestore backend.
@@ -522,6 +559,7 @@ class DocumentServiceFirestore(IDocumentService):
         user_id: Optional[UUID] = None
     ) -> DocumentUploadInitResponse:
         """Initialize a new document upload."""
+        check_document_upload_size(request.file_size_bytes)      # RC-156
         # Create document ID upfront
         document_id = uuid.uuid4()
 
@@ -539,10 +577,13 @@ class DocumentServiceFirestore(IDocumentService):
         headers = {}
 
         if self.storage:
+            # RC-156: the URL accepts at most the declared size and can only CREATE the object (never overwrite).
             url_response = await self.storage.generate_signed_upload_url(
                 object_name=gcs_object_name,
                 content_type=request.content_type,
-                expiration_minutes=60
+                expiration_minutes=60,
+                max_size_bytes=request.file_size_bytes,
+                forbid_overwrite=True,
             )
             signed_url = url_response.url
             headers = getattr(url_response, 'headers', {}) or {}
@@ -590,11 +631,10 @@ class DocumentServiceFirestore(IDocumentService):
         if not session:
             raise ValidationException(f"Upload session {request.upload_id} not found or expired")
 
-        # Verify file exists in GCS
+        # RC-156: the stored object must be the declared one (size and SHA-256), else it is deleted and refused
         if self.storage:
-            exists = await self.storage.file_exists(session["gcs_object_name"])
-            if not exists:
-                raise ValidationException("File not found in storage")
+            await verify_stored_document(self.storage, session["gcs_object_name"], session["file_size_bytes"],
+                                         request.checksum_sha256)
 
         # Create document record
         doc_create = DocumentCreate(
@@ -669,6 +709,7 @@ class DocumentServiceFirestore(IDocumentService):
         user_id: Optional[UUID] = None
     ) -> VersionUploadInitResponse:
         """Initialize upload for a new version."""
+        check_document_upload_size(request.file_size_bytes)      # RC-156
         # Get existing document
         doc = self.db.collection(Collections.DOCUMENTS).document(str(request.document_id)).get()
 
@@ -692,10 +733,13 @@ class DocumentServiceFirestore(IDocumentService):
         headers = {}
 
         if self.storage:
+            # RC-156: the URL accepts at most the declared size and can only CREATE the object (never overwrite).
             url_response = await self.storage.generate_signed_upload_url(
                 object_name=gcs_object_name,
                 content_type=request.content_type,
-                expiration_minutes=60
+                expiration_minutes=60,
+                max_size_bytes=request.file_size_bytes,
+                forbid_overwrite=True,
             )
             signed_url = url_response.url
             headers = getattr(url_response, 'headers', {}) or {}
@@ -744,11 +788,10 @@ class DocumentServiceFirestore(IDocumentService):
         if not session or session.get("type") != "version":
             raise ValidationException(f"Version upload session {request.upload_id} not found")
 
-        # Verify file exists
+        # RC-156: the stored object must be the declared one (size and SHA-256), else it is deleted and refused
         if self.storage:
-            exists = await self.storage.file_exists(session["gcs_object_name"])
-            if not exists:
-                raise ValidationException("File not found in storage")
+            await verify_stored_document(self.storage, session["gcs_object_name"], session["file_size_bytes"],
+                                         request.checksum_sha256)
 
         # Create new version
         version_response = await self.create_version(

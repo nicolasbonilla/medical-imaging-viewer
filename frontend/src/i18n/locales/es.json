@@ -1176,6 +1176,7 @@
     "showPreprocessed": "Cambiar a imagenes preprocesadas"
   },
   "comparison": {
+    "notComparable": "Estas dos máscaras no se pudieron comparar: están en rejillas de vóxeles distintas. Elija máscaras de la misma imagen.",
     "title": "Metricas de Comparacion",
     "compare": "Comparar",
     "ndscTip": "Dice normalizado (Shifts) — corregido por carga, comparable entre cargas lesionales",
@@ -1254,6 +1255,7 @@
     "confirmGeometric": "También confirma que ha comprobado la región de cada una de estas {{count}} lesiones una a una (respaldo geométrico: reglas de coordenadas, no anatomía)."
   },
   "lesions": {
+    "exportSegUnavailable": "La exportación DICOM-SEG todavía no está disponible: la posición, la orientación y el tamaño de píxel de la serie DICOM original no se guardan con la segmentación, y un archivo sin ellos quedaría mal situado en un visor PACS. La tabla de lesiones se puede seguir exportando en CSV.",
     "title": "Analisis de Lesiones",
     "analyze": "Analizar",
     "totalBurden": "Carga Lesional T2",

@@ -41,6 +41,7 @@ from app.services.ms_region_classifier import (
     classify_lesions_with_parcellation,
     classify_lesions_with_atlas,
     classify_lesions_geometric,
+    classify_from_zone_mask,
     looks_mni,
     NotMNISpaceError,
     looks_like_freesurfer_parcellation,
@@ -154,7 +155,8 @@ async def classify_regions(
       "method": "auto" | "parcellation" | "msmask" | "geometric" | "lst-ai"
     }
 
-    - method "auto" (default): tries lst-ai → parcellation → msmask → geometric
+    - method "auto" (default): tries parcellation → lst-ai → msmask → geometric (PRB-036 F6c: LST-AI after the
+      parcellation, per lesion by the contact rule, lesions outside its zones flagged "no zone coverage")
     - method "lst-ai": uses pre-computed LST-AI MAGNIMS zones (requires LST-AI segmentation)
     - method "parcellation": requires parcellation_id
     - method "msmask": uses the MSMask atlas (MNI-space images only, requires nilearn)
@@ -169,8 +171,8 @@ async def classify_regions(
         parcellation_id = body.get("parcellation_id")
         method = body.get("method", "auto")
 
-        # Load the lesion segmentation
-        seg_data = segmentation_service.get_loaded(segmentation_id)
+        # Load the lesion segmentation (RC-151: the stored version)
+        seg_data = segmentation_service.get_current(segmentation_id)
         if seg_data is None:
             raise HTTPException(
                 status_code=404,
@@ -208,65 +210,6 @@ async def classify_regions(
         atlas_error = None                # the atlas path FAILED (fault, not a refusal)
         geometric_unavailable_reason = None
         geometric_error = None
-
-        # --- Try LST-AI pre-computed MAGNIMS zones ---
-        if method in ("auto", "lst-ai"):
-            # Look for an existing LST-AI segmentation for the same file
-            file_id = metadata.file_id
-            all_segs = segmentation_service.list_segmentations(file_id=file_id)
-            for candidate in all_segs:
-                if candidate.segmentation_id == segmentation_id:
-                    continue
-                try:
-                    cand_id = candidate.segmentation_id
-                    cand_entry = segmentation_service.get_loaded(cand_id)
-                    if cand_entry is not None:
-                        cand_meta = cand_entry.get("metadata", {})
-                        vs = getattr(cand_meta, "validation_source", None) or (
-                            cand_meta.get("validation_source") if isinstance(cand_meta, dict) else None
-                        )
-                        if vs and "lst-ai" in str(vs):
-                            # Found LST-AI types mask — use it directly
-                            cand_mask = cand_entry["masks_3d"]
-                            # Apply LST-AI zones to our lesion mask locations
-                            import time as _time
-                            _start = _time.time()
-                            classified = np.zeros_like(lesion_mask)
-                            for zone_val in [1, 2, 3, 4]:
-                                classified[(lesion_mask > 0) & (cand_mask == zone_val)] = zone_val
-                            # Any lesion not covered by zones → DWM (4) fallback
-                            classified[(lesion_mask > 0) & (classified == 0)] = 4
-                            _elapsed = int((_time.time() - _start) * 1000)
-
-                            total = int(np.sum(classified > 0))
-                            result = {
-                                "classified_mask": classified,
-                                "method": "lst-ai",
-                                "validation_source": str(vs),
-                                "total_classified": total,
-                                "per_region": {
-                                    "periventricular": int(np.sum(classified == 1)),
-                                    "juxtacortical": int(np.sum(classified == 2)),
-                                    "infratentorial": int(np.sum(classified == 3)),
-                                    "deep_white_matter": int(np.sum(classified == 4)),
-                                },
-                                "processing_time_ms": _elapsed,
-                            }
-                            logger.info(
-                                "[ClassifyRegions] LST-AI classification applied",
-                                extra={"segmentation_id": segmentation_id, "source": cand_id},
-                            )
-                            break
-                except Exception as e:
-                    logger.warning(f"[ClassifyRegions] LST-AI candidate check failed: {e}")
-                    continue
-
-            if result is None and method == "lst-ai":
-                raise HTTPException(
-                    status_code=400,
-                    detail="LST-AI method requested but no LST-AI segmentation found. "
-                           "Run LST-AI segmentation first via /clinical/lst-ai/segment.",
-                )
 
         # --- Try parcellation-based classification ---
         if result is None and method in ("auto", "parcellation") and parcellation_id:
@@ -361,6 +304,70 @@ async def classify_regions(
                             break
                 except Exception:
                     continue
+
+        # --- LST-AI pre-computed MAGNIMS zones (PRB-036 F6c, RC-155) ---
+        # After the parcellation (a FreeSurfer parcellation of this image is the stronger evidence). The former path ran
+        # first, labelled voxel by voxel (one lesion could get several regions), never compared the grids, and put
+        # every lesion outside the LST-AI zones in Deep White Matter without saying so. Now: same grid required; each
+        # lesion by the shared contact rule (classify_from_zone_mask, as the atlas path); a lesion outside every zone
+        # is flagged "no zone coverage" (atlas_coverage False) and counted in `lesions_without_zone_coverage`.
+        lst_ai_unavailable_reason = None
+        if result is None and method in ("auto", "lst-ai"):
+            for candidate in segmentation_service.list_segmentations(file_id=metadata.file_id):
+                cand_id = candidate.segmentation_id
+                if cand_id == segmentation_id:
+                    continue
+                try:
+                    cand_entry = segmentation_service.get_loaded(cand_id)
+                except Exception as e:  # noqa: BLE001 — an unreadable candidate is skipped, said in the log
+                    logger.warning(f"[ClassifyRegions] LST-AI candidate check failed: {type(e).__name__}")
+                    continue
+                if cand_entry is None:
+                    continue
+                cand_meta = cand_entry.get("metadata")
+                vs = getattr(cand_meta, "validation_source", None) or (
+                    cand_meta.get("validation_source") if isinstance(cand_meta, dict) else None)
+                if not (vs and "lst-ai" in str(vs)):
+                    continue
+                cand_mask = cand_entry["masks_3d"]
+                if np.shape(cand_mask) != np.shape(lesion_mask):
+                    lst_ai_unavailable_reason = (
+                        f"The LST-AI zone map is on another voxel grid {tuple(np.shape(cand_mask))} than this "
+                        f"segmentation {tuple(np.shape(lesion_mask))}; its zones were not used.")
+                    logger.warning("[ClassifyRegions] LST-AI zones skipped: grid mismatch",
+                                   extra={"segmentation_id": segmentation_id, "source": cand_id})
+                    continue
+                zone_result = classify_from_zone_mask(lesion_mask, cand_mask, voxel_spacing)
+                uncovered = 0
+                for lesion in zone_result.get("lesions", []):
+                    if not lesion.get("atlas_coverage"):
+                        lesion["zone_coverage"] = "none"     # "no zone coverage": no LST-AI zone under the lesion
+                        uncovered += 1
+                zone_result.update({
+                    "method": "lst-ai",
+                    "validation_source": str(vs),
+                    "zone_source_segmentation_id": cand_id,
+                    "lesions_without_zone_coverage": uncovered,
+                })
+                if uncovered:
+                    zone_result["zone_coverage_note"] = (
+                        f"{uncovered} lesion(s) lie outside every LST-AI zone (no zone coverage): no zone supports "
+                        "their region; they are listed as Deep White Matter only because that is the default of the "
+                        "contact rule. Check their region.")
+                result = zone_result
+                logger.info("[ClassifyRegions] LST-AI zones applied per lesion",
+                            extra={"segmentation_id": segmentation_id, "source": cand_id,
+                                   "lesions_without_zone_coverage": uncovered})
+                break
+
+            if result is None and method == "lst-ai":
+                if lst_ai_unavailable_reason:
+                    raise HTTPException(status_code=422, detail=lst_ai_unavailable_reason)
+                raise HTTPException(
+                    status_code=400,
+                    detail="LST-AI method requested but no LST-AI segmentation found. "
+                           "Run LST-AI segmentation first via /clinical/lst-ai/segment.",
+                )
 
         # --- MSMask atlas-based classification ---
         if result is None and method in ("auto", "msmask"):
@@ -469,6 +476,8 @@ async def classify_regions(
             result["atlas_unavailable_reason"] = atlas_unavailable_reason
         if result is not None and atlas_error:
             result["atlas_error"] = atlas_error
+        if result is not None and lst_ai_unavailable_reason:
+            result["lst_ai_unavailable_reason"] = lst_ai_unavailable_reason
 
         # --- No method available ---
         if result is None:
@@ -517,8 +526,9 @@ async def classify_regions(
             metadata.labels = magnims_labels
             metadata.modified_at = datetime.utcnow()
 
-            # Save classified mask to GCS
-            segmentation_service.persist(segmentation_id)
+            # Save classified mask to GCS. RC-151 (PRB-036 F6e): the durability is checked and reported — a save that
+            # reached only the instance's local copy is lost on restart and invisible to the other instances.
+            mask_storage = segmentation_service.persist(segmentation_id)
 
         # Remove numpy array from response (not JSON serializable)
         response_data = {k: v for k, v in result.items() if k != "classified_mask"}
@@ -526,6 +536,14 @@ async def classify_regions(
         response_data["mask_updated"] = classified_mask is not None
         response_data["labels_updated"] = classified_mask is not None
         if classified_mask is not None:
+            response_data["mask_storage"] = mask_storage or "none"
+            response_data["durable"] = mask_storage == "gcs"
+            if mask_storage != "gcs":
+                response_data["storage_warning"] = (
+                    "The classified segmentation was NOT saved durably (only a temporary copy on this server, lost on "
+                    "restart). Its regions and analysis were not stored. Run the classification again.")
+                logger.error("[ClassifyRegions] classified mask not stored durably",
+                             extra={"segmentation_id": segmentation_id, "mask_storage": mask_storage})
             # Capture finding F09: what the classification removed from the mask, and why — shown before the
             # radiologist confirms (also kept with the stored classification record, for a later session).
             removed = removed_small_components(lesion_mask, classified_mask, voxel_spacing)
@@ -573,7 +591,9 @@ async def classify_regions(
             response_data.update(dis_gate.classification_record(classified_mask, voxel_spacing))
 
         # --- Auto-compute and persist ALL analysis data ---
-        if classified_mask is not None:
+        # RC-151: only for a durably stored classified mask (a record of regions for a mask that was not stored would
+        # describe another mask than the stored one).
+        if classified_mask is not None and mask_storage == "gcs":
             try:
                 label_map = {}
                 for lbl in metadata.labels:
@@ -608,7 +628,11 @@ async def classify_regions(
                     "dis_assessment": _sanitize(dis_result),
                     "analysis_mask_modified_at": mask_mod,
                 }
-                segmentation_service.persist(segmentation_id)
+                # RC-151 (PRB-036 F2): the mask was stored just above; the analysis goes to the metadata only (a second
+                # upload of the same mask advanced its version once more).
+                if segmentation_service.persist_analysis(segmentation_id, (
+                        "classification", "lesion_analysis", "dis_assessment", "analysis_mask_modified_at")) != "firestore":
+                    raise RuntimeError("analysis data not stored")
 
                 logger.info(
                     "[ClassifyRegions] Analysis data persisted (classification + lesion analysis + DIS)",
@@ -828,8 +852,9 @@ async def generate_zone_map_endpoint(
         # Write the zone mask into the cache
         segmentation_service.set_mask(new_seg_id, zone_mask.astype(np.uint8))
 
-        # Save to GCS (metadata + masks via standard pipeline)
-        segmentation_service.persist(new_seg_id)
+        # Save to GCS (metadata + masks via standard pipeline). RC-151 (PRB-036 F6d): the tier is checked.
+        zone_storage = segmentation_service.persist(new_seg_id)
+        zone_durable = zone_storage == "gcs"
 
         # CAPA-006: no raw GCS overwrite here. persist() already stores the zone map MRI-native
         # with the RC-031 v2 marker; the former overwrite dropped the marker (reloaded transposed).
@@ -837,7 +862,9 @@ async def generate_zone_map_endpoint(
         # --- Replace existing zone maps for this file (prevent duplicates) ---
         # Only after the new one is created AND persisted (CAPA-006 review: deleting first
         # destroyed them on every refusal, and a persist failure left no zone map at all).
-        for existing in segmentation_service.list_segmentations(file_id=file_id):
+        # RC-151 (PRB-036 F6d): and only when the new one was stored DURABLY — a new zone map kept only in this
+        # instance's local copy is lost on restart; deleting the stored ones then left no zone map at all.
+        for existing in (segmentation_service.list_segmentations(file_id=file_id) if zone_durable else []):
             eid = existing.segmentation_id
             if eid == new_seg_id:
                 continue
@@ -860,9 +887,13 @@ async def generate_zone_map_endpoint(
             },
         )
 
-        # Propagate zone_map_seg_id to all lesion segmentations for this file
+        if not zone_durable:
+            logger.error("[ZoneMap] new zone map not stored durably; earlier zone maps kept, nothing propagated",
+                         extra={"segmentation_id": new_seg_id, "zone_storage": zone_storage})
+
+        # Propagate zone_map_seg_id to all lesion segmentations for this file (only a durably stored zone map)
         try:
-            all_segs = segmentation_service.list_segmentations(file_id=file_id)
+            all_segs = segmentation_service.list_segmentations(file_id=file_id) if zone_durable else []
             for seg in all_segs:
                 if seg.segmentation_id == new_seg_id:
                     continue
@@ -876,7 +907,8 @@ async def generate_zone_map_endpoint(
                         **(s_meta.analysis_data or {}),
                         "zone_map_seg_id": new_seg_id,
                     }
-                    segmentation_service.persist(seg.segmentation_id)
+                    # RC-151 (PRB-036 F2): metadata only — the lesion mask is never uploaded again.
+                    segmentation_service.persist_analysis(seg.segmentation_id, ("zone_map_seg_id",))
                     logger.info(
                         "[ZoneMap] Propagated zone_map_seg_id to %s",
                         seg.segmentation_id,
@@ -884,13 +916,19 @@ async def generate_zone_map_endpoint(
         except Exception as e:
             logger.warning("[ZoneMap] Failed to propagate zone_map_seg_id: %s", str(e))
 
-        return {
+        out = {
             "segmentation_id": new_seg_id,
             "file_id": file_id,
+            "durable": zone_durable,
             "zone_stats": result["zone_stats"],
             "total_brain_voxels": result["total_brain_voxels"],
             "processing_time_ms": result["processing_time_ms"],
         }
+        if not zone_durable:
+            out["storage_warning"] = (
+                "The zone map was NOT saved durably (only a temporary copy on this server, lost on restart). The "
+                "earlier zone maps were kept. Generate the zone map again.")
+        return out
 
     except HTTPException:
         raise

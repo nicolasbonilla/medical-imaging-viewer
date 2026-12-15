@@ -204,6 +204,19 @@ class _SegSvc:
         e = self.entries.get(sid)
         return e["masks_3d"] if e else None
 
+    # PRB-036 (RC-151): the analysis routes read the stored version and store analysis fields only
+    def get_current(self, sid):
+        return self.get_loaded(sid)
+
+    def get_current_mask(self, sid):
+        e = self.get_loaded(sid)
+        return e["masks_3d"] if e else None
+
+    def persist_analysis(self, sid, keys, include_modified_at=False):
+        if hasattr(self, "persist"):
+            self.persist(sid)
+        return "firestore"
+
     def get_loaded(self, sid):
         return self.entries.get(sid)
 

@@ -167,7 +167,7 @@ export interface VolumetryComparisonResult {
 
 export interface VolumetryRequest {
   segmentation_id: string;
-  voxel_spacing?: [number, number, number];
+  // RC-152 (PRB-036 F3): no voxel_spacing — the server reads it from the source image.
   patient_age?: number;
   patient_sex?: 'M' | 'F';
 }

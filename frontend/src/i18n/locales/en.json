@@ -1170,6 +1170,7 @@
     "showPreprocessed": "Switch to preprocessed images"
   },
   "comparison": {
+    "notComparable": "These two masks could not be compared: they are on different voxel grids. Choose masks of the same image.",
     "title": "Comparison Metrics",
     "compare": "Compare",
     "needTwo": "Enable 2+ expert masks to compare",
@@ -1243,6 +1244,7 @@
     "confirmGeometric": "You also confirm that you checked the region of each of these {{count}} lesions one by one (geometric fallback: coordinate rules, not anatomy)."
   },
   "lesions": {
+    "exportSegUnavailable": "DICOM-SEG export is not available yet: the position, orientation and pixel spacing of the original DICOM series are not stored with the segmentation, and a file without them would be placed wrongly in a PACS viewer. The lesion table can still be exported as CSV.",
     "title": "Lesion Analysis",
     "analyze": "Analyze",
     "totalBurden": "T2 Lesion Load",

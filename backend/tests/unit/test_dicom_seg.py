@@ -26,7 +26,7 @@ class TestDICOMSegCreation:
             {"id": 1, "name": "MS Lesion", "color": "#FF4444"},
         ]
 
-        ds = create_dicom_seg(mask, labels)
+        ds = create_dicom_seg(mask, labels, allow_placeholder_geometry=True)
 
         # Verify SOP Class
         assert str(ds.SOPClassUID) == SEGMENTATION_STORAGE_UID
@@ -62,7 +62,7 @@ class TestDICOMSegCreation:
             {"id": 3, "name": "Infratentorial", "color": "#4488FF"},
         ]
 
-        ds = create_dicom_seg(mask, labels)
+        ds = create_dicom_seg(mask, labels, allow_placeholder_geometry=True)
 
         # 5 slices * 3 labels = 15 frames
         assert ds.NumberOfFrames == 15
@@ -78,7 +78,7 @@ class TestDICOMSegCreation:
         mask = np.zeros((5, 32, 32), dtype=np.uint8)
         labels = [{"id": 1, "name": "Lesion", "color": "#FF0000"}]
 
-        ds = create_dicom_seg(mask, labels)
+        ds = create_dicom_seg(mask, labels, allow_placeholder_geometry=True)
 
         # Should still create valid DICOM-SEG
         assert ds.NumberOfFrames == 5
@@ -96,6 +96,7 @@ class TestDICOMSegCreation:
             patient_name="DOE^JOHN",
             patient_id="MRN-12345",
             study_description="MS Brain MRI",
+            allow_placeholder_geometry=True,
         )
 
         assert str(ds.PatientName) == "DOE^JOHN"
@@ -110,7 +111,7 @@ class TestDICOMSegCreation:
         mask[1, 5:10, 5:10] = 1
         labels = [{"id": 1, "name": "Lesion", "color": "#FF0000"}]
 
-        ds = create_dicom_seg(mask, labels)
+        ds = create_dicom_seg(mask, labels, allow_placeholder_geometry=True)
 
         # Should have 3 per-frame items (3 slices * 1 label)
         assert len(ds.PerFrameFunctionalGroupsSequence) == 3
@@ -128,7 +129,7 @@ class TestDICOMSegCreation:
         mask = np.zeros((3, 16, 16), dtype=np.uint8)
         labels = [{"id": 1, "name": "Test", "color": "#FF0000"}]
 
-        ds = create_dicom_seg(mask, labels)
+        ds = create_dicom_seg(mask, labels, allow_placeholder_geometry=True)
 
         shared = ds.SharedFunctionalGroupsSequence[0]
         assert hasattr(shared, 'PixelMeasuresSequence')
@@ -148,7 +149,7 @@ class TestDICOMSegCreation:
         mask[0, 1, :] = 0  # Second row all 0s
         labels = [{"id": 1, "name": "Test", "color": "#FF0000"}]
 
-        ds = create_dicom_seg(mask, labels)
+        ds = create_dicom_seg(mask, labels, allow_placeholder_geometry=True)
 
         assert ds.BitsAllocated == 1
         assert ds.BitsStored == 1
