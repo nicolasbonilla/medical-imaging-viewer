@@ -21,7 +21,8 @@ import { authClient, authUrl } from '@/services/session';
 
 interface Captcha {
   challenge_id: string;
-  challenge_text: string;
+  /** RC-147 (PRB-035): a picture of the digits (data: URI); the digits are never sent as text. */
+  challenge_image: string;
 }
 
 function errorDetail(err: any): string {
@@ -172,7 +173,7 @@ export function SessionExpiredDialog() {
             <label htmlFor="reauth-captcha" className="mb-1 block text-xs font-medium text-gray-300">
               {t('session.reauthCaptchaLabel')}
             </label>
-            <p className="mb-1 text-center font-mono text-xl tracking-widest">{captcha.challenge_text}</p>
+            <img src={captcha.challenge_image} alt={t('auth.captchaImageAlt', 'Security code: type the digits in the picture')} className="mx-auto mb-1 h-14 rounded" data-testid="reauth-captcha-image" />
             <input
               id="reauth-captcha"
               type="text"

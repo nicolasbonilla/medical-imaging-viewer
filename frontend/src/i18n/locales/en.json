@@ -76,6 +76,7 @@
     "captchaTitle": "Security Verification",
     "captchaPlaceholder": "Enter the numbers shown",
     "captchaRefresh": "New CAPTCHA",
+    "captchaImageAlt": "Security code: type the digits in the picture",
     "captchaRequired": "CAPTCHA required after multiple failed attempts",
     "passwordStrength": "Password Strength",
     "passwordWeak": "Weak",

@@ -28,7 +28,8 @@ interface RegisterForm {
 
 interface CaptchaData {
   challenge_id: string;
-  challenge_text: string;
+  /** RC-147 (PRB-035): a picture of the digits (data: URI); the digits are never sent as text. */
+  challenge_image: string;
   expires_in_seconds: number;
 }
 
@@ -252,7 +253,7 @@ export default function LoginPage() {
                   <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="space-y-2">
                     <label className="flex items-center gap-2 text-xs font-medium text-ink-muted"><KeyRound className="w-3 h-3" />{t('auth.captchaTitle')}</label>
                     <div className="bg-surface-base border border-surface-border rounded-lg p-3">
-                      <p className="text-2xl font-mono font-bold text-ink-base text-center tracking-widest mb-2">{captchaData.challenge_text}</p>
+                      <img src={captchaData.challenge_image} alt={t('auth.captchaImageAlt', 'Security code: type the digits in the picture')} className="mx-auto mb-2 h-14 rounded" data-testid="captcha-image" />
                       <input type="text" autoComplete="off" value={loginForm.captcha_response}
                         onChange={(e) => setLoginForm({ ...loginForm, captcha_response: e.target.value })}
                         className="w-full px-3 py-2 bg-surface-base border border-surface-border rounded-lg text-ink-base text-center text-lg font-mono tracking-widest focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"

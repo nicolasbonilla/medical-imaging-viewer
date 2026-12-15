@@ -41,6 +41,44 @@ class CAPTCHAChallenge:
     max_attempts: int = 3
 
 
+def render_captcha_image(digits: str) -> str:
+    """RC-147 (PRB-035 F2b): a PNG picture of `digits` as a data: URI — never the digits as text.
+
+    Each digit is drawn on its own tile with a random vertical offset, a random rotation and a random grey level,
+    over random lines and dots. Limits (stated in PRB-035): a determined automated reader with optical character
+    recognition can still read it; the brute-force controls are the per-account lockout (5 failures) and the
+    per-address request limit (RC-147). A stronger challenge needs an external service (owner decision, cost).
+    """
+    import base64
+    import io
+    from PIL import Image, ImageDraw, ImageFont
+
+    rnd = secrets.SystemRandom()
+    tile_w, height = 34, 56
+    width = tile_w * len(digits) + 20
+    image = Image.new("L", (width, height), color=245)
+    try:
+        font = ImageFont.load_default(size=34)
+    except TypeError:  # Pillow < 10.1
+        font = ImageFont.load_default()
+    for i, ch in enumerate(digits):
+        tile = Image.new("L", (tile_w, height), color=0)
+        ImageDraw.Draw(tile).text((6, rnd.randint(2, 14)), ch, fill=255, font=font)
+        tile = tile.rotate(rnd.uniform(-25, 25), resample=Image.BICUBIC, expand=False)
+        ink = Image.new("L", tile.size, color=rnd.randint(10, 90))
+        image.paste(ink, (10 + i * tile_w, 0), tile)
+    draw = ImageDraw.Draw(image)
+    for _ in range(6):
+        draw.line([(rnd.randint(0, width), rnd.randint(0, height)),
+                   (rnd.randint(0, width), rnd.randint(0, height))],
+                  fill=rnd.randint(60, 170), width=rnd.randint(1, 2))
+    for _ in range(width * height // 25):
+        draw.point((rnd.randint(0, width - 1), rnd.randint(0, height - 1)), fill=rnd.randint(0, 200))
+    buf = io.BytesIO()
+    image.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+
 class CAPTCHAManager:
     """
     CAPTCHA manager for bot prevention and rate limiting.
@@ -186,10 +224,9 @@ class CAPTCHAManager:
             }
         )
 
-        # Return formatted display text (e.g., "1234" -> "1 2 3 4")
-        display_text = ' '.join(challenge_text)
-
-        return challenge_id, display_text
+        # RC-147 (PRB-035 F2b): the answer is never returned as text. The challenge is a picture of the digits
+        # (data: URI, PNG) drawn with per-digit offset, rotation and noise; the digits exist as text only here.
+        return challenge_id, render_captcha_image(challenge_text)
 
     def validate_captcha(
         self,

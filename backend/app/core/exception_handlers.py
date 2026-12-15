@@ -92,10 +92,11 @@ async def validation_exception_handler(
     # client got a 500 instead of the reason; and each error's `input` (the password as typed) was written to the
     # log. Errors are now reduced to location, message and type; `ctx` values become text; `input` is never kept.
     errors = _safe_validation_errors(exc.errors())
+    from app.core.logging.middleware import route_template
     logger.warning(
         "Request validation failed",
         extra={
-            "path": request.url.path,
+            "path": route_template(request),   # RC-149 (PRB-035 F4a): the template, never the concrete path
             "method": request.method,
             "errors": errors
         }

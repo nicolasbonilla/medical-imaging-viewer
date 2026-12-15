@@ -25,6 +25,17 @@ from app.core.logging import get_logger
 logger = get_logger(__name__)
 
 
+def should_bypass(path: str, bypass_paths) -> bool:
+    """RC-147: '/' only by equality; other exempt entries as a prefix ending at a path boundary."""
+    for bypass in bypass_paths:
+        if bypass == '/':
+            if path == '/':
+                return True
+        elif path == bypass or path.startswith(bypass.rstrip('/') + '/'):
+            return True
+    return False
+
+
 class RateLimitMiddleware(BaseHTTPMiddleware):
     """
     Middleware for automatic rate limiting of HTTP requests.
@@ -86,7 +97,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
 
         # Processing endpoints
         configs['/api/v1/imaging/process'] = RATE_LIMIT_CONFIGS['imaging.process']
-        configs['/api/v1/segmentation'] = RATE_LIMIT_CONFIGS['segmentation.run']
+        # RC-147 (PRB-035 F2a): '/api/v1/segmentation' is NOT mapped to 'segmentation.run' (5 per minute). That
+        # prefix covers every segmentation route (list, masks, save, review) and, now that the limiter runs, would
+        # refuse ordinary editing and the shared list of a hospital behind one address. These routes take the
+        # general limit (60 per minute per route and caller).
 
         return configs
 
@@ -156,8 +170,12 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             return await call_next(request)
 
     def _should_bypass(self, path: str) -> bool:
-        """Check if path should bypass rate limiting."""
-        return any(path.startswith(bypass) for bypass in self.bypass_paths)
+        """Check if path should bypass rate limiting.
+
+        RC-147 (REQ-SAFE-070, PRB-035 F2a): '/' (the health check) is exempt only as itself. Compared with startswith,
+        as before, '/' exempted EVERY path and the limiter never ran.
+        """
+        return should_bypass(path, self.bypass_paths)
 
     def _get_config_for_path(self, path: str) -> Dict:
         """Get rate limit configuration for path."""
