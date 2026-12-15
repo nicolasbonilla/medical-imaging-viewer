@@ -52,7 +52,8 @@ No finding was false: all twelve were confirmed in the code at `ff27a80`.
 - Existing tests whose expectation was the defect were updated and say so (locked/inactive sign-in 403 → 401; the
   input-validation middleware is no longer bypassed for every path; websocket admission needs a stored account).
 - Whole suites (`tests/unit`, `tests/security`, `tests/services`, offline per PRB-002): see the traceability matrix
-  row and the PR description. Pre-existing failure, unchanged: `tests/security/test_encryption.py::
+  row and the PR description. Final run on `f4dcf7b` (2026-12-15): 5092 passed, 1 failed, 53 skipped, 5 xfailed
+  (before: 4948 passed, the same 1 failed). Pre-existing failure, unchanged: `tests/security/test_encryption.py::
   TestEncryptedRedisClient::test_set_get_encrypted_value`.
 
 ## 3. Decisions and limits (proposed — *Pending owner approval*)
