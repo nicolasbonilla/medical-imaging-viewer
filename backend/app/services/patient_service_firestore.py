@@ -325,9 +325,8 @@ class PatientServiceFirestore(IPatientService):
 
         logger.info(
             "Patient created",
-            extra={
+            extra={   # RC-149 (PRB-035 F4b): no medical record number in the log; the patient id identifies it
                 "patient_id": patient_id,
-                "mrn": data.mrn,
                 "created_by": str(created_by) if created_by else None
             }
         )

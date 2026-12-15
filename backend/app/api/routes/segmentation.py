@@ -11,8 +11,9 @@ import numpy as np
 import io
 import struct
 
-from app.security import get_current_active_user
-from app.security.models import User
+from app.core.security.baseline_headers import PATIENT_DATA_CACHE_CONTROL  # RC-149
+from app.security import get_current_active_user, require_permission
+from app.security.models import User, Permission
 # CAPA-002 CA-2.1 (RC-029): object-level authorization for segmentations.
 from app.security.resource_access import (
     require_segmentation_access,
@@ -602,7 +603,8 @@ async def save_segmentation(
 async def delete_segmentation(
     segmentation_id: str,
     segmentation_service: SegmentationService = Depends(get_segmentation_service),
-    current_user: User = Depends(get_current_active_user),
+    # RC-146 (PRB-035 F3c): deleting a segmentation needs SEGMENTATION_DELETE (radiologist, administrator).
+    current_user: User = Depends(require_permission(Permission.SEGMENTATION_DELETE)),
     # CAPA-002 CA-2.1 RC-029 - object-level authorization.
     _authorized=Depends(require_segmentation_access),
 ):
@@ -1218,7 +1220,7 @@ async def get_segmentation_nifti(
         headers = {
             "Content-Disposition": f'inline; filename="{segmentation_id}_segmentation.nii.gz"',
             "Content-Length": str(len(nifti_data)),
-            "Cache-Control": "no-cache",  # Segmentation can change, don't cache
+            "Cache-Control": PATIENT_DATA_CACHE_CONTROL,  # RC-149: changes, and is patient data
             "Access-Control-Expose-Headers": "Content-Disposition, Content-Length, X-Mask-Alignment"
         }
         if alignment is not None:
@@ -1301,7 +1303,7 @@ async def get_binary_mask(
             "X-Mask-Depth": str(depth),
             "X-Mask-Height": str(height),
             "X-Mask-Width": str(width),
-            "Cache-Control": "no-cache",
+            "Cache-Control": PATIENT_DATA_CACHE_CONTROL,   # RC-149
         }
         if generation is not None:
             resp_headers["X-Mask-Generation"] = str(generation)

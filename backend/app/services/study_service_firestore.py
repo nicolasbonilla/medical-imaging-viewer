@@ -33,6 +33,89 @@ from app.models.study_schemas import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+# =============================================================================
+# RC-148 (REQ-SAFE-071, HAZ-010/HAZ-027; PRB-035 F5): integrity of uploaded image files
+# =============================================================================
+
+ALLOWED_UPLOAD_EXTENSIONS = (".dcm", ".dicom", ".nii", ".nii.gz")
+_HEAD_BYTES = 64 * 1024
+
+
+def upload_kind(filename: str) -> Optional[str]:
+    """'dicom' | 'nifti' | 'nifti_gz' for an allowed file name, else None."""
+    name = (filename or "").strip().lower()
+    if name.endswith(".nii.gz"):
+        return "nifti_gz"
+    if name.endswith(".nii"):
+        return "nifti"
+    if name.endswith(".dcm") or name.endswith(".dicom"):
+        return "dicom"
+    return None
+
+
+def _is_nifti_header(head: bytes) -> bool:
+    import struct
+    if len(head) >= 348:
+        for order in ("<", ">"):
+            if struct.unpack(order + "i", head[:4])[0] == 348 and head[344:348] in (b"n+1\x00", b"ni1\x00"):
+                return True
+    if len(head) >= 12:
+        for order in ("<", ">"):
+            if struct.unpack(order + "i", head[:4])[0] == 540 and head[4:8] in (b"n+2\x00", b"ni2\x00"):
+                return True
+    return False
+
+
+def content_matches_kind(kind: str, head: bytes) -> bool:
+    """The first bytes carry the signature of the declared kind: DICOM 'DICM' at offset 128; NIfTI-1/2 header;
+    gzip magic whose decompressed start is a NIfTI header."""
+    if kind == "dicom":
+        return len(head) >= 132 and head[128:132] == b"DICM"
+    if kind == "nifti":
+        return _is_nifti_header(head)
+    if kind == "nifti_gz":
+        if head[:2] != b"\x1f\x8b":
+            return False
+        import zlib
+        try:
+            inner = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(head, 1024)
+        except zlib.error:
+            return False
+        return _is_nifti_header(inner)
+    return False
+
+
+async def verify_stored_upload(storage, object_name: str, filename: str, declared_size: int,
+                               declared_sha256: str) -> dict:
+    """Read back size, SHA-256 and first bytes of the stored object; on any mismatch delete it and refuse."""
+
+    async def refuse(code: str, message: str):
+        try:
+            await storage.delete_file(object_name)
+        except Exception as e:  # noqa: BLE001 — the refusal stands; the orphan is reported
+            logger.error("Rejected upload not deleted", extra={"object": object_name, "error_type": type(e).__name__})
+        logger.warning("Upload refused at completion", extra={"object": object_name, "reason": code})
+        raise ValidationException(message=message, error_code=code)
+
+    kind = upload_kind(filename)
+    if kind is None:
+        await refuse("UPLOAD_TYPE_NOT_ALLOWED", "File type not allowed")
+    info = await storage.describe_object(object_name)
+    if not info:
+        raise ValidationException(message="File not found in storage", error_code="FILE_NOT_UPLOADED")
+    generation = info.get("generation")
+    if info.get("size") is None or int(info["size"]) != int(declared_size):
+        await refuse("UPLOAD_SIZE_MISMATCH", "The stored file does not have the declared size")
+    head = await storage.read_object_head(object_name, _HEAD_BYTES, generation=generation)
+    if not content_matches_kind(kind, head):
+        await refuse("UPLOAD_CONTENT_MISMATCH", "The stored file is not a valid " + {
+            "dicom": "DICOM", "nifti": "NIfTI", "nifti_gz": "compressed NIfTI"}[kind] + " file")
+    digest = await storage.sha256_of_object(object_name, generation=generation)
+    if digest.lower() != (declared_sha256 or "").lower():
+        await refuse("CHECKSUM_MISMATCH", "The stored file does not match the declared checksum")
+    return info
 settings = get_settings()
 
 
@@ -78,9 +161,15 @@ class StudyServiceFirestore(IStudyService):
         return f"{study_prefix}/series/{series_id}"
 
     def _build_instance_path(self, series_path: str, instance_id: UUID, filename: str) -> str:
-        """Build GCS object name for an instance."""
-        ext = filename.rsplit('.', 1)[-1] if '.' in filename else ''
-        ext_suffix = f".{ext}" if ext else ''
+        """Build GCS object name for an instance.
+
+        RC-148 (PRB-035 F5c): the object name carries an extension only from the allow-list (the last suffix, as
+        before: ".nii.gz" -> ".gz"); any other name gives an object without extension — a client-chosen suffix
+        never reaches the storage path.
+        """
+        kind = upload_kind(filename)
+        ext_suffix = {"dicom": "." + filename.rsplit('.', 1)[-1].lower() if '.' in filename else "",
+                      "nifti": ".nii", "nifti_gz": ".gz"}.get(kind, "")
         return f"{series_path}/{instance_id}{ext_suffix}"
 
     def _doc_to_response(
@@ -868,6 +957,18 @@ class StudyServiceFirestore(IStudyService):
         user_id: Optional[UUID] = None
     ) -> UploadInitResponse:
         """Initialize a file upload to GCS."""
+        # RC-148 (REQ-SAFE-071, PRB-035 F5c): only image files of an allowed kind and size are accepted.
+        if upload_kind(request.filename) is None:
+            raise ValidationException(
+                message="File type not allowed. Allowed: " + ", ".join(ALLOWED_UPLOAD_EXTENSIONS),
+                error_code="UPLOAD_TYPE_NOT_ALLOWED",
+            )
+        max_bytes = int(getattr(settings, "MAX_UPLOAD_SIZE", 524_288_000))
+        if request.file_size_bytes > max_bytes:
+            raise ValidationException(
+                message=f"File too large (maximum {max_bytes} bytes)",
+                error_code="UPLOAD_TOO_LARGE",
+            )
         # Get study
         study_doc = self.db.collection(Collections.STUDIES).document(str(request.study_id)).get()
 
@@ -909,13 +1010,18 @@ class StudyServiceFirestore(IStudyService):
 
         # Generate signed URL for upload (if storage service available)
         signed_url = ""
+        signed_headers: dict = {}
         if self.storage:
+            # RC-148 (PRB-035 F5a): the URL accepts at most the declared size and can only CREATE the object.
             url_response = await self.storage.generate_signed_upload_url(
                 object_name=gcs_object_name,
                 content_type=request.content_type,
-                expiration_minutes=getattr(settings, 'GCS_SIGNED_URL_EXPIRATION_MINUTES', 60)
+                expiration_minutes=getattr(settings, 'GCS_SIGNED_URL_EXPIRATION_MINUTES', 60),
+                max_size_bytes=request.file_size_bytes,
+                forbid_overwrite=True,
             )
             signed_url = url_response.url
+            signed_headers = dict(getattr(url_response, "headers", None) or {})
 
         # Create upload session in Firestore (for Cloud Run multi-instance compatibility)
         upload_id = str(uuid.uuid4())
@@ -948,8 +1054,9 @@ class StudyServiceFirestore(IStudyService):
             }
         )
 
-        # Headers for upload (Content-Type is required for GCS signed URLs)
-        upload_headers = {"Content-Type": request.content_type}
+        # Headers for upload (Content-Type is required for GCS signed URLs); RC-148: plus the signed conditions,
+        # which the client sends as given (useUpload.ts passes `headers` through unchanged).
+        upload_headers = {"Content-Type": request.content_type, **signed_headers}
 
         return UploadInitResponse(
             upload_id=upload_id,
@@ -989,15 +1096,6 @@ class StudyServiceFirestore(IStudyService):
                 error_code="UPLOAD_SESSION_EXPIRED"
             )
 
-        # Verify file exists in GCS (if storage available)
-        if self.storage:
-            exists = await self.storage.file_exists(session["gcs_object_name"])
-            if not exists:
-                raise ValidationException(
-                    message="File not found in storage",
-                    error_code="FILE_NOT_UPLOADED"
-                )
-
         # Verify checksum
         if session["expected_checksum"] and session["expected_checksum"] != request.checksum_sha256:
             raise ValidationException(
@@ -1008,6 +1106,19 @@ class StudyServiceFirestore(IStudyService):
                     "received": request.checksum_sha256
                 }
             )
+
+        # RC-148 (REQ-SAFE-071, PRB-035 F5b): what was REALLY stored is read back from the storage — its size, its
+        # SHA-256 and the signature of its first bytes — and must match the declaration and the declared kind.
+        # Before, only "an object exists" was checked: any bytes of any size were registered as an image.
+        stored_generation = None
+        stored_crc32c = None
+        if self.storage:
+            verified = await verify_stored_upload(
+                self.storage, session["gcs_object_name"], session["filename"],
+                int(session["file_size_bytes"]), request.checksum_sha256,
+            )
+            stored_generation = verified.get("generation")
+            stored_crc32c = verified.get("crc32c")
 
         # Generate DICOM UID for instance
         sop_instance_uid = self._generate_uid()
@@ -1031,6 +1142,8 @@ class StudyServiceFirestore(IStudyService):
             "file_size_bytes": session["file_size_bytes"],
             "content_type": session["content_type"],
             "checksum_sha256": request.checksum_sha256,
+            "gcs_generation": stored_generation,   # RC-148: the verified generation of the object
+            "gcs_crc32c": stored_crc32c,
             "created_at": now.isoformat()
         }
 

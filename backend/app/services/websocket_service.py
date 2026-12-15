@@ -288,6 +288,8 @@ class WebSocketService:
         imaging_service: IImagingService,
         connection_manager: Optional[ConnectionManager] = None,
         compression: CompressionType = CompressionType.NONE,
+        user=None,
+        authorize=None,
     ):
         """
         Initialize WebSocket service.
@@ -298,6 +300,13 @@ class WebSocketService:
             compression: Compression type for binary protocol
         """
         self.imaging_service = imaging_service
+        # RC-146 (REQ-SAFE-069, PRB-035 F12): the authenticated user of the socket, and the image authorization run
+        # on EVERY request for a file_id (the same check as the REST imaging routes). Without a user nothing is served.
+        self.user = user
+        if authorize is None:
+            from app.security.patient_access_dependency import require_imaging_access
+            authorize = require_imaging_access
+        self._authorize = authorize
         self.manager = connection_manager or ConnectionManager()
         self.serializer = BinarySerializer(compression=compression)
 
@@ -452,6 +461,24 @@ class WebSocketService:
             },
         )
 
+    async def _authorized_file(self, connection_id: str, file_id: str) -> Optional[str]:
+        """RC-146: the authorized, normalised object path of file_id for this socket's user, or None after sending the
+        same 'not found' error whether the file does not exist or the user may not see it."""
+        try:
+            if self.user is None:
+                raise PermissionError("no authenticated user")
+            from app.security.account_state import get_account_state_cache, refusal_reason
+            stored = get_account_state_cache().get(self.user.id)
+            if refusal_reason(stored, self.user.role):
+                raise PermissionError("account state")
+            ref = await self._authorize(file_id, self.user)
+            return getattr(ref, "object_path", None) or file_id
+        except Exception as e:  # noqa: BLE001 — every refusal looks the same to the client
+            logger.warning("WebSocket file request refused",
+                           extra={"connection_id": connection_id, "error_type": type(e).__name__})
+            await self._send_error(connection_id, "NOT_FOUND", "File not found")
+            return None
+
     async def _send_slice(self, connection_id: str, file_id: str, slice_index: int):
         """
         Send slice data to client using binary protocol.
@@ -461,6 +488,9 @@ class WebSocketService:
             file_id: File identifier
             slice_index: Slice index
         """
+        file_id = await self._authorized_file(connection_id, file_id)
+        if file_id is None:
+            return
         try:
             # Fetch slice from imaging service
             slice_result = await self.imaging_service.get_slice(file_id, slice_index)
@@ -513,6 +543,9 @@ class WebSocketService:
             connection_id: Connection identifier
             file_id: File identifier
         """
+        file_id = await self._authorized_file(connection_id, file_id)
+        if file_id is None:
+            return
         try:
             # Fetch metadata from imaging service
             metadata = await self.imaging_service.get_file_metadata(file_id)

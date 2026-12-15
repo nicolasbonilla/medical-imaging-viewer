@@ -154,16 +154,24 @@ class CareTeamService:
         )
         return self._to_record(ref.id, payload)
 
-    def revoke(self, *, assignment_id: str, revoked_by: str) -> None:
-        """Revoke by stamping revoked_at. Never deletes (see module docstring)."""
+    def revoke(self, *, assignment_id: str, revoked_by: str, patient_id: Optional[str] = None) -> None:
+        """Revoke by stamping revoked_at. Never deletes (see module docstring).
+
+        RC-146 (REQ-SAFE-069, PRB-035 F8): the assignment must belong to `patient_id` — the patient the caller was
+        authorized for. An assignment of another patient is answered exactly like a missing one (404), so access to
+        one patient can no longer be used to revoke the care team of another.
+        """
         from datetime import datetime, timezone
+        from app.core.exceptions import NotFoundException
 
         ref = self.db.collection(self.collection).document(assignment_id)
         snapshot = ref.get()
         if not snapshot.exists:
-            from app.core.exceptions import NotFoundException
-
-            raise NotFoundException(f"Assignment {assignment_id} not found")
+            raise NotFoundException("Assignment not found")
+        if patient_id is None or str((snapshot.to_dict() or {}).get("patient_id", "")) != str(patient_id):
+            logger.warning("Care-team revoke refused: assignment of another patient",
+                           extra={"assignment_id": assignment_id, "revoked_by": revoked_by})
+            raise NotFoundException("Assignment not found")
 
         ref.update(
             {
