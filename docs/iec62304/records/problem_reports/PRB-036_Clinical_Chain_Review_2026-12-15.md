@@ -60,7 +60,13 @@ also save the mask again through `persist()` and cause the same 409 on the next 
   `test_rc153_longitudinal_overlap_matching.py` (synthetic lesions grown ×4, merged, split, remote, touching),
   `test_rc154_comparison_needs_one_grid.py`, `test_rc155_no_silent_results.py`, `test_rc156_document_uploads_and_mrn.py`.
   Frontend: `serverError.prb036.test.ts` (export outcome, server reasons, non-comparable pair).
-- Negative controls: VERIFICATION_NC
+- Negative controls: one mutation at a time re-introduces a defect in the real source (Class C modules included:
+  `dicom_utils.py` 2, `ai_segmentation_service.py` 1) and runs the bound test file
+  (`scripts/safety/prb036_negative_controls.py`, offline per PRB-002, executed 2026-12-16 on `092e387`): **23 of 23
+  mutations detected** (RC-150: 3, RC-151: 6, RC-152: 2, RC-153: 2, RC-154: 2, RC-155: 4, RC-156: 4); baseline and
+  restored 35 passed / 0 failed; restore byte-exact. Record in the JSON file above.
+- Client: `npx tsc --noEmit` clean; vitest `serverError.prb036.test.ts` 9 passed; the existing LesionDashboard,
+  ControlPanel and translation tests 130 passed (20 files).
 - Existing tests whose expectation was the defect were updated and say so: `TestDetectAnomalies` (empty result →
   refusal), the mutual-best IoU test (→ confluent group), DICOM-SEG structure tests (`allow_placeholder_geometry=True`),
   the RC-061 asset test (the real rate is now withheld; the serving machinery is tested with a copy re-bound to the
@@ -69,7 +75,10 @@ also save the mask again through `persist()` and cause the same 409 on the next 
   test doubles given `get_current` / `persist_analysis`.
 - The device word list of the verified report (`verified_report.synthetic_payloads`) now also lists a gate-warned
   comparison without a minimum size, so it does not depend on whether the rate is served (found by test RC-125 R4).
-- Whole suites: VERIFICATION_SUITES
+- Whole suites (`tests/unit`, `tests/security`, `tests/services`, as `.github/workflows/ci.yml`, offline per PRB-002),
+  run on `6ccd9eb` (2026-12-16): unit 5147 passed, 53 skipped, 0 failed; security 142 passed, 5 xfailed; services
+  50 passed (1 deselected as in CI). The earlier failure `test_encryption.py::TestEncryptedRedisClient::
+  test_set_get_encrypted_value` did not occur in this run (not changed by this work).
 
 ## 3. Decisions and limits (proposed — *Pending owner approval*)
 
