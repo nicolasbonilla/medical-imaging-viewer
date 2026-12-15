@@ -29,6 +29,7 @@
 | 1.20 (draft) | 2026-12-04 | Development Team | Periventricular review zones and the Research page: REQ-SAFE-065 → RC-139 → UT-RC139, equivalence with the study code (addendum below). | N. G. Bonilla Vargas — approved 2026-12-04 (PR #92) |
 | 1.21 (draft) | 2026-12-12 | Development Team | Paper 2 v4, registered changes F3 and F4: REQ-SAFE-066 → RC-141 → UT-RC141, REQ-SAFE-067 → RC-142 → UT-RC142 (addendum below). | N. G. Bonilla Vargas — approved 2026-12-12 (PR #94) |
 | 1.22 (draft) | 2026-12-15 | Development Team | Server security review of 2026-12-15 (PRB-035): REQ-SAFE-068 → RC-143, RC-144, RC-145; REQ-SAFE-069 → RC-146; REQ-SAFE-070 → RC-147; REQ-SAFE-071 → RC-148; REQ-SAFE-072 → RC-149 → UT-RC143..UT-RC149, negative controls (addendum below). | Pending owner approval |
+| 1.23 (draft) | 2026-12-16 | Development Team | Clinical-chain review of 2026-12-15 (PRB-036): REQ-SAFE-073 → RC-150; REQ-SAFE-074 → RC-151; REQ-SAFE-075 → RC-152, RC-154, RC-155; REQ-SAFE-076 → RC-153; REQ-SAFE-077 → RC-156; HAZ-028 (new). Branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
 
 ---
 
@@ -578,3 +579,17 @@ by `backend/tests/unit/test_risk_control_manifest.py`.
 | REQ-SAFE-070 | HAZ-010 | RC-147 | `core/security/rate_limit_middleware.py`, `validation_middleware.py`, `validators.py`, `security/captcha.py`, `LoginPage.tsx`, `SessionExpiredDialog.tsx` | UT-RC147: `backend/tests/unit/test_rc147_request_limits_validation_captcha.py` | Pending owner approval |
 | REQ-SAFE-071 | HAZ-009, HAZ-010 | RC-148 | `services/storage_service.py`, `services/study_service_firestore.py` | UT-RC148: `backend/tests/unit/test_rc148_upload_integrity.py` | Pending owner approval |
 | REQ-SAFE-072 | HAZ-027 | RC-149 | `core/logging/middleware.py`, `core/security/baseline_headers.py`, `main.py`, image and mask routes, `firestore.rules`, `storage.rules` | UT-RC149: `backend/tests/unit/test_rc149_exposure_headers_logs_rules.py` | Pending owner approval |
+
+---
+*Branch `fix/app-review-2026-12`, 2026-12-16. SRS and RMF Addendum M; PRB-036. Negative controls:
+`scripts/safety/prb036_negative_controls.py`, record `docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json`.*
+
+| Requirement | Hazard | Risk control | Design | Tests | Verified? |
+|---|---|---|---|---|---|
+| REQ-SAFE-073 | HAZ-011, HAZ-006 | RC-150 | `utils/dicom_utils.py` (Class C: `dicom_cielab_from_hex`, `DicomSegGeometryUnavailableError`), `api/routes/segmentation_analysis.py` (`export_dicom_seg` 501), `frontend/src/utils/serverError.ts` (`requestDicomSeg`), `LesionDashboard.tsx` | UT-RC150: `backend/tests/unit/test_rc150_dicom_seg_export.py`; `frontend/src/utils/serverError.prb036.test.ts` | Pending owner approval |
+| REQ-SAFE-074 | HAZ-028 | RC-151 | `services/segmentation_service.py` (`persist_analysis`, `get_current`, `_save_as_nifti`), `api/routes/segmentation_analysis.py`, `api/routes/segmentation_regions.py` | UT-RC151: `backend/tests/unit/test_rc151_analysis_keeps_the_mask.py` | Pending owner approval |
+| REQ-SAFE-075 (a) | HAZ-014, HAZ-002 | RC-152 | `api/routes/ai_segmentation.py` (`compute_volumetry`), `BrainVolumetryPanel.tsx`, `types/ai.ts` | UT-RC152: `backend/tests/unit/test_rc152_volumetry_spacing_from_source.py` | Pending owner approval |
+| REQ-SAFE-075 (b) | HAZ-001 | RC-154 | `api/routes/segmentation_analysis.py` (`compare_masks`), `SegmentationComparison.tsx`, `serverError.ts` (`pairNotComparableReason`) | UT-RC154: `backend/tests/unit/test_rc154_comparison_needs_one_grid.py`; `frontend/src/utils/serverError.prb036.test.ts` | Pending owner approval |
+| REQ-SAFE-075 (c, d) | HAZ-004, HAZ-005 | RC-155 | `services/ai_segmentation_service.py` (Class C: `AnomalyDetectionUnavailableError`), `api/routes/ai_segmentation.py`, `api/routes/segmentation_regions.py` (LST-AI path) | UT-RC155: `backend/tests/unit/test_rc155_no_silent_results.py`; `test_ai_segmentation_service.py::TestDetectAnomalies` | Pending owner approval |
+| REQ-SAFE-076 | HAZ-007 | RC-153 | `services/longitudinal_tracking_service.py` (`_match_components`, `compare_timepoints`), `registration_service.py`, `longitudinal_candidate_safety.py` (`current_rule_parameters`) | UT-RC153: `backend/tests/unit/test_rc153_longitudinal_overlap_matching.py`; `test_longitudinal_clinical_rules.py` | Pending owner approval |
+| REQ-SAFE-077 | HAZ-009, HAZ-010, HAZ-027 | RC-156 | `services/document_service_firestore.py` (`check_document_upload_size`, `verify_stored_document`), `services/patient_service_firestore.py` | UT-RC156: `backend/tests/unit/test_rc156_document_uploads_and_mrn.py` | Pending owner approval |

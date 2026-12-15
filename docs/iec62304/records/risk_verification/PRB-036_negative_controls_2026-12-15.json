@@ -1,0 +1,378 @@
+{
+  "executed": "2026-12-16T00:31:51",
+  "tree": "092e38734f033974f0f1241d0eb9a62dde1a8112",
+  "method": "one mutation at a time; each anchor asserted to occur exactly once (LF text); the bound test file of the mutated control runs (backend pytest offline per PRB-002); original bytes restored after each mutation, on exit and on signals, and verified at the end; the baseline must pass first",
+  "hash_basis": "sha256 of the UTF-8 text with LF line endings",
+  "source_sha256": {
+    "backend/app/api/routes/ai_segmentation.py": "10f2228b912014c0624c28385777dc81715b71b2209c84c4226efff17c0efe1e",
+    "backend/app/api/routes/segmentation_analysis.py": "2332f3165eed7a5dc4f268dcd8d041afdd9783fb4e65a33172372dd44dd07bda",
+    "backend/app/api/routes/segmentation_regions.py": "cf94ed49383e7763521c90ee24f7c12091bdf74d79e1cc8ef87b5014a6d97f82",
+    "backend/app/services/ai_segmentation_service.py": "c56d3fcc4fc21c098a381391a4d8ca525aabebd805f3b22931efb7a5568b1864",
+    "backend/app/services/document_service_firestore.py": "c2ba3a8dd073802a1badd5ddcc295da9d2e39c61ba4b0cad6d55c7fb0e2986fa",
+    "backend/app/services/longitudinal_tracking_service.py": "6dafb6ac4b070f6c087dd4a82e75eabe91e4f39a3b8d174bc3086f93e3dbf286",
+    "backend/app/services/patient_service_firestore.py": "feb6f857b75669ffda1f839f83269d9d2acfb0a525c187132ebd407436fc781b",
+    "backend/app/services/segmentation_service.py": "75476681a99e68c28cbf1e0e3c2bd205da9c15b49f56793fd89b35d0e2a03230",
+    "backend/app/utils/dicom_utils.py": "9e8abee0f01198fda7daa7fc9edd884c2030eefadfa578d652e783f30d33398e"
+  },
+  "test_sha256": {
+    "tests/unit/test_rc150_dicom_seg_export.py": "74ed6bf88983482da7e417c335ec42274e886897419c3db8a55e57d6a29bfad7",
+    "tests/unit/test_rc151_analysis_keeps_the_mask.py": "59800f212cbfe97d860807e045a9c2ce658e04f805ed6b0efa4b22952abab9f8",
+    "tests/unit/test_rc152_volumetry_spacing_from_source.py": "84a7ca6319085936b1cb81afc83106d15ed2723b9cb573134cdbca4d530f309e",
+    "tests/unit/test_rc153_longitudinal_overlap_matching.py": "6d7f5810f83bf86654c9dc7c6aa29f959748a6732a19ba5b71dddc78a3e0d07d",
+    "tests/unit/test_rc154_comparison_needs_one_grid.py": "70d4949696c230d0f4ad1ef03c93e0097d99d53bd9cf469e459f02c14fd86baa",
+    "tests/unit/test_rc155_no_silent_results.py": "84c7dfae8dd8be8226b15d29838a1829ac769955049b413aa5c650f892f671eb",
+    "tests/unit/test_rc156_document_uploads_and_mrn.py": "e6536502141d5a35bd52c4e79fd94650372e6960649495e7c7b1f22dd663b7f1"
+  },
+  "tests": [
+    "tests/unit/test_rc150_dicom_seg_export.py",
+    "tests/unit/test_rc151_analysis_keeps_the_mask.py",
+    "tests/unit/test_rc152_volumetry_spacing_from_source.py",
+    "tests/unit/test_rc153_longitudinal_overlap_matching.py",
+    "tests/unit/test_rc154_comparison_needs_one_grid.py",
+    "tests/unit/test_rc155_no_silent_results.py",
+    "tests/unit/test_rc156_document_uploads_and_mrn.py"
+  ],
+  "baseline": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 35,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "mutations": {
+    "RC150_M1_colour_formula_as_found": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc150_the_file_is_written_and_reads_back"
+      ],
+      "reintroduces": "the colour written as [L, r - 128, b - 128]: not CIELab, negative for red, the file cannot be written",
+      "test": "tests/unit/test_rc150_dicom_seg_export.py",
+      "applied": true,
+      "executed": "2026-12-16T00:32:06",
+      "detected": true
+    },
+    "RC150_M2_placeholder_geometry_allowed": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc150_no_dicom_seg_without_the_source_geometry"
+      ],
+      "reintroduces": "a DICOM-SEG is built with identity orientation, 1 mm pixels and new UIDs",
+      "test": "tests/unit/test_rc150_dicom_seg_export.py",
+      "applied": true,
+      "executed": "2026-12-16T00:32:12",
+      "detected": true
+    },
+    "RC150_M3_route_answers_as_exported": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc150_export_route_answers_501_with_the_reason"
+      ],
+      "reintroduces": "the export route answers as if a file were exported",
+      "test": "tests/unit/test_rc150_dicom_seg_export.py",
+      "applied": true,
+      "executed": "2026-12-16T00:32:18",
+      "detected": true
+    },
+    "RC151_M1_lesion_analysis_reuploads_the_mask": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc151_opening_the_lesion_analysis_does_not_rewrite_the_mask_and_the_next_save_succeeds"
+      ],
+      "reintroduces": "opening the lesion analysis uploads the mask again (the next save is refused with 409)",
+      "test": "tests/unit/test_rc151_analysis_keeps_the_mask.py",
+      "applied": true,
+      "executed": "2026-12-16T00:32:25",
+      "detected": true
+    },
+    "RC151_M2_analysis_of_an_older_mask_stored": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc151_an_analysis_of_an_older_mask_is_not_stored"
+      ],
+      "reintroduces": "an analysis of an older mask is stored over the record of the newer one",
+      "test": "tests/unit/test_rc151_analysis_keeps_the_mask.py",
+      "applied": true,
+      "executed": "2026-12-16T00:32:31",
+      "detected": true
+    },
+    "RC151_M3_copy_never_refreshed": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc151_the_analysis_routes_read_the_stored_version"
+      ],
+      "reintroduces": "each instance analyses its own old copy after another instance saved",
+      "test": "tests/unit/test_rc151_analysis_keeps_the_mask.py",
+      "applied": true,
+      "executed": "2026-12-16T00:32:38",
+      "detected": true
+    },
+    "RC151_M4_local_backup_named_after_the_image": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc151_the_local_backup_is_read_back"
+      ],
+      "reintroduces": "the local backup is written under a name the loader never reads",
+      "test": "tests/unit/test_rc151_analysis_keeps_the_mask.py",
+      "applied": true,
+      "executed": "2026-12-16T00:32:44",
+      "detected": true
+    },
+    "RC151_M5_old_zone_maps_deleted_without_a_durable_new_one": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc151_old_zone_maps_are_kept_when_the_new_one_is_not_durable"
+      ],
+      "reintroduces": "the stored zone maps are deleted although the new one is only in local memory",
+      "test": "tests/unit/test_rc151_analysis_keeps_the_mask.py",
+      "applied": true,
+      "executed": "2026-12-16T00:32:51",
+      "detected": true
+    },
+    "RC151_M6_classification_record_for_an_unstored_mask": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc151_classification_says_when_the_mask_was_not_stored_durably"
+      ],
+      "reintroduces": "classify-regions stores a region record for a mask that was not stored durably",
+      "test": "tests/unit/test_rc151_analysis_keeps_the_mask.py",
+      "applied": true,
+      "executed": "2026-12-16T00:32:57",
+      "detected": true
+    },
+    "RC152_M1_client_spacing_used": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 1,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc152_the_source_image_spacing_is_used_and_the_client_value_ignored"
+      ],
+      "reintroduces": "the client's voxel spacing ([1, 1, 1] from the viewer) is used",
+      "test": "tests/unit/test_rc152_volumetry_spacing_from_source.py",
+      "applied": true,
+      "executed": "2026-12-16T00:33:03",
+      "detected": true
+    },
+    "RC152_M2_assumed_1_mm_when_unreadable": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 1,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc152_an_unreadable_source_image_is_refused_not_measured_at_1_mm"
+      ],
+      "reintroduces": "an unreadable source image is measured at an assumed 1 mm",
+      "test": "tests/unit/test_rc152_volumetry_spacing_from_source.py",
+      "applied": true,
+      "executed": "2026-12-16T00:33:09",
+      "detected": true
+    },
+    "RC153_M1_iou_rule": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc153_a_lesion_that_grows_four_times_in_place_is_enlarged_not_new_plus_resolved"
+      ],
+      "reintroduces": "lesions matched by IoU >= 0.3: a lesion grown x4 in place is one new plus one resolved",
+      "test": "tests/unit/test_rc153_longitudinal_overlap_matching.py",
+      "applied": true,
+      "executed": "2026-12-16T00:33:13",
+      "detected": true
+    },
+    "RC153_M2_confluence_not_flagged": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc153_two_lesions_that_merged_are_one_confluent_group"
+      ],
+      "reintroduces": "merged lesions are not flagged confluent",
+      "test": "tests/unit/test_rc153_longitudinal_overlap_matching.py",
+      "applied": true,
+      "executed": "2026-12-16T00:33:18",
+      "detected": true
+    },
+    "RC154_M1_zero_figures_for_an_uncompared_pair": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 1,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc154_in_a_mixed_set_only_the_comparable_pair_has_figures"
+      ],
+      "reintroduces": "a pair on different grids shows Dice 0.000",
+      "test": "tests/unit/test_rc154_comparison_needs_one_grid.py",
+      "applied": true,
+      "executed": "2026-12-16T00:33:24",
+      "detected": true
+    },
+    "RC154_M2_no_refusal_when_nothing_is_comparable": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 1,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc154_two_masks_on_different_grids_are_refused_with_the_reason"
+      ],
+      "reintroduces": "a request where no pair can be compared answers 200",
+      "test": "tests/unit/test_rc154_comparison_needs_one_grid.py",
+      "applied": true,
+      "executed": "2026-12-16T00:33:30",
+      "detected": true
+    },
+    "RC155_M1_anomaly_detection_empty_result": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc155_anomaly_detection_answers_not_available"
+      ],
+      "reintroduces": "anomaly detection answers an empty list (nothing found) without analysing",
+      "test": "tests/unit/test_rc155_no_silent_results.py",
+      "applied": true,
+      "executed": "2026-12-16T00:33:37",
+      "detected": true
+    },
+    "RC155_M2_lst_ai_grid_not_checked": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc155_an_lst_ai_zone_map_on_another_grid_is_refused"
+      ],
+      "reintroduces": "an LST-AI zone map on another grid is used",
+      "test": "tests/unit/test_rc155_no_silent_results.py",
+      "applied": true,
+      "executed": "2026-12-16T00:33:43",
+      "detected": true
+    },
+    "RC155_M3_uncovered_lesion_not_flagged": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc155_a_lesion_outside_every_lst_ai_zone_is_flagged"
+      ],
+      "reintroduces": "a lesion outside every LST-AI zone is put in Deep White Matter without saying so",
+      "test": "tests/unit/test_rc155_no_silent_results.py",
+      "applied": true,
+      "executed": "2026-12-16T00:33:49",
+      "detected": true
+    },
+    "RC155_M4_lst_ai_overrides_the_parcellation": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc155_the_parcellation_of_the_image_comes_before_lst_ai_zones"
+      ],
+      "reintroduces": "LST-AI zones take precedence over the image's own parcellation",
+      "test": "tests/unit/test_rc155_no_silent_results.py",
+      "applied": true,
+      "executed": "2026-12-16T00:33:56",
+      "detected": true
+    },
+    "RC156_M1_no_size_limit": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc156_an_oversized_document_is_refused_before_any_url_is_signed"
+      ],
+      "reintroduces": "a document of any size gets an upload URL",
+      "test": "tests/unit/test_rc156_document_uploads_and_mrn.py",
+      "applied": true,
+      "executed": "2026-12-16T00:33:59",
+      "detected": true
+    },
+    "RC156_M2_size_not_read_back": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc156_a_stored_file_other_than_the_declared_one_is_deleted_and_refused[%PDF-1.4"
+      ],
+      "reintroduces": "a stored file of another size than declared becomes the patient's document",
+      "test": "tests/unit/test_rc156_document_uploads_and_mrn.py",
+      "applied": true,
+      "executed": "2026-12-16T00:34:03",
+      "detected": true
+    },
+    "RC156_M3_checksum_not_read_back": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc156_a_stored_file_other_than_the_declared_one_is_deleted_and_refused[tneitap"
+      ],
+      "reintroduces": "a stored file other than the declared one becomes the patient's document",
+      "test": "tests/unit/test_rc156_document_uploads_and_mrn.py",
+      "applied": true,
+      "executed": "2026-12-16T00:34:07",
+      "detected": true
+    },
+    "RC156_M4_mrn_echoed": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc156_a_duplicate_record_number_is_refused_without_repeating_it"
+      ],
+      "reintroduces": "the duplicate-MRN error repeats the record number",
+      "test": "tests/unit/test_rc156_document_uploads_and_mrn.py",
+      "applied": true,
+      "executed": "2026-12-16T00:34:11",
+      "detected": true
+    }
+  },
+  "restored": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 35,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "summary": {
+    "mutations": 23,
+    "detected": 23,
+    "undetected": []
+  }
+}

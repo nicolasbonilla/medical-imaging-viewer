@@ -26,7 +26,7 @@
   ],
   "manifest_version": 1,
   "capa_reference": "CAPA-001, CAPA-002, CAPA-004, CAPA-005, CAPA-006, CAPA-007, CAPA-010, CAPA-011, CAPA-013, CAPA-014, CAPA-015, CAPA-016",
-  "last_updated": "2026-12-15",
+  "last_updated": "2026-12-16",
   "controls": {
     "RC-006": {
       "description": "AI-generated report carries a mandatory physician-review disclaimer",
@@ -1818,6 +1818,97 @@
       "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
       "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 5 of 5 mutations for this control detected (RC149_M1_patient_images_cacheable, RC149_M2_api_docs_in_production, RC149_M3_concrete_path_logged, RC149_M4_mrn_404_tells_apart, RC149_M5_firestore_rules_open); baseline 93 passed, restored 93 passed / 0 failed.",
       "note": "Pending owner approval. Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-150": {
+      "description": "DICOM-SEG export refused (501) with its reason while the geometry of the source DICOM series is not stored with the segmentation (create_dicom_seg refuses without allow_placeholder_geometry, structure tests only); recommended display colour written as DICOM CIELab (D65, 0..65535) or left out; the viewer shows the reason.",
+      "hazard": "HAZ-011, HAZ-006",
+      "status": "implemented",
+      "implementation": "backend/app/utils/dicom_utils.py; backend/app/api/routes/segmentation_analysis.py; frontend/src/utils/serverError.ts; frontend/src/components/LesionDashboard.tsx",
+      "tests": [
+        "tests/unit/test_rc150_dicom_seg_export.py"
+      ],
+      "requirement": "REQ-SAFE-073",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC150_M1_colour_formula_as_found, RC150_M2_placeholder_geometry_allowed, RC150_M3_route_answers_as_exported); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "Pending owner approval. Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M. Client: frontend/src/utils/serverError.prb036.test.ts."
+    },
+    "RC-151": {
+      "description": "Integrity of the stored segmentation record: analysis fields stored in the metadata only (persist_analysis; never the mask; refused when the stored mask changed); analysis routes read the stored version (get_current); readings and decisions not stored answer 503; zone maps replaced only after a durable save; classify-regions reports durable and stores no record otherwise; local backup {id}_seg.nii.gz.",
+      "hazard": "HAZ-028",
+      "status": "implemented",
+      "implementation": "backend/app/services/segmentation_service.py; backend/app/api/routes/segmentation_analysis.py; backend/app/api/routes/segmentation_regions.py",
+      "tests": [
+        "tests/unit/test_rc151_analysis_keeps_the_mask.py"
+      ],
+      "requirement": "REQ-SAFE-074",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 6 of 6 mutations for this control detected (RC151_M1_lesion_analysis_reuploads_the_mask, RC151_M2_analysis_of_an_older_mask_stored, RC151_M3_copy_never_refreshed, RC151_M4_local_backup_named_after_the_image, RC151_M5_old_zone_maps_deleted_without_a_durable_new_one, RC151_M6_classification_record_for_an_unstored_mask); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "Pending owner approval. Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M."
+    },
+    "RC-152": {
+      "description": "Brain volumetry with the voxel spacing of the source image only (client value ignored); unreadable spacing -> 422 VOXEL_SPACING_UNAVAILABLE, never an assumed 1 mm (RC-024).",
+      "hazard": "HAZ-014, HAZ-002",
+      "status": "implemented",
+      "implementation": "backend/app/api/routes/ai_segmentation.py; frontend/src/components/BrainVolumetryPanel.tsx; frontend/src/types/ai.ts",
+      "tests": [
+        "tests/unit/test_rc152_volumetry_spacing_from_source.py"
+      ],
+      "requirement": "REQ-SAFE-075",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 2 of 2 mutations for this control detected (RC152_M1_client_spacing_used, RC152_M2_assumed_1_mm_when_unreadable); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "Pending owner approval. Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M."
+    },
+    "RC-153": {
+      "description": "Longitudinal lesions matched by overlap (>= 0.5 of the smaller lesion), grouped, classified by total volume, confluent / split flagged, the rule in the result; candidate labels unchanged (CAPA-013); the RC-061 rate measured on the former IoU rule is withheld.",
+      "hazard": "HAZ-007",
+      "status": "implemented",
+      "implementation": "backend/app/services/longitudinal_tracking_service.py; backend/app/services/registration_service.py; backend/app/services/longitudinal_candidate_safety.py; backend/app/services/verified_report.py",
+      "tests": [
+        "tests/unit/test_rc153_longitudinal_overlap_matching.py"
+      ],
+      "requirement": "REQ-SAFE-076",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 2 of 2 mutations for this control detected (RC153_M1_iou_rule, RC153_M2_confluence_not_flagged); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "Pending owner approval. Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M."
+    },
+    "RC-154": {
+      "description": "Masks on different voxel grids get no agreement figure: null figures with the reason; no comparable pair -> 422; the comparison screen shows the reason.",
+      "hazard": "HAZ-001",
+      "status": "implemented",
+      "implementation": "backend/app/api/routes/segmentation_analysis.py; frontend/src/components/SegmentationComparison.tsx; frontend/src/utils/serverError.ts",
+      "tests": [
+        "tests/unit/test_rc154_comparison_needs_one_grid.py"
+      ],
+      "requirement": "REQ-SAFE-075",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 2 of 2 mutations for this control detected (RC154_M1_zero_figures_for_an_uncompared_pair, RC154_M2_no_refusal_when_nothing_is_comparable); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "Pending owner approval. Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M. Client: frontend/src/utils/serverError.prb036.test.ts."
+    },
+    "RC-155": {
+      "description": "No silent results: brain anomaly detection answers 501 (no model); LST-AI MAGNIMS zones after the image's parcellation, on the lesion mask's own grid or refused with the reason, lesion by lesion, lesions without zone coverage marked and counted.",
+      "hazard": "HAZ-004, HAZ-005",
+      "status": "implemented",
+      "implementation": "backend/app/services/ai_segmentation_service.py; backend/app/api/routes/ai_segmentation.py; backend/app/api/routes/segmentation_regions.py",
+      "tests": [
+        "tests/unit/test_rc155_no_silent_results.py"
+      ],
+      "requirement": "REQ-SAFE-075",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC155_M1_anomaly_detection_empty_result, RC155_M2_lst_ai_grid_not_checked, RC155_M3_uncovered_lesion_not_flagged, RC155_M4_lst_ai_overrides_the_parcellation); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "Pending owner approval. Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M."
+    },
+    "RC-156": {
+      "description": "Patient-document uploads: size limit, signed declared size and create-only, stored size and SHA-256 read back at completion (object deleted on mismatch); the duplicate record-number error does not contain the record number.",
+      "hazard": "HAZ-009, HAZ-010, HAZ-027",
+      "status": "implemented",
+      "implementation": "backend/app/services/document_service_firestore.py; backend/app/services/patient_service_firestore.py",
+      "tests": [
+        "tests/unit/test_rc156_document_uploads_and_mrn.py"
+      ],
+      "requirement": "REQ-SAFE-077",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC156_M1_no_size_limit, RC156_M2_size_not_read_back, RC156_M3_checksum_not_read_back, RC156_M4_mrn_echoed); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "Pending owner approval. Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M."
     }
   },
   "unverified_controls_note": [

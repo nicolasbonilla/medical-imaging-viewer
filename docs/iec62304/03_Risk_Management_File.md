@@ -69,6 +69,7 @@
 | 1.29 (draft) | 2026-12-04 | Development Team | Addendum J — periventricular review zones and the Research page: HAZ-026 (new), RC-139; branch `feat/p1-zone-review-aid`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-04 (PR #92) |
 | 1.30 (draft) | 2026-12-12 | Development Team | Addendum K — paper 2 v4, changes F3 and F4: causes (s) and (t) (HAZ-008), RC-141, RC-142; SRS Addendum K (REQ-SAFE-066, REQ-SAFE-067); branch `feat/p2-f3-f4-region-qualifier`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). |
 | 1.31 (draft) | 2026-12-15 | Development Team | Addendum L — server security review of 2026-12-15 (PRB-035): causes (u)–(ag) (HAZ-010, HAZ-009), HAZ-027 (new: disclosure of patient identifiers outside the intended users), RC-143..RC-149; SRS Addendum L (REQ-SAFE-068..072); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
+| 1.32 (draft) | 2026-12-16 | Development Team | Addendum M — clinical-chain review of 2026-12-15 (PRB-036): causes (ah)–(ar) (HAZ-011, HAZ-006, HAZ-014, HAZ-002, HAZ-007, HAZ-001, HAZ-004, HAZ-005, HAZ-009, HAZ-010, HAZ-027), HAZ-028 (new: integrity of the stored segmentation record and its analysis), RC-150..RC-156; SRS Addendum M (REQ-SAFE-073..077); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
 
 ---
 
@@ -1564,6 +1565,54 @@ brute-force controls. (4) A locked legitimate user is told "incorrect password" 
 once published, and the signed upload conditions need the bucket CORS to allow their headers (owner actions). (6)
 Document uploads do not yet carry the signed conditions. (7) Sign-in is limited per address: a hospital behind one
 address shares the budget.
+
+## Addendum M — Clinical-chain review of 2026-12-15 (Pending owner approval)
+
+*Proposed 2026-12-16 on branch `fix/app-review-2026-12`; not merged, not deployed. SRS Addendum M (REQ-SAFE-073 ..
+REQ-SAFE-077); problem report PRB-036 (findings F1–F7, each checked in the code at `cdc4947`). Nothing in this addendum
+is approved until the owner records it.*
+
+| Cause | Hazard | Evidence | Control |
+|---|---|---|---|
+| (ah) A DICOM-SEG is written with a placeholder geometry (new UIDs, identity orientation, 1 mm pixels, positions [0, 0, k], rows and columns in NIfTI order): it lies elsewhere than the images in a PACS viewer; its colour is not CIELab and is negative for red or blue below 128, so writing fails for the default red (F1) | HAZ-011, HAZ-006 | `create_dicom_seg` built the geometry itself; `[L, r - 128, b - 128]` | RC-150 |
+| (ai) Opening the lesion analysis or the DIS assessment, recording readings or decisions, or propagating a zone map uploads the unchanged mask again: its version advances and the clinician's next save is refused with 409 — edits lost or saved over (F2) | **HAZ-028 (new)** | `persist()` in the analysis routes | RC-151 |
+| (aj) An instance analyses its own old copy of a mask another instance saved; the analysis of the old mask is stored as the record (F6f) | HAZ-028 | `get_loaded` served the in-memory copy | RC-151 |
+| (ak) The local backup is written under the image's name and read under the segmentation's: never read back (F6a) | HAZ-028 | `_save_as_nifti` vs `_load_segmentation_local` | RC-151 |
+| (al) The stored zone maps are deleted although the new one reached only local memory; a classified mask saved only locally gets a stored region record (F6d, F6e) | HAZ-028, HAZ-005 | No check of the storage tier | RC-151 |
+| (am) Brain volumes computed with the client's voxel spacing (the viewer always sent [1, 1, 1]) or an assumed 1 mm (F3) | HAZ-014, HAZ-002 | `request.voxel_spacing`; silent 1 mm fallback | RC-152 |
+| (an) A lesion that grew x4 in place (IoU 0.25) is reported as one new plus one resolved lesion; merged lesions give one match and a false "resolved" (F4) | HAZ-007 | One-to-one IoU >= 0.3 matching | RC-153 |
+| (ao) Two masks on different grids shown as "Dice 0.000, volume difference 0.0 %" (F5) | HAZ-001 | Zero figures next to an `error` field the screen did not read | RC-154 |
+| (ap) Brain anomaly detection answers an empty list ("nothing found") without any model or analysis (F6b) | HAZ-004 | `detect_anomalies` returned `anomalies=[]` | RC-155 |
+| (aq) LST-AI zones used before the image's parcellation, on another grid, voxel by voxel, with uncovered lesions put in Deep White Matter silently (F6c) | HAZ-005 | LST-AI block first, no grid check | RC-155 |
+| (ar) A document of any size, overwritable, not the file declared, becomes the patient's document; the duplicate record-number error repeats the record number (F7, pending items of PRB-035) | HAZ-009, HAZ-010, HAZ-027 | Document signed URL without conditions; MRN in message and details | RC-156 |
+
+HAZ-028 — *Integrity of the stored segmentation record and its analysis*: the stored mask, or the analysis stored with
+it, is not the one the clinician made and sees — an edit refused or lost after an analysis rewrote the mask, an
+analysis computed on an older copy stored as the record, a backup never read back, zone maps deleted without a durable
+replacement. No existing hazard covers it: HAZ-001 concerns the AI's delineation, HAZ-009 the image data of a patient,
+HAZ-011 the export to PACS. Severity **S4** *(proposed)*: lesion counts, regions and DIS of a mask other than the
+clinician's can change a diagnosis or treatment decision. Probability before the controls **P4** *(proposed)*: every
+lesion analysis opened before a save produced the 409 on a multi-instance deployment. UNACCEPTABLE *(proposed)*. After
+RC-151: S4 / P2, ALARP *(proposed; the owner decides)*. HAZ-029 was not used.
+
+| RC | Measure | Type | Requirement | Implementation | Verification |
+|---|---|---|---|---|---|
+| RC-150 | DICOM-SEG refused (501) with its reason while the source series geometry is not stored (`DicomSegGeometryUnavailableError`; the structure builder needs `allow_placeholder_geometry=True`, tests only); colour as DICOM CIELab or left out; the viewer shows the reason | Protective | REQ-SAFE-073 | `utils/dicom_utils.py` (Class C), `api/routes/segmentation_analysis.py`, `frontend/src/utils/serverError.ts`, `LesionDashboard.tsx` | UT-RC150 |
+| RC-151 | Analysis fields stored in the metadata only (`persist_analysis`, dotted-field update, refused when the stored mask changed); analysis routes read the stored version (`get_current`, one metadata query); readings and decisions not stored answer 503; zone maps replaced only after a durable save; classification reports `durable` and stores no record otherwise; local backup `{id}_seg.nii.gz` | Preventive | REQ-SAFE-074 | `services/segmentation_service.py`, `api/routes/segmentation_analysis.py`, `api/routes/segmentation_regions.py` | UT-RC151 |
+| RC-152 | Volumetry spacing read from the source image only; client value ignored; unreadable -> 422 `VOXEL_SPACING_UNAVAILABLE` | Preventive | REQ-SAFE-075 | `api/routes/ai_segmentation.py`, `BrainVolumetryPanel.tsx`, `types/ai.ts` | UT-RC152 |
+| RC-153 | Overlap matching (>= 0.5 of the smaller lesion), groups by union, classification by total volume, confluent / split flags, rule in the result; the RC-061 rate withheld while it is bound to the former rule | Preventive | REQ-SAFE-076 | `services/longitudinal_tracking_service.py`, `registration_service.py`, `longitudinal_candidate_safety.py` | UT-RC153 |
+| RC-154 | Pairs on different grids: null figures and reason; none comparable -> 422; the screen shows the reason | Protective | REQ-SAFE-075 | `api/routes/segmentation_analysis.py`, `SegmentationComparison.tsx`, `serverError.ts` | UT-RC154 |
+| RC-155 | Anomaly detection 501 (`AnomalyDetectionUnavailableError`); LST-AI after the parcellation, same grid or refused with the reason, per lesion, "no zone coverage" marked and counted | Protective | REQ-SAFE-075 | `services/ai_segmentation_service.py` (Class C), `api/routes/ai_segmentation.py`, `api/routes/segmentation_regions.py` | UT-RC155 |
+| RC-156 | Document upload size limit, signed size and create-only, stored size and SHA-256 read back (object deleted on mismatch); MRN not in the conflict error | Protective | REQ-SAFE-077 | `services/document_service_firestore.py`, `services/patient_service_firestore.py` | UT-RC156 |
+
+Residual risk and limits (proposed). (1) The label-change route and the AI-review confirmation still upload the mask
+again through `persist()` (same 409 after them); not changed here (PRB-036 §3). (2) `get_current` detects a newer
+MASK only; an analysis field changed by another instance is not seen until the copy is reloaded (fails safe: a
+decision is then stored over the same mask version). (3) The measured false-candidate rate (RC-061) is withheld until it
+is measured again on the new matching rule — the view says that no measured rate is available. (4) The 3 mm rule
+measured centre to centre (RC-133) is unchanged by the owner's decision: a lesion of 3 voxels at 1 mm measures 2 mm.
+(5) DICOM-SEG export stays unavailable until the source series geometry is stored. (6) Document uploads with the signed
+conditions need the bucket CORS to allow their headers (owner action, as RC-148).
 
 *End of Risk Management File*
 
