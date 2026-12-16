@@ -94,7 +94,7 @@ describe('RC-158: the save and load of the local mask', () => {
 describe('RC-162: the brush paints what the cursor shows', () => {
   for (const shape of ['square', 'circle'] as const) {
     for (const size of [1, 3, 5, 6]) {
-      it(`rc162 ${shape} size ${size}: the painted voxels are exactly the cursor footprint`, () => {
+      it('rc162 ' + `${shape} size ${size}: the painted voxels are exactly the cursor footprint`, () => {
         const { result } = renderHook(() => useSegmentationMask());
         act(() => { result.current.initEmptyMask(1, 16, 16); });
         act(() => { result.current.paintStroke(stroke(8, 8, { brushSize: size, brushShape: shape })); });

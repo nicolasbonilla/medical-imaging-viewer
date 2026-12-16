@@ -1909,6 +1909,108 @@
       "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
       "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC156_M1_no_size_limit, RC156_M2_size_not_read_back, RC156_M3_checksum_not_read_back, RC156_M4_mrn_echoed); baseline 35 passed, restored 35 passed / 0 failed.",
       "note": "Pending owner approval. Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M."
+    },
+    "RC-157": {
+      "description": "Unsaved segmentation work is never dropped without a question: image, 2D/3D, layout, back, open / close / create segmentation ask when strokes or label edits are unsaved or the segmentation exists only in the browser; the panel's dot, Save and close count strokes; a browser-only segmentation without its mask is closed with a notice and never created at an assumed size.",
+      "hazard": "HAZ-028",
+      "status": "implemented",
+      "implementation": "frontend/src/utils/unsavedWork.ts; frontend/src/ViewerApp.tsx; frontend/src/components/ControlPanel.tsx; frontend/src/components/SegmentationPanel.tsx; frontend/src/hooks/useSegmentationData.ts",
+      "tests": [
+        "frontend/src/ViewerApp.prb037.test.tsx",
+        "frontend/src/components/SegmentationPanel.prb037.test.tsx",
+        "frontend/src/hooks/useSegmentationData.prb037.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-078",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 8 of 8 mutations for this control detected (RC157_M1_confirm_never_asks, RC157_M2_strokes_are_not_unsaved_work, RC157_M3_panel_counts_labels_only, RC157_M4_view_switch_does_not_ask, RC157_M5_layout_change_does_not_ask, RC157_M6_image_change_does_not_ask, RC157_M7_close_segmentation_does_not_ask, RC157_M8_local_without_mask_stays_open); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "Pending owner approval. Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-158": {
+      "description": "Save and load integrity of the local mask: strokes painted during a save stay unsaved (edit counter); a late mask answer is discarded (load numbers); one save at a time; the record of a failed upload is reused.",
+      "hazard": "HAZ-028",
+      "status": "implemented",
+      "implementation": "frontend/src/hooks/useSegmentationMask.ts; frontend/src/hooks/useSegmentationData.ts; frontend/src/components/ImageViewer2D.tsx; frontend/src/store/useSegmentationStore.ts",
+      "tests": [
+        "frontend/src/hooks/useSegmentationMask.prb037.test.ts",
+        "frontend/src/hooks/useSegmentationData.prb037.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-078",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC158_M1_strokes_during_save_marked_saved, RC158_M2_late_load_answer_applied, RC158_M3_second_save_runs, RC158_M4_retry_creates_again); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "Pending owner approval. Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-159": {
+      "description": "A segmentation opens on its own image (file_id); a mask and a zone map are drawn and painted only on their grid (columns, rows, slices), otherwise nothing is drawn, the brush is off and both grids are named.",
+      "hazard": "HAZ-006, HAZ-005",
+      "status": "implemented",
+      "implementation": "frontend/src/ViewerApp.tsx; frontend/src/components/SegmentationCanvasLocal.tsx; frontend/src/components/ImageViewer2D.tsx",
+      "tests": [
+        "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx",
+        "frontend/src/ViewerApp.prb037.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-079",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC159_M1_mask_drawn_on_any_grid, RC159_M2_slices_not_compared, RC159_M3_zone_map_on_any_grid, RC159_M4_opened_over_the_shown_image); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "Pending owner approval. Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-160": {
+      "description": "Results that are not current are said so: the lesion table is outdated after a save (modified_at) and while strokes are unsaved; the report is refused with unsaved work and when a lesion reading cannot be read (named); a CVS / PRL reading the server refused is said and reverted.",
+      "hazard": "HAZ-008, HAZ-003, HAZ-028",
+      "status": "implemented",
+      "implementation": "frontend/src/components/LesionDashboard.tsx; frontend/src/components/AIReportPanel.tsx; frontend/src/hooks/useSegmentationData.ts",
+      "tests": [
+        "frontend/src/components/LesionDashboard.prb037.test.tsx",
+        "frontend/src/components/AIReportPanel.prb037.test.tsx",
+        "frontend/src/hooks/useSegmentationData.prb037.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-080",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 6 of 6 mutations for this control detected (RC160_M1_table_current_with_unsaved_strokes, RC160_M2_failed_reading_kept_on_screen, RC160_M3_failed_reading_not_said, RC160_M4_report_with_unsaved_work, RC160_M5_missing_lesion_data_silent, RC160_M6_save_keeps_old_modified_at); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "Pending owner approval. Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-161": {
+      "description": "Longitudinal: answers for a pair no longer selected are discarded; the visit overlay built from the stored masks is labelled NOT co-registered; confluent and split groups are named.",
+      "hazard": "HAZ-007",
+      "status": "implemented",
+      "implementation": "frontend/src/components/LongitudinalCompare.tsx; frontend/src/components/SegmentationCanvasLocal.tsx; frontend/src/components/LongitudinalResultPanel.tsx; frontend/src/store/useSegmentationStore.ts",
+      "tests": [
+        "frontend/src/components/LongitudinalCompare.prb037.test.tsx",
+        "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-079, REQ-SAFE-080",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC161_M1_answer_for_old_pair_shown, RC161_M2_overlay_not_labelled, RC161_M3_confluent_not_shown); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "Pending owner approval. Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-162": {
+      "description": "Viewer fidelity: one brush rule for paint and cursor; the undo snapshot of a slice reached mid-stroke; 3D niivue instances released per load and on close; in-browser screening (Class C worker) output read as the model declares it, request ids, stale answers discarded.",
+      "hazard": "HAZ-004, HAZ-009, HAZ-028",
+      "status": "implemented",
+      "implementation": "frontend/src/utils/brushFootprint.ts; frontend/src/hooks/useSegmentationMask.ts; frontend/src/components/SegmentationCanvasLocal.tsx; frontend/src/components/ImageViewer3D.tsx; frontend/src/workers/edgeAI.worker.ts (Class C); frontend/src/hooks/useEdgeAI.ts",
+      "tests": [
+        "frontend/src/hooks/useSegmentationMask.prb037.test.ts",
+        "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx",
+        "frontend/src/components/ImageViewer3D.prb037.test.tsx",
+        "frontend/src/workers/edgeAI.worker.prb037.test.ts",
+        "frontend/src/hooks/useEdgeAI.prb037.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-082",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 9 of 9 mutations for this control detected (RC162_M1_paint_is_always_a_disc, RC162_M2_canvas_drops_brush_shape, RC162_M3_wheel_mid_stroke_not_undoable, RC162_M4_volume_instance_not_released, RC162_M5_multiplanar_instances_not_released, RC162_M6_worker_softmax_by_range, RC162_M7_worker_undeclared_output_accepted, RC162_M8_worker_result_without_request_id, RC162_M9_hook_uses_stale_answers); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "Pending owner approval. Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-163": {
+      "description": "Label definitions and the AI-review confirmation are stored as metadata fields only (persist_metadata_fields; never the mask, so the clinician's next save is not refused with 409); 409 over a mask another session replaced; 503 and the cached change discarded when not stored.",
+      "hazard": "HAZ-028",
+      "status": "implemented",
+      "implementation": "backend/app/services/segmentation_service.py; backend/app/api/routes/segmentation.py",
+      "tests": [
+        "tests/unit/test_rc163_metadata_writes_keep_the_mask.py"
+      ],
+      "requirement": "REQ-SAFE-081",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC163_M1_labels_reupload_the_mask, RC163_M2_confirm_reuploads_the_mask, RC163_M3_labels_over_a_newer_mask, RC163_M4_label_write_failure_silent); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "Pending owner approval. Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
     }
   },
   "unverified_controls_note": [

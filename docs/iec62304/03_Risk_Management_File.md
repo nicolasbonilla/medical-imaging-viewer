@@ -70,6 +70,7 @@
 | 1.30 (draft) | 2026-12-12 | Development Team | Addendum K — paper 2 v4, changes F3 and F4: causes (s) and (t) (HAZ-008), RC-141, RC-142; SRS Addendum K (REQ-SAFE-066, REQ-SAFE-067); branch `feat/p2-f3-f4-region-qualifier`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). |
 | 1.31 (draft) | 2026-12-15 | Development Team | Addendum L — server security review of 2026-12-15 (PRB-035): causes (u)–(ag) (HAZ-010, HAZ-009), HAZ-027 (new: disclosure of patient identifiers outside the intended users), RC-143..RC-149; SRS Addendum L (REQ-SAFE-068..072); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
 | 1.32 (draft) | 2026-12-16 | Development Team | Addendum M — clinical-chain review of 2026-12-15 (PRB-036): causes (ah)–(ar) (HAZ-011, HAZ-006, HAZ-014, HAZ-002, HAZ-007, HAZ-001, HAZ-004, HAZ-005, HAZ-009, HAZ-010, HAZ-027), HAZ-028 (new: integrity of the stored segmentation record and its analysis), RC-150..RC-156; SRS Addendum M (REQ-SAFE-073..077); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
+| 1.33 (draft) | 2026-12-16 | Development Team | Addendum N — viewer, segmentation and review findings of the 2026-12-15 review (PRB-037): causes (as)–(bf) (HAZ-028, HAZ-006, HAZ-005, HAZ-008, HAZ-003, HAZ-007, HAZ-009, HAZ-004), RC-157..RC-163; no new hazard (HAZ-029, HAZ-030 not used); SRS Addendum N (REQ-SAFE-078..082); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
 
 ---
 
@@ -1613,6 +1614,51 @@ is measured again on the new matching rule — the view says that no measured ra
 measured centre to centre (RC-133) is unchanged by the owner's decision: a lesion of 3 voxels at 1 mm measures 2 mm.
 (5) DICOM-SEG export stays unavailable until the source series geometry is stored. (6) Document uploads with the signed
 conditions need the bucket CORS to allow their headers (owner action, as RC-148).
+
+## Addendum N — Viewer, segmentation and review findings of the 2026-12-15 review (Pending owner approval)
+
+*Proposed 2026-12-16 on branch `fix/app-review-2026-12`; not merged, not deployed. SRS Addendum N (REQ-SAFE-078 ..
+REQ-SAFE-082); problem report PRB-037 (items 1–16, each checked in the code at `954f0df`). Nothing in this addendum is
+approved until the owner records it.*
+
+| Cause | Hazard | Evidence | Control |
+|---|---|---|---|
+| (as) Another image, the 3D view, several panels, or opening / closing / creating a segmentation drops unsaved strokes without a question (the mask lives in the 2D view that unmounts); the panel counted label edits only (items 1, 2) | HAZ-028 | `ImageViewer2D` holds `useSegmentationData`; `SegmentationPanel` read `isDirty` | RC-157 |
+| (at) A browser-only segmentation shown again without its mask: dead brush, and Save creates a 256 × 256 × 1 record (item 1) | HAZ-028 | `dims ?? {256, 256, 1}` in the create | RC-157 |
+| (au) Strokes painted during a save marked saved; a late mask answer replaces the mask opened since; a double Save creates two records; a retry creates a second record (items 4–6) | HAZ-028 | `isDirty: false` after any upload; no load identity; no save guard | RC-158 |
+| (av) A saved segmentation drawn and painted over the image that happens to be shown, of another grid (item 3) | HAZ-006, HAZ-028 | `handleOpenSegmentation` ignored `file_id`; the canvas drew any mask | RC-159 |
+| (aw) A zone map stretched over an image of another matrix (item 11) | HAZ-005 | Drawn at any size | RC-159 |
+| (ax) The lesion table looks current after a save and while strokes are unsaved (item 7) | HAZ-008, HAZ-028 | `modified_at` not updated in the client | RC-160 |
+| (ay) The report describes the stored mask while unsaved changes are on screen; lesion readings that cannot be read are dropped in silence (item 8) | HAZ-003, HAZ-008 | `.catch(() => null)` on both reads | RC-160 |
+| (az) A CVS / PRL reading the server refused stays shown as chosen (item 15) | HAZ-008 | `catch` only logged | RC-160 |
+| (ba) A longitudinal answer for a pair no longer selected is shown, with its overlay; the visit overlay of the raw masks is not marked as unregistered; merged / split groups not named (item 9) | HAZ-007 | No pair check; overlay fused voxel by voxel | RC-161 |
+| (bb) 3D: niivue instances never released; a replaced load still writes (item 10) | HAZ-009 | No cleanup; `cancelled` checked once | RC-162 |
+| (bc) The brush paints a disc while the cursor shows a square (item 13) | HAZ-028 | Two rules | RC-162 |
+| (bd) The wheel during a stroke paints slices undo cannot restore (item 14) | HAZ-028 | One snapshot per stroke | RC-162 |
+| (be) In-browser screening (Class C, off): logits inside [0, 1] read as probabilities; a score of an earlier slice shown for the current one (item 16) | HAZ-004 | Softmax by range; no request ids | RC-162 |
+| (bf) Changing labels or confirming the AI review uploads the unchanged mask again; the clinician's next save gets 409 (item 12; PRB-036 §4 item 4, residual (1) of Addendum M) | HAZ-028 | `persist()` in both routes | RC-163 |
+
+No new hazard: work lost or stored wrongly is HAZ-028 (Addendum M); a mask over another image is the misplacement of
+HAZ-006 (as PRB-030 L1); the zone map HAZ-005; outdated results HAZ-008 / HAZ-003; longitudinal HAZ-007; the 3D view
+HAZ-009 (CAPA-010 cause); the in-browser screening HAZ-004. **HAZ-029 and HAZ-030 were not used.** The estimates of
+these hazards are unchanged *(proposed)*; HAZ-028 after RC-151 and RC-157..RC-163: S4 / P2, ALARP *(proposed; the
+owner decides)*.
+
+| RC | Measure | Type | Requirement | Implementation | Verification |
+|---|---|---|---|---|---|
+| RC-157 | One question before any action that replaces or unmounts the mask with unsaved work (`utils/unsavedWork.ts`: image, 2D/3D, layout, back, open / close / create); the panel counts strokes and label edits (dot, Save, close: OK saves and closes only if saved); a browser-only segmentation without its mask closed with a notice; a create only at the size of the mask in memory | Preventive | REQ-SAFE-078 | `utils/unsavedWork.ts`, `ViewerApp.tsx`, `ControlPanel.tsx`, `SegmentationPanel.tsx`, `hooks/useSegmentationData.ts` | UT-RC157 |
+| RC-158 | Edit counter (saved only if no stroke during the upload); load numbers (late answers discarded); one save at a time (`isSaving`, buttons disabled); the record of a failed upload reused | Preventive | REQ-SAFE-078 | `hooks/useSegmentationMask.ts`, `hooks/useSegmentationData.ts`, `ImageViewer2D.tsx`, `store/useSegmentationStore.ts` | UT-RC158 |
+| RC-159 | A segmentation opens on its own image (`file_id`); mask and zone map drawn and painted only on their grid, otherwise nothing drawn, brush off and both grids named | Protective | REQ-SAFE-079 | `ViewerApp.tsx`, `SegmentationCanvasLocal.tsx`, `ImageViewer2D.tsx` | UT-RC159 |
+| RC-160 | Lesion table outdated after a save (`modified_at`) and with unsaved strokes; report refused with unsaved work and when a lesion reading cannot be read (named); a refused CVS / PRL reading said and reverted | Protective | REQ-SAFE-080 | `LesionDashboard.tsx`, `AIReportPanel.tsx`, `hooks/useSegmentationData.ts` | UT-RC160 |
+| RC-161 | Longitudinal answers of another pair discarded; the visit overlay labelled "NOT co-registered"; confluent / split badges | Protective | REQ-SAFE-079, REQ-SAFE-080 | `LongitudinalCompare.tsx`, `SegmentationCanvasLocal.tsx`, `LongitudinalResultPanel.tsx`, `store/useSegmentationStore.ts` | UT-RC161 |
+| RC-162 | One brush rule for paint and cursor (`utils/brushFootprint.ts`); undo snapshot of a slice reached mid-stroke; 3D instances released per load and on close; in-browser screening output read as declared, request ids, stale answers discarded | Preventive | REQ-SAFE-082 | `utils/brushFootprint.ts`, `hooks/useSegmentationMask.ts`, `SegmentationCanvasLocal.tsx`, `ImageViewer3D.tsx`, `workers/edgeAI.worker.ts` (Class C), `hooks/useEdgeAI.ts` | UT-RC162 |
+| RC-163 | Label definitions and the AI-review confirmation stored as metadata fields only (`persist_metadata_fields`; never the mask; 409 over a newer mask; 503 and discarded when not stored) | Preventive | REQ-SAFE-081 | `backend/app/services/segmentation_service.py`, `backend/app/api/routes/segmentation.py` | UT-RC163 |
+
+Residual risk and limits (proposed). (1) In-app navigation through the header breadcrumbs leaves the viewer without the
+question (closing the tab warns). (2) The visit overlay is still drawn from the stored masks (labelled); a registered
+overlay needs the server to send visit 2 resampled (PRB-037 D3). (3) The mask is not kept across a 3D look: the
+clinician is asked to save or discard (PRB-037 D1). (4) An in-browser screening model with another output name gives no
+score until renamed (feature off). Residual (1) of Addendum M is closed by RC-163.
 
 *End of Risk Management File*
 
