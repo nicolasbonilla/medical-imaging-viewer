@@ -13,6 +13,7 @@
 
 import { useState, useRef, useCallback } from 'react';
 import { apiClient } from '@/services/apiClient';
+import { brushCovers, type BrushShape } from '@/utils/brushFootprint';
 
 const API_BASE = '/api/v1/segmentation';
 const MAX_UNDO = 50;
@@ -34,6 +35,8 @@ export interface LocalPaintStroke {
   drawOverMode?: DrawOverMode;
   /** When drawOverMode is 'activeLabel', which label may be overwritten */
   drawOverLabel?: number;
+  /** RC-162: the brush shape the cursor shows ('circle' when absent) — the paint covers exactly those voxels. */
+  brushShape?: BrushShape;
 }
 
 export interface SegmentationMaskState {
@@ -61,7 +64,11 @@ interface UndoEntry {
 
 export interface UseSegmentationMaskReturn {
   state: SegmentationMaskState;
+  /** Load a stored mask. RC-158: a load started earlier and answered after a newer load, initEmptyMask or clearMask
+   *  is discarded (resolves false and changes nothing). */
   loadMask: (segmentationId: string) => Promise<boolean>;
+  /** RC-157: whether a mask is held in memory now (read from the ref, never a value of an earlier render). */
+  hasMask: () => boolean;
   /** Initialize an empty mask locally (no server call). For local-first creation. */
   initEmptyMask: (depth: number, height: number, width: number) => void;
   /** Update the segmentation ID after server-side creation. */
@@ -108,9 +115,10 @@ export interface UseSegmentationMaskReturn {
 // ---------------------------------------------------------------------------
 
 /**
- * Apply circular brush to a 2D slice with optional draw-over predicate.
+ * Apply the brush to a 2D slice with optional draw-over predicate. RC-162: the voxels covered follow the ONE rule
+ * the cursor is drawn with (utils/brushFootprint.ts) — a disc for 'circle', a square for 'square'.
  */
-function applyCircularBrush(
+function applyBrush(
   slice: Uint8Array,
   width: number,
   height: number,
@@ -118,13 +126,14 @@ function applyCircularBrush(
   centerY: number,
   brushSize: number,
   value: number,
+  shape: BrushShape,
   canOverwrite?: (currentValue: number) => boolean,
 ): void {
   const radius = Math.floor(brushSize / 2);
 
   for (let dy = -radius; dy <= radius; dy++) {
     for (let dx = -radius; dx <= radius; dx++) {
-      if (dx * dx + dy * dy <= radius * radius) {
+      if (brushCovers(dx, dy, brushSize, shape)) {
         const px = centerX + dx;
         const py = centerY + dy;
 
@@ -165,6 +174,14 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
   // instance baseline. Refreshed from the save response so sequential saves match.
   const baseGenerationRef = useRef<string | null>(null);
 
+  // RC-158 (PRB-037 item 4): every change of the mask in memory counts one edit. A save reads the count BEFORE it
+  // copies the mask; when it ends, the mask is marked saved only if no edit was made meanwhile — a stroke painted
+  // while the upload was running stays "unsaved" (it was not in the copy that was stored).
+  const editCountRef = useRef(0);
+  // RC-158 (PRB-037 item 5): every load, initEmptyMask and clearMask takes a new number; the answer of a load whose
+  // number is no longer the latest is discarded (a slow load of segmentation A could replace the mask of B).
+  const loadSeqRef = useRef(0);
+
   // Undo / redo stacks (slice-level snapshots, one per stroke)
   const undoStackRef = useRef<UndoEntry[]>([]);
   const redoStackRef = useRef<UndoEntry[]>([]);
@@ -176,12 +193,14 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
   // -----------------------------------------------------------------------
 
   const loadMask = useCallback(async (segmentationId: string): Promise<boolean> => {
+    const seq = ++loadSeqRef.current;   // RC-158
     setState(prev => ({ ...prev, isLoading: true, error: null }));
 
     try {
       const response = await apiClient.get(`${API_BASE}/${segmentationId}/mask/binary`, {
         responseType: 'arraybuffer',
       });
+      if (seq !== loadSeqRef.current) return false;   // RC-158: a newer load, a new or a closed mask since
 
       const buffer = response.data as ArrayBuffer;
       if (buffer.byteLength < 12) throw new Error('Invalid binary data: too short');
@@ -200,6 +219,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
       maskRef.current = maskData;
       segmentationIdRef.current = segmentationId;
       dimensionsRef.current = { depth, height, width };
+      editCountRef.current += 1;   // RC-158: the mask in memory was replaced
 
       // A-2: capture THIS client's concurrency baseline (may be absent on the
       // local tier / older backend, in which case save uses the instance baseline).
@@ -228,6 +248,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
 
       return true;
     } catch (error: any) {
+      if (seq !== loadSeqRef.current) return false;   // RC-158: superseded — its failure is not this mask's
       console.error('[useSegmentationMask] Failed to load mask:', error);
       setState(prev => ({
         ...prev,
@@ -243,6 +264,8 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
   // -----------------------------------------------------------------------
 
   const initEmptyMask = useCallback((depth: number, height: number, width: number): void => {
+    loadSeqRef.current += 1;   // RC-158: a load still running belongs to the mask this one replaces
+    editCountRef.current += 1;
     const size = depth * height * width;
     maskRef.current = new Uint8Array(size); // All zeros
     segmentationIdRef.current = null; // No server ID yet
@@ -292,6 +315,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
       let annotated = 0;
       for (let i = 0; i < copy.length; i++) if (copy[i] > 0) annotated++;
       maskRef.current = copy;
+      editCountRef.current += 1;   // RC-158
       undoStackRef.current = [];
       redoStackRef.current = [];
       setUndoVersion(0);
@@ -302,6 +326,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
   );
 
   const getMaskSnapshot = useCallback((): Uint8Array | null => maskRef.current, []);
+  const hasMask = useCallback((): boolean => maskRef.current !== null, []);
 
   // -----------------------------------------------------------------------
   // Undo / Redo
@@ -347,6 +372,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
 
     // Restore the previous state
     mask.set(previousData, sliceOffset);
+    editCountRef.current += 1;   // RC-158
 
     setState(prev => ({ ...prev, isDirty: true }));
     setUndoVersion(v => v + 1);
@@ -369,6 +395,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
 
     // Restore the redo state
     mask.set(previousData, sliceOffset);
+    editCountRef.current += 1;   // RC-158
 
     setState(prev => ({ ...prev, isDirty: true }));
     setUndoVersion(v => v + 1);
@@ -388,7 +415,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
     }
 
     const { depth, height, width } = dims;
-    const { x, y, sliceIndex, brushSize, labelId, erase, drawOverMode, drawOverLabel } = stroke;
+    const { x, y, sliceIndex, brushSize, labelId, erase, drawOverMode, drawOverLabel, brushShape = 'circle' } = stroke;
 
     if (sliceIndex < 0 || sliceIndex >= depth) return;
 
@@ -408,7 +435,8 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
     }
     // 'all' (default): no predicate → overwrites everything
 
-    applyCircularBrush(sliceData, width, height, x, y, brushSize, value, canOverwrite);
+    applyBrush(sliceData, width, height, x, y, brushSize, value, brushShape, canOverwrite);
+    editCountRef.current += 1;   // RC-158
 
     setState(prev => ({ ...prev, isDirty: true }));
   }, []);
@@ -465,6 +493,8 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
       view.setUint32(4, height, true);
       view.setUint32(8, width, true);
 
+      // RC-158: the edits contained in this copy — read before copying
+      const editsInCopy = editCountRef.current;
       new Uint8Array(buffer, headerSize).set(mask);
 
       const headers: Record<string, string> = { 'Content-Type': 'application/octet-stream' };
@@ -509,10 +539,13 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
         return false;
       }
 
+      // RC-158: saved = the copy that was stored is the mask in memory now. A stroke painted during the upload keeps
+      // the mask unsaved (Save stays available, the dot stays, leaving asks).
+      const unsavedSince = editCountRef.current !== editsInCopy;
       setState(prev => ({
         ...prev,
         isSaving: false,
-        isDirty: false,
+        isDirty: unsavedSince,
         annotatedVoxels: annotated,
         error: null,
         conflict: null,
@@ -567,6 +600,8 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
   // -----------------------------------------------------------------------
 
   const clearMask = useCallback((): void => {
+    loadSeqRef.current += 1;   // RC-158: a load still running is for the mask closed here
+    editCountRef.current += 1;
     maskRef.current = null;
     segmentationIdRef.current = null;
     dimensionsRef.current = null;
@@ -596,6 +631,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
   return {
     state,
     loadMask,
+    hasMask,
     initEmptyMask,
     updateSegmentationId,
     importMask,

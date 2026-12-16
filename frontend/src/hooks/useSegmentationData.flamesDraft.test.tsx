@@ -265,7 +265,9 @@ describe('FLAMeS AI draft hand-off (REQ-SAFE-030, REQ-SAFE-032)', () => {
     expect(result.current.saveStatus).not.toBe('error');
   });
 
-  it('rc131 when the first save fails, the retry sends the draft as produced again for its new record', async () => {
+  // Updated by PRB-037 (RC-158, item 6): a retry after a failed upload REUSES the record the first attempt created (it
+  // no longer creates a second one); the draft as produced was already stored with that record, so it is not sent again.
+  it('rc131 when the first save fails, the retry reuses the record and its kept draft as produced', async () => {
     let n = 0;
     createSegmentation.mockImplementation((req: Parameters<ReturnType<typeof serverEcho>>[0]) =>
       serverEcho(true)(req).then((r) => ({ ...r, segmentation_id: `server-${++n}` })));
@@ -280,7 +282,10 @@ describe('FLAMeS AI draft hand-off (REQ-SAFE-030, REQ-SAFE-032)', () => {
     await act(async () => {
       await result.current.saveSegmentation();
     });
-    expect(storeAiDraftOriginal.mock.calls.map((c) => c[0])).toEqual(['server-1', 'server-2']);
+    expect(storeAiDraftOriginal.mock.calls.map((c) => c[0])).toEqual(['server-1']);
+    expect(createSegmentation).toHaveBeenCalledTimes(1);
+    expect(apiPut).toHaveBeenCalledTimes(2);
+    expect(result.current.saveStatus).not.toBe('error');
   });
 
   it('rc047 a server that does not record the provenance gets no draft (orphan removed, mask not uploaded)', async () => {

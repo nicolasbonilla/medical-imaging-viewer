@@ -9,6 +9,14 @@
  * Supports WebGPU execution provider with automatic WASM fallback.
  * All data stays in the browser — nothing is sent to a server.
  *
+ * RC-162 (REQ-SAFE-082, PRB-037 item 16; Class C, feature OFF by default):
+ * - The output is interpreted as the MODEL DECLARES it, by the name of its output tensor: `logits` → softmax,
+ *   `probabilities` / `probs` → used as given (must be two values in [0, 1] summing to 1 ± 0.01). Any other output
+ *   name, or other than two values, is refused with an error — no result. Before, softmax was applied when a value
+ *   fell outside [0, 1]: logits that happened to lie in [0, 1] were read as probabilities (wrong normal/abnormal split).
+ * - Every request carries a request id that the answer repeats, so the page discards an answer that is not for its
+ *   latest request (a slow answer for the previous slice was shown for the current one).
+ *
  * @module workers/edgeAI
  */
 
@@ -20,12 +28,14 @@ import * as ort from 'onnxruntime-web';
 
 interface LoadModelMessage {
   type: 'load';
+  requestId: number;
   modelUrl: string;
   useGPU: boolean;
 }
 
 interface ClassifyMessage {
   type: 'classify';
+  requestId: number;
   imageData: Float32Array;
   width: number;
   height: number;
@@ -35,7 +45,41 @@ type WorkerMessage = LoadModelMessage | ClassifyMessage;
 
 interface WorkerResponse {
   type: 'loaded' | 'result' | 'error' | 'progress';
+  /** RC-162: the id of the request this answers */
+  requestId: number;
   payload?: any;
+}
+
+/** RC-162: what the model's output tensor declares, by its name. */
+export type DeclaredOutput = 'logits' | 'probabilities';
+
+export function declaredOutputKind(outputName: string): DeclaredOutput | null {
+  const n = outputName.trim().toLowerCase();
+  if (n === 'logits') return 'logits';
+  if (n === 'probabilities' || n === 'probs') return 'probabilities';
+  return null;
+}
+
+/** RC-162: the two class probabilities from the output, as the model declares it; throws when it cannot be read. */
+export function interpretOutput(kind: DeclaredOutput | null, values: ArrayLike<number>): { normal: number; abnormal: number } {
+  if (kind === null) {
+    throw new Error('The model does not declare its output (output tensor named "logits" or "probabilities"); no result.');
+  }
+  if (values.length !== 2 || !Number.isFinite(values[0]) || !Number.isFinite(values[1])) {
+    throw new Error(`The model output has ${values.length} values; 2 finite values expected. No result.`);
+  }
+  if (kind === 'logits') {
+    const maxVal = Math.max(values[0], values[1]);
+    const exp0 = Math.exp(values[0] - maxVal);
+    const exp1 = Math.exp(values[1] - maxVal);
+    const sum = exp0 + exp1;
+    return { normal: exp0 / sum, abnormal: exp1 / sum };
+  }
+  const [p0, p1] = [values[0], values[1]];
+  if (p0 < 0 || p0 > 1 || p1 < 0 || p1 > 1 || Math.abs(p0 + p1 - 1) > 0.01) {
+    throw new Error('The model declares probabilities but its output is not two probabilities summing to 1. No result.');
+  }
+  return { normal: p0, abnormal: p1 };
 }
 
 // --------------------------------------------------------------------------
@@ -147,26 +191,10 @@ async function classify(
   const results = await session.run({ input: tensor });
   const inferenceTimeMs = Math.round(performance.now() - start);
 
-  // Get output — expected shape [1, 2] with logits or probabilities
+  // Get output — expected shape [1, 2]; RC-162: read as the model declares it (the name of its output tensor)
   const outputKey = session.outputNames[0];
   const outputData = results[outputKey].data as Float32Array;
-
-  // Apply softmax if output looks like logits (values outside [0,1])
-  let normal: number;
-  let abnormal: number;
-
-  if (outputData[0] < 0 || outputData[0] > 1 || outputData[1] < 0 || outputData[1] > 1) {
-    // Softmax
-    const maxVal = Math.max(outputData[0], outputData[1]);
-    const exp0 = Math.exp(outputData[0] - maxVal);
-    const exp1 = Math.exp(outputData[1] - maxVal);
-    const sum = exp0 + exp1;
-    normal = exp0 / sum;
-    abnormal = exp1 / sum;
-  } else {
-    normal = outputData[0];
-    abnormal = outputData[1];
-  }
+  const { normal, abnormal } = interpretOutput(declaredOutputKind(outputKey), outputData);
 
   return { normal, abnormal, inferenceTimeMs };
 }
@@ -177,22 +205,23 @@ async function classify(
 
 self.onmessage = async (event: MessageEvent<WorkerMessage>) => {
   const msg = event.data;
+  const requestId = msg.requestId;   // RC-162: repeated in every answer
 
   try {
     switch (msg.type) {
       case 'load': {
-        self.postMessage({ type: 'progress', payload: 'Downloading model...' } as WorkerResponse);
+        self.postMessage({ type: 'progress', requestId, payload: 'Downloading model...' } as WorkerResponse);
         await loadModel(msg.modelUrl, msg.useGPU);
-        self.postMessage({ type: 'loaded' } as WorkerResponse);
+        self.postMessage({ type: 'loaded', requestId } as WorkerResponse);
         break;
       }
       case 'classify': {
         const result = await classify(msg.imageData, msg.width, msg.height);
-        self.postMessage({ type: 'result', payload: result } as WorkerResponse);
+        self.postMessage({ type: 'result', requestId, payload: result } as WorkerResponse);
         break;
       }
     }
   } catch (err: any) {
-    self.postMessage({ type: 'error', payload: err.message || String(err) } as WorkerResponse);
+    self.postMessage({ type: 'error', requestId, payload: err.message || String(err) } as WorkerResponse);
   }
 };

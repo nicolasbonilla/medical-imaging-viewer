@@ -463,6 +463,7 @@ function ImageViewer2D({ viewerControls, createSegmentationRef, patientName, pat
                   sliceIndex={currentSliceIndex}
                   imageWidth={currentSeries.metadata.columns ?? 256}
                   imageHeight={currentSeries.metadata.rows ?? 256}
+                  imageDepth={imageSlices}
                   containerRef={containerRef}
                   onPaintStroke={(stroke) => {
                     paintStrokeMutation.mutate({
@@ -509,6 +510,7 @@ function ImageViewer2D({ viewerControls, createSegmentationRef, patientName, pat
                   sliceIndex={currentSliceIndex}
                   imageWidth={currentSeries.metadata.columns ?? 256}
                   imageHeight={currentSeries.metadata.rows ?? 256}
+                  imageDepth={imageSlices}
                   containerRef={containerRef}
                   onPaintStroke={(stroke) => {
                     paintStrokeMutation.mutate({
@@ -624,8 +626,10 @@ function ImageViewer2D({ viewerControls, createSegmentationRef, patientName, pat
               {/* Save button - only visible in edit mode */}
               {isPaintMode && (
                 <button
-                  onClick={saveSegmentation}
-                  disabled={isSaving}
+                  onClick={() => { void saveSegmentation(); }}
+                  // RC-158: also while the record of a new segmentation is being created (before the upload starts)
+                  disabled={isSaving || saveStatus === 'saving'}
+                  data-testid="viewer-save-button"
                   className="flex items-center gap-1 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white px-3 py-1.5 text-xs font-medium transition-colors"
                   title={t('viewer.saveSegmentation', 'Save segmentation')}
                 >

@@ -80,8 +80,18 @@ class _FakeDB:
         class _C:
             def document(self, doc_id):
                 class _D:
+                    # PRB-037 (RC-163): updated test double — the labels / AI-confirm routes now read the document and
+                    # update fields of it (no mask re-upload); a document never stored takes the full first save.
                     def set(self, data):
                         db.docs[doc_id] = data
+
+                    def get(self):
+                        class _S:
+                            exists = doc_id in db.docs
+                        return _S()
+
+                    def update(self, fields):
+                        db.docs.setdefault(doc_id, {}).update(fields)
                 return _D()
         return _C()
 

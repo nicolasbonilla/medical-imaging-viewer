@@ -483,6 +483,72 @@ class SegmentationService:
         metadata.clinician_review_history = history
         return "firestore"
 
+    def persist_metadata_fields(self, segmentation_id: str, names) -> Optional[str]:
+        """RC-163 (REQ-SAFE-081, PRB-037 item 12; pending item of PRB-036 §4): store ONLY the named top-level fields of
+        the metadata document (and `modified_at`), never the mask object.
+
+        Changing the label table (`PUT /{id}/labels`) and confirming the review of an AI draft (`ai-review/confirm`)
+        called `persist()`, which uploads the unchanged mask again: its storage generation advanced and the clinician's
+        next save — sent with the generation they loaded (If-Match) — was refused with 409. As RC-151 does for the
+        analysis fields, this is a field update of the metadata document only.
+
+        The review binding is enforced first (the single choke point, as in `_save_segmentation`): a confirmation that
+        no longer matches the mask or its labels is voided, and that voiding is stored too (`persist_metadata`, which
+        merges the history) together with the AI provenance. Raises ConflictException when the stored mask is no longer
+        the one this instance holds (another session saved a newer mask). When the metadata document does not exist yet
+        (never stored durably), the full first save runs (`persist`): no client holds a version of a mask never stored.
+        Returns "firestore" (or the tier of that first save) when stored, None when not stored (logged)."""
+        seg_data = self.segmentations_cache.get(segmentation_id)
+        if seg_data is None:
+            return None
+        voided = self.enforce_review_binding(seg_data)
+        metadata = seg_data["metadata"]
+        known = self._gcs_generations.get(segmentation_id)
+        if known is not None:
+            try:
+                stored_generation = self._stored_mask_generation(segmentation_id)
+            except Exception as e:  # noqa: BLE001 — cannot establish the stored mask: not stored
+                logger.error("Metadata fields not stored: the stored mask could not be checked",
+                             extra={"segmentation_id": segmentation_id, "error_type": type(e).__name__})
+                return None
+            if stored_generation != known:
+                raise ConflictException(
+                    message=("This segmentation was modified by another session since you loaded it. "
+                             "Reload it, check it again, then try again."),
+                    error_code="SEGMENTATION_STALE_WRITE",
+                    details={"segmentation_id": segmentation_id, "expected_generation": known},
+                )
+        try:
+            doc_ref = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id)
+            exists = bool(getattr(doc_ref.get(), "exists", False))
+        except Exception as e:  # noqa: BLE001
+            logger.error("Metadata fields not stored: the metadata document could not be read",
+                         extra={"segmentation_id": segmentation_id, "error_type": type(e).__name__})
+            return None
+        if not exists:
+            return self.persist(segmentation_id)
+        dumped = metadata.model_dump(mode="json")
+        fields = {}
+        for name in names:
+            if not isinstance(name, str) or not name.isidentifier() or name not in dumped:
+                raise ValueError(f"not a metadata field: {name!r}")
+            fields[name] = dumped[name]
+        if voided:
+            fields["ai_provenance"] = dumped.get("ai_provenance")
+            if "ai_review_record" in dumped:
+                fields["ai_review_record"] = dumped.get("ai_review_record")
+            if self.persist_metadata(segmentation_id) is None:   # the voided DIS confirmation, history merged
+                return None
+        modified = getattr(metadata, "modified_at", None)
+        fields["modified_at"] = modified.isoformat() if isinstance(modified, datetime) else modified
+        try:
+            doc_ref.update(fields)
+        except Exception as e:  # noqa: BLE001
+            logger.error("Metadata fields not stored durably", extra={"segmentation_id": segmentation_id,
+                                                                     "error_type": type(e).__name__})
+            return None
+        return "firestore"
+
     def _enforce_ai_review_binding(self, seg_data: dict) -> bool:
         """RC-047: a confirmed AI review is bound to the exact mask that was reviewed. If the mask now
         differs from the confirmed one, the review is reset to 'unreviewed' (returns True)."""

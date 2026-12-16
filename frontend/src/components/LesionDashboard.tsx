@@ -217,6 +217,12 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   const [cvsSummary, setCvsSummary] = useState<CVSSummary | null>(null);
   const [prlSummary, setPrlSummary] = useState<PRLSummary | null>(null);
   const annotationDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // RC-160 (PRB-037 item 15): the CVS / PRL readings as last stored, and as chosen now (read when the save runs). A save
+  // that fails puts the drop-downs back to the stored values and says so — it failed silently, the drop-down kept
+  // showing a reading that was never recorded.
+  const storedAnnotationsRef = useRef<Record<number, Partial<LesionAnnotation>>>({});
+  const chosenAnnotationsRef = useRef<Record<number, Partial<LesionAnnotation>>>({});
+  const [annotationError, setAnnotationError] = useState<string | null>(null);
   // McDonald 2024 external evidence the brain MRI can't supply (spinal cord /
   // optic nerve) + supportive specificity markers. A checked box = present (true);
   // unchecked = not provided. Changing it re-queries the DIS endpoint.
@@ -283,6 +289,8 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
         map[ann.lesion_id] = ann;
       }
       setLesionAnnotations(map);
+      storedAnnotationsRef.current = map;   // RC-160
+      chosenAnnotationsRef.current = map;
     }
     if (cached.cvs_summary) setCvsSummary(cached.cvs_summary);
     if (cached.prl_summary) setPrlSummary(cached.prl_summary);
@@ -445,13 +453,17 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   useEffect(() => { setConfirmedUnread(false); }, [dis]);
   useEffect(() => { setMaskReloadFailed(false); }, [currentSegmentation?.segmentation_id]);
 
-  // Stale check: mask was edited after analysis was computed
-  const isAnalysisStale = !!(
+  // Stale check: mask was edited after analysis was computed. RC-160 (PRB-037 item 7): the save now updates
+  // `modified_at` of the open segmentation (it did not, so a saved edit never marked the table outdated), and the
+  // table is outdated as long as the open mask has strokes not saved (the table is of the saved mask).
+  const savedAfterAnalysis = !!(
     analysis &&
     currentSegmentation?.metadata?.modified_at &&
     currentSegmentation?.metadata?.analysis_data?.analysis_mask_modified_at &&
     currentSegmentation.metadata.modified_at !== currentSegmentation.metadata.analysis_data.analysis_mask_modified_at
   );
+  const outdatedByUnsavedEdits = !!analysis && isOpen && hasUnsavedMaskChanges;
+  const isAnalysisStale = savedAfterAnalysis || outdatedByUnsavedEdits;
 
   // Helper: patch Zustand currentSegmentation with updated analysis_data
   const patchAnalysisData = useCallback((patch: Record<string, unknown>) => {
@@ -578,34 +590,26 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     URL.revokeObjectURL(url);
   }, [analysis, segmentationId]);
 
-  /** Save CVS/PRL annotation change (debounced 1s) */
+  /** Save CVS/PRL annotation change (debounced 1s). RC-160: a failed save is shown and undone on screen. */
   const handleAnnotationChange = useCallback((
     lesionId: number,
     field: 'cvs_status' | 'prl_status',
     value: string | null,
   ) => {
-    setLesionAnnotations((prev) => ({
-      ...prev,
-      [lesionId]: {
-        ...prev[lesionId],
-        lesion_id: lesionId,
-        [field]: value,
-        annotated_by: 'manual',
-      },
-    }));
+    const chosen = {
+      ...chosenAnnotationsRef.current,
+      [lesionId]: { ...chosenAnnotationsRef.current[lesionId], lesion_id: lesionId, [field]: value, annotated_by: 'manual' },
+    } as Record<number, Partial<LesionAnnotation>>;
+    chosenAnnotationsRef.current = chosen;
+    setLesionAnnotations(chosen);
+    setAnnotationError(null);
     if (annotationDebounceRef.current) clearTimeout(annotationDebounceRef.current);
     annotationDebounceRef.current = setTimeout(async () => {
+      const toStore = chosenAnnotationsRef.current;
       try {
-        const allAnnotations = Object.values({
-          ...lesionAnnotations,
-          [lesionId]: {
-            ...lesionAnnotations[lesionId],
-            lesion_id: lesionId,
-            [field]: value,
-            annotated_by: 'manual',
-          },
-        });
-        const result = await segmentationAPI.annotateLesions(segmentationId, allAnnotations);
+        const allAnnotations = Object.values(toStore);
+        const result = await segmentationAPI.annotateLesions(segmentationId, allAnnotations as LesionAnnotation[]);
+        storedAnnotationsRef.current = toStore;
         setCvsSummary(result.cvs_summary);
         setPrlSummary(result.prl_summary);
         patchAnalysisData({
@@ -615,9 +619,15 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
         });
       } catch (err: any) {
         console.error('[LesionDashboard] Failed to save annotations:', err?.message || err);
+        // RC-160: back to what is stored, and said so (with the server's reason when it gave one)
+        chosenAnnotationsRef.current = storedAnnotationsRef.current;
+        setLesionAnnotations(storedAnnotationsRef.current);
+        const reason = err?.response?.data?.detail || err?.response?.data?.error?.message || err?.message || '';
+        setAnnotationError(`${t('lesions.annotationSaveFailed',
+          'The CVS / PRL reading was not saved; the previous values are shown again.')}${reason ? ` (${reason})` : ''}`);
       }
     }, 1000);
-  }, [segmentationId, lesionAnnotations, patchAnalysisData]);
+  }, [segmentationId, patchAnalysisData, t]);
 
   const maxRegionVol = analysis
     ? Math.max(...Object.values(analysis.regions).map((r) => r.total_volume_mm3), 1)
@@ -635,8 +645,11 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
         </div>
         <div className="flex items-center gap-1.5">
           {isAnalysisStale && (
-            <span className="flex items-center gap-0.5 text-[9px] text-amber-400" title="Mask was edited since last analysis">
-              <AlertCircle className="w-3 h-3" /> Outdated
+            <span className="flex items-center gap-0.5 text-[9px] text-amber-400" data-testid="lesion-analysis-outdated"
+                  title={outdatedByUnsavedEdits
+                    ? t('lesions.outdatedUnsavedTip', 'The mask has edits that are not saved: this table is of the saved mask. Save, then analyse again.')
+                    : t('lesions.outdatedTip', 'The mask was edited since this analysis. Analyse again.')}>
+              <AlertCircle className="w-3 h-3" /> {t('lesions.outdated', 'Outdated')}
             </span>
           )}
           <button
@@ -652,6 +665,13 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
           </button>
         </div>
       </div>
+
+      {annotationError && (
+        <div className="flex items-center gap-1 text-red-400 text-xs" role="alert" data-testid="lesion-annotation-error">
+          <AlertCircle className="w-3 h-3" />
+          <span>{annotationError}</span>
+        </div>
+      )}
 
       {error && (
         <div className="flex items-center gap-1 text-red-400 text-xs">

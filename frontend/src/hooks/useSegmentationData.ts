@@ -10,6 +10,8 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { segmentationAPI } from '@/api/segmentation';
 import { useViewerStore } from '@/store/useViewerStore';
 import { useSegmentationStore } from '@/store/useSegmentationStore';
@@ -28,6 +30,7 @@ interface UseSegmentationDataProps {
 export function useSegmentationData({
   onPaintComplete,
 }: UseSegmentationDataProps) {
+  const { t } = useTranslation();
   const { currentSeries, currentStudyId, allFileIds } = useViewerStore();
   const queryClient = useQueryClient();
 
@@ -48,6 +51,12 @@ export function useSegmentationData({
 
   // Flag to skip loadMask when transitioning from local-ID to server-ID after save
   const skipNextLoadRef = useRef(false);
+
+  // RC-158 (PRB-037 item 6): one save at a time — a second click while a save runs does nothing (it created a second
+  // record for a new segmentation). And the record created for a local segmentation whose mask upload then failed is
+  // kept for the retry (the retry created another record).
+  const saveInFlightRef = useRef(false);
+  const createdForLocalRef = useRef<{ tempId: string; serverSeg: SegmentationResponse; originalStored: boolean } | null>(null);
 
   // RC-131 (REQ-FUNC-119): the AI draft exactly as the model produced it, for the local draft `tempId`, stored on the
   // server once at the first save (before the clinician's version) so the confirmation can compare lesion by lesion.
@@ -73,9 +82,20 @@ export function useSegmentationData({
         skipNextLoadRef.current = false;
         return;
       }
-      void segmentationMask.loadMask(currentSegmentation.segmentation_id).then(publishMaskValues);
+      const id = currentSegmentation.segmentation_id;
+      void segmentationMask.loadMask(id).then((loaded) => {
+        // RC-158: only the answer for the segmentation still open is published
+        if (useSegmentationStore.getState().currentSegmentation?.segmentation_id === id) publishMaskValues(loaded);
+      });
+    } else if (!segmentationMask.hasMask()) {
+      // RC-157 (PRB-037 item 1): a segmentation that exists only in this browser, without its mask in memory — the
+      // view that held it was unmounted (another image, 3D, several panels). The brush would paint nothing and a save
+      // would create a 256 x 256 x 1 record. It is closed, and the clinician is told.
+      useSegmentationStore.getState().setCurrentSegmentation(null);
+      toast.warning(t('segmentation.localClosedNoMask',
+        'The new segmentation was not saved and is no longer in memory, so it was closed. Nothing was stored.'));
     }
-    // local- IDs already have an empty mask initialized by createSegmentation
+    // local- IDs created here already have their mask initialized by createSegmentation
   }, [currentSegmentation?.segmentation_id]);
 
   // Sync currentSegmentation → Zustand activeSegmentation so the panel shows paint tools.
@@ -341,99 +361,127 @@ export function useSegmentationData({
    * For local-only segmentations (temp ID), this creates on the server first,
    * then uploads the mask. For existing server segmentations, just uploads the mask.
    */
-  const saveSegmentation = useCallback(async () => {
-    if (!currentSegmentation) return;
+  const saveSegmentation = useCallback(async (): Promise<boolean> => {
+    if (!currentSegmentation) return false;
+    // RC-158: a save already running — this click does nothing (the button is also disabled meanwhile)
+    if (saveInFlightRef.current) return false;
 
     const isLocal = currentSegmentation.segmentation_id.startsWith('local-');
 
     // For existing segmentations, skip save if nothing changed
-    if (!isLocal && !segmentationMask.state.isDirty) return;
+    if (!isLocal && !segmentationMask.state.isDirty) return true;
 
+    saveInFlightRef.current = true;
+    useSegmentationStore.getState().setIsSaving(true);
     setSaveStatus('saving');
-
-    // If local-only, create on server first to get a real ID
-    let serverSeg: SegmentationResponse | null = null;
-    if (isLocal) {
-      try {
-        const dims = segmentationMask.state.dimensions;
-        // Provenance: only non-default descriptions (e.g. the in-browser AI draft stamp) are sent,
-        // so manual segmentations keep exactly the previous request body.
-        const localDescription = currentSegmentation.metadata?.description;
-        const aiProvenance = currentSegmentation.metadata?.ai_provenance ?? undefined;
-        serverSeg = await segmentationAPI.createSegmentation({
-          file_id: currentSegmentation.file_id,
-          image_shape: {
-            rows: dims?.height ?? 256,
-            columns: dims?.width ?? 256,
-            slices: dims?.depth ?? 1,
-          },
-          labels: currentSegmentation.metadata?.labels ?? defaultLabels,
-          ...(localDescription && localDescription !== 'Segmentation' ? { description: localDescription } : {}),
-          ...(aiProvenance ? { ai_provenance: aiProvenance } : {}),
-        });
-
-        // REQ-SAFE-030: an AI draft is stored ONLY with its AI provenance. A server that did not
-        // record it (e.g. an older backend that ignores the field) would store it as manual work:
-        // remove that record and fail the save instead (fail closed).
-        if (aiProvenance && !provenanceRecorded(aiProvenance, serverSeg.metadata?.ai_provenance)) {
-          const orphan = serverSeg.segmentation_id;
-          serverSeg = null;
-          await segmentationAPI.deleteSegmentation(orphan).catch((e: unknown) =>
-            console.error('[SegmentationData] Could not remove a record created without AI provenance:', e),
-          );
-          throw new Error('The server did not record the AI provenance; the AI draft was NOT saved.');
-        }
-
-        // RC-131: the draft as the model produced it, stored once BEFORE the clinician's version. Evidence only: if it
-        // cannot be stored, the save goes on and the confirmation will say there is no lesion-by-lesion record.
-        const original = aiDraftOriginalRef.current;
-        if (aiProvenance && original && original.tempId === currentSegmentation.segmentation_id) {
-          try {
-            await segmentationAPI.storeAiDraftOriginal(serverSeg.segmentation_id, original.mask, original.dims);
-          } catch (e: unknown) {
-            console.warn('[SegmentationData] The original AI draft was not kept; no lesion-by-lesion record:', e);
+    try {
+      // If local-only, create on server first to get a real ID
+      let serverSeg: SegmentationResponse | null = null;
+      if (isLocal) {
+        try {
+          const dims = segmentationMask.state.dimensions;
+          // RC-157: never a record of an assumed size — without the mask in memory nothing is created
+          if (!dims || !segmentationMask.hasMask()) {
+            throw new Error('The mask of this new segmentation is not in memory; nothing was created.');
           }
-          // kept until the whole save succeeds: a retry creates a new record and sends it again for that one
+          const localDescription = currentSegmentation.metadata?.description;
+          const aiProvenance = currentSegmentation.metadata?.ai_provenance ?? undefined;
+          const kept = createdForLocalRef.current;
+          if (kept && kept.tempId === currentSegmentation.segmentation_id) {
+            // RC-158: the record was created by an earlier attempt whose upload failed — reused, not created again
+            serverSeg = kept.serverSeg;
+          } else {
+            // Provenance: only non-default descriptions (e.g. the in-browser AI draft stamp) are sent,
+            // so manual segmentations keep exactly the previous request body.
+            serverSeg = await segmentationAPI.createSegmentation({
+              file_id: currentSegmentation.file_id,
+              image_shape: { rows: dims.height, columns: dims.width, slices: dims.depth },
+              labels: currentSegmentation.metadata?.labels ?? defaultLabels,
+              ...(localDescription && localDescription !== 'Segmentation' ? { description: localDescription } : {}),
+              ...(aiProvenance ? { ai_provenance: aiProvenance } : {}),
+            });
+
+            // REQ-SAFE-030: an AI draft is stored ONLY with its AI provenance. A server that did not
+            // record it (e.g. an older backend that ignores the field) would store it as manual work:
+            // remove that record and fail the save instead (fail closed).
+            if (aiProvenance && !provenanceRecorded(aiProvenance, serverSeg.metadata?.ai_provenance)) {
+              const orphan = serverSeg.segmentation_id;
+              serverSeg = null;
+              await segmentationAPI.deleteSegmentation(orphan).catch((e: unknown) =>
+                console.error('[SegmentationData] Could not remove a record created without AI provenance:', e),
+              );
+              throw new Error('The server did not record the AI provenance; the AI draft was NOT saved.');
+            }
+            createdForLocalRef.current = { tempId: currentSegmentation.segmentation_id, serverSeg, originalStored: false };
+          }
+
+          // RC-131: the draft as the model produced it, stored once BEFORE the clinician's version. Evidence only: if it
+          // cannot be stored, the save goes on and the confirmation will say there is no lesion-by-lesion record.
+          const original = aiDraftOriginalRef.current;
+          const created = createdForLocalRef.current;
+          if (aiProvenance && original && original.tempId === currentSegmentation.segmentation_id
+              && created && !created.originalStored) {
+            try {
+              await segmentationAPI.storeAiDraftOriginal(serverSeg.segmentation_id, original.mask, original.dims);
+              created.originalStored = true;
+            } catch (e: unknown) {
+              console.warn('[SegmentationData] The original AI draft was not kept; no lesion-by-lesion record:', e);
+            }
+          }
+
+          // Update mask hook with the real server ID (ref only — no React state change yet)
+          segmentationMask.updateSegmentationId(serverSeg.segmentation_id);
+          // DON'T call setCurrentSegmentation here — that would trigger loadMask
+          // and overwrite the local mask before saveMask can upload it
+        } catch (error) {
+          console.error('[SegmentationData] Failed to create segmentation on server:', error);
+          setSaveStatus('error');
+          setTimeout(() => setSaveStatus('idle'), 5000);
+          return false;
         }
-
-        // Update mask hook with the real server ID (ref only — no React state change yet)
-        segmentationMask.updateSegmentationId(serverSeg.segmentation_id);
-        // DON'T call setCurrentSegmentation here — that would trigger loadMask
-        // and overwrite the local mask before saveMask can upload it
-      } catch (error) {
-        console.error('[SegmentationData] Failed to create segmentation on server:', error);
-        setSaveStatus('error');
-        setTimeout(() => setSaveStatus('idle'), 5000);
-        return;
       }
-    }
 
-    // Upload the mask (uses segmentationIdRef which was just updated)
-    const success = await segmentationMask.saveMask();
+      // Upload the mask (uses segmentationIdRef which was just updated)
+      const success = await segmentationMask.saveMask();
 
-    if (success) {
-      if (serverSeg) aiDraftOriginalRef.current = null;   // RC-131: stored with the record the save created
-      // NOW it's safe to update Zustand with the server response.
-      // Set skip flag so the useEffect doesn't reload the mask we just saved.
-      if (serverSeg) {
-        skipNextLoadRef.current = true;
-        setCurrentSegmentation(serverSeg);
+      if (success) {
+        if (serverSeg) {
+          aiDraftOriginalRef.current = null;   // RC-131: stored with the record the save created
+          createdForLocalRef.current = null;
+        }
+        // RC-160 (PRB-037 item 7): the mask changed — the time the lesion table compares with its analysis
+        const savedAt = new Date().toISOString();
+        // NOW it's safe to update Zustand with the server response.
+        // Set skip flag so the useEffect doesn't reload the mask we just saved.
+        if (serverSeg) {
+          skipNextLoadRef.current = true;
+          setCurrentSegmentation({ ...serverSeg, metadata: { ...serverSeg.metadata, modified_at: savedAt } });
+        } else {
+          const cur = useSegmentationStore.getState().currentSegmentation;
+          if (cur && cur.segmentation_id === currentSegmentation.segmentation_id) {
+            setCurrentSegmentation({ ...cur, metadata: { ...cur.metadata, modified_at: savedAt } });
+          }
+        }
+        // RC-047: the server resets a confirmed AI review when the mask changed; never keep showing a
+        // stale "confirmed" locally — re-read the provenance (fail safe: mark unreviewed if that fails).
+        const savedId = serverSeg?.segmentation_id ?? currentSegmentation.segmentation_id;
+        if (!serverSeg && currentSegmentation.metadata?.ai_provenance) {
+          await refreshAiProvenance(savedId, currentSegmentation);
+        }
+        setSaveStatus('saved');
+        setLastSaveTime(new Date());
+        // Refresh the list so the saved segmentation appears in the sidebar
+        queryClient.invalidateQueries({ queryKey: ['segmentations', 'study', currentStudyId] });
+        setTimeout(() => setSaveStatus('idle'), 3000);
+        return true;
       }
-      // RC-047: the server resets a confirmed AI review when the mask changed; never keep showing a
-      // stale "confirmed" locally — re-read the provenance (fail safe: mark unreviewed if that fails).
-      const savedId = serverSeg?.segmentation_id ?? currentSegmentation.segmentation_id;
-      if (!serverSeg && currentSegmentation.metadata?.ai_provenance) {
-        await refreshAiProvenance(savedId, currentSegmentation);
-      }
-      setSaveStatus('saved');
-      setLastSaveTime(new Date());
-      // Refresh the list so the saved segmentation appears in the sidebar
-      queryClient.invalidateQueries({ queryKey: ['segmentations', 'study', currentStudyId] });
-      setTimeout(() => setSaveStatus('idle'), 3000);
-    } else {
       console.error('[SegmentationData] Failed to save segmentation');
       setSaveStatus('error');
       setTimeout(() => setSaveStatus('idle'), 5000);
+      return false;
+    } finally {
+      saveInFlightRef.current = false;
+      useSegmentationStore.getState().setIsSaving(false);
     }
   }, [currentSegmentation, segmentationMask, setCurrentSegmentation, queryClient, refreshAiProvenance]);
 
@@ -491,6 +539,8 @@ export function useSegmentationData({
   useEffect(() => {
     useSegmentationStore.getState().setHasUnsavedMaskChanges(unsavedMask);
   }, [unsavedMask]);
+  // RC-157: the mask goes with the view that holds it — no "unsaved changes" left behind for a mask no longer in memory
+  useEffect(() => () => useSegmentationStore.getState().setHasUnsavedMaskChanges(false), []);
 
   // Register reload-mask callback so LesionDashboard can reload after auto-classify
   const reloadCurrentMask = useCallback(async () => {

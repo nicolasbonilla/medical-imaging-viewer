@@ -113,6 +113,8 @@
     "yourRole": "Ihre Rolle:"
   },
   "viewer": {
+    "segmentationImageNotInStudy": "Das Bild, auf dem diese Segmentierung gezeichnet wurde, ist nicht in dieser Studie; sie wird nicht über ein anderes Bild gelegt.",
+    "maskOffGrid": "Die Segmentierung wird auf diesem Bild nicht angezeigt und kann nicht bemalt werden: ihr Raster ({{mask}}) ist nicht das dieses Bildes ({{image}}). Öffnen Sie das Bild, auf dem sie gezeichnet wurde.",
     "gpuMaskNotShown": "Die Segmentierung wird in dieser Ansicht nicht gezeichnet",
     "gpuMaskNotShownGrid": "ihr Voxelgitter unterscheidet sich von dem dieses Bildes",
     "gpuMaskNotShownPosition": "sie liegt nicht auf dem Voxelgitter dieses Bildes",
@@ -360,6 +362,9 @@
     "disclaimer": "Hilfe zur Priorisierung der Befundung auf Populationsebene (in Erprobung). Keine autonome Diagnose und keine Wahrscheinlichkeit pro Läsion."
   },
   "segmentation": {
+    "localClosedNoMask": "Die neue Segmentierung wurde nicht gespeichert und ist nicht mehr im Speicher, daher wurde sie geschlossen. Es wurde nichts gespeichert.",
+    "discardUnsavedConfirm": "Die geöffnete Segmentierung hat nicht gespeicherte Änderungen. Wenn Sie fortfahren, gehen sie verloren. Ohne Speichern fortfahren?",
+    "closeWithoutSaving": "Ohne Speichern schließen? Die nicht gespeicherten Änderungen gehen verloren.",
     "authorNotRecorded": "Autor nicht erfasst",
     "defaultName": "Segmentierung",
     "manualSegmentation": "Manuelle Segmentierung",
@@ -1036,6 +1041,10 @@
     "normal": "Normal"
   },
   "report": {
+    "unsavedSegmentation": "Die geöffnete Segmentierung hat nicht gespeicherte Änderungen. Speichern Sie sie zuerst: Der Bericht wird aus der gespeicherten Segmentierung erstellt.",
+    "missingLesionData": "Läsionsdaten fehlen: {{parts}} konnte nicht gelesen werden, daher wurde der Bericht nicht angefordert. Versuchen Sie es erneut.",
+    "partLesionAnalysis": "die Läsionsanalyse",
+    "partDisAssessment": "die DIS-Beurteilung",
     "title": "MS-Bericht",
     "template": "Vorlage",
     "language": "Sprache",
@@ -1244,6 +1253,10 @@
     "confirmGeometric": "Sie bestätigen außerdem, dass Sie die Region jeder dieser {{count}} Läsionen einzeln geprüft haben (geometrischer Ersatz: Koordinatenregeln, keine Anatomie)."
   },
   "lesions": {
+    "outdated": "Veraltet",
+    "outdatedTip": "Die Maske wurde seit dieser Analyse bearbeitet. Analysieren Sie erneut.",
+    "outdatedUnsavedTip": "Die Maske hat nicht gespeicherte Bearbeitungen: Diese Tabelle gehört zur gespeicherten Maske. Speichern Sie und analysieren Sie dann erneut.",
+    "annotationSaveFailed": "Die CVS-/PRL-Befundung wurde nicht gespeichert; die vorherigen Werte werden wieder angezeigt.",
     "exportSegUnavailable": "Der DICOM-SEG-Export ist noch nicht verfügbar: Position, Ausrichtung und Pixelabstand der ursprünglichen DICOM-Serie werden nicht mit der Segmentierung gespeichert, und eine Datei ohne sie würde in einem PACS-Viewer falsch platziert. Die Läsionstabelle kann weiterhin als CSV exportiert werden.",
     "title": "Läsionsanalyse",
     "analyze": "Analysieren",
@@ -1310,6 +1323,11 @@
     "colorizeOff": "Normale Labelfarben"
   },
   "longitudinal": {
+    "overlayNotRegistered": "Visitenüberlagerung NICHT koregistriert: Die beiden gespeicherten Masken werden Voxel auf Voxel gelegt. Eine Verschiebung zwischen den Visiten erscheint als Farbe „nur bei Visite 1“ / „nur bei Visite 2“. Die Kandidatenliste wird getrennt berechnet.",
+    "confluent": "Konfluent",
+    "confluentTip": "Mehrere Läsionen der Visite 1 sind bei Visite 2 zu einer Läsion verschmolzen.",
+    "split": "Geteilt",
+    "splitTip": "Eine Läsion der Visite 1 erscheint bei Visite 2 als mehrere Läsionen.",
     "title": "Longitudinaler Vergleich",
     "candidateCaveat": "Veränderungskandidaten werden automatisch vorgeschlagen und sind keine Befunde: zwei getrennt segmentierte Untersuchungen unterscheiden sich stärker als die tatsächliche Veränderung, und die Ausrichtung der Untersuchungen auf Läsionsebene ist nicht verifiziert. Ein Radiologe prüft jeden Kandidaten, bevor er in eine Diagnose eingeht.",
     "registrationVerified": "Zeitpunkte räumlich koregistriert — Änderungen sind räumlich gültig (vor der Diagnose prüfen).",

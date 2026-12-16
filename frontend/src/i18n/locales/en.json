@@ -113,6 +113,8 @@
     }
   },
   "viewer": {
+    "segmentationImageNotInStudy": "The image this segmentation was drawn on is not in this study; it is not drawn over another image.",
+    "maskOffGrid": "The segmentation is not drawn on this image and cannot be painted: its grid ({{mask}}) is not this image's ({{image}}). Open the image it was drawn on.",
     "gpuMaskNotShown": "The segmentation is not drawn in this view",
     "gpuMaskNotShownGrid": "its voxel grid differs from this image",
     "gpuMaskNotShownPosition": "it is not placed on this image's voxel grid",
@@ -362,6 +364,9 @@
     "disclaimer": "Population-level review-prioritisation aid (investigational). Not an autonomous diagnosis and not a per-lesion probability."
   },
   "segmentation": {
+    "localClosedNoMask": "The new segmentation was not saved and is no longer in memory, so it was closed. Nothing was stored.",
+    "discardUnsavedConfirm": "The open segmentation has changes that are not saved. If you continue, they are lost. Continue without saving?",
+    "closeWithoutSaving": "Close without saving? The changes not saved are lost.",
     "authorNotRecorded": "Author not recorded",
     "defaultName": "Segmentation",
     "manualSegmentation": "Manual Segmentation",
@@ -1043,6 +1048,10 @@
     "normal": "Normal"
   },
   "report": {
+    "unsavedSegmentation": "The open segmentation has changes that are not saved. Save it first: the report is written from the saved segmentation.",
+    "missingLesionData": "Lesion data missing: {{parts}} could not be read, so the report was not requested. Try again.",
+    "partLesionAnalysis": "the lesion analysis",
+    "partDisAssessment": "the DIS assessment",
     "title": "MS Report",
     "template": "Template",
     "language": "Language",
@@ -1244,6 +1253,10 @@
     "confirmGeometric": "You also confirm that you checked the region of each of these {{count}} lesions one by one (geometric fallback: coordinate rules, not anatomy)."
   },
   "lesions": {
+    "outdated": "Outdated",
+    "outdatedTip": "The mask was edited since this analysis. Analyse again.",
+    "outdatedUnsavedTip": "The mask has edits that are not saved: this table is of the saved mask. Save, then analyse again.",
+    "annotationSaveFailed": "The CVS / PRL reading was not saved; the previous values are shown again.",
     "exportSegUnavailable": "DICOM-SEG export is not available yet: the position, orientation and pixel spacing of the original DICOM series are not stored with the segmentation, and a file without them would be placed wrongly in a PACS viewer. The lesion table can still be exported as CSV.",
     "title": "Lesion Analysis",
     "analyze": "Analyze",
@@ -1310,6 +1323,11 @@
     "colorizeOff": "Normal label colors"
   },
   "longitudinal": {
+    "overlayNotRegistered": "Visit overlay NOT co-registered: the two stored masks are laid voxel on voxel. A shift between the visits shows as \"only at visit 1\" / \"only at visit 2\" colour. The candidate list is computed separately.",
+    "confluent": "Confluent",
+    "confluentTip": "Several visit-1 lesions joined into one lesion at visit 2.",
+    "split": "Split",
+    "splitTip": "One visit-1 lesion appears as several lesions at visit 2.",
     "title": "Longitudinal comparison",
     "candidateCaveat": "Change candidates are proposed automatically and are not findings: two independently segmented visits differ by more than the real change, and the visits are not verified as aligned at lesion scale. A radiologist reviews each candidate before it informs any diagnosis.",
     "registrationVerified": "Timepoints spatially co-registered — changes are spatially valid (still review before diagnosis).",

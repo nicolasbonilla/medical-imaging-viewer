@@ -668,8 +668,17 @@ async def update_labels(
         metadata.labels = labels
         metadata.modified_at = datetime.utcnow()
 
-        # Save changes
-        segmentation_service.persist(segmentation_id)
+        # RC-163 (PRB-037 item 12): the label table is metadata — stored as fields of the metadata document, never by
+        # uploading the unchanged mask again (that advanced its version and the clinician's next save got 409).
+        try:
+            storage = segmentation_service.persist_metadata_fields(segmentation_id, ("labels",))
+        except ConflictException as ce:
+            segmentation_service.discard_cached(segmentation_id)
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ce.message)
+        if storage is None or storage == "local":
+            segmentation_service.discard_cached(segmentation_id)   # the stored record stays what it was
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                                detail="The labels could not be saved; nothing was changed. Try again.")
 
         return {"success": True, "message": "Labels updated successfully"}
 
@@ -766,7 +775,18 @@ async def confirm_ai_review(
                            "reviewed_at": datetime.utcnow().isoformat() + "Z", "reviewed_mask_sha256": current})
         metadata.ai_provenance = provenance.model_copy(update=update)
         metadata.modified_at = datetime.utcnow()
-        segmentation_service.persist(segmentation_id)
+        # RC-163 (PRB-037 item 12): the confirmation is metadata — stored as fields, never by uploading the unchanged
+        # mask again (its version advanced and the clinician's next save got 409). Not stored → said so (503).
+        try:
+            storage = segmentation_service.persist_metadata_fields(
+                segmentation_id, ("ai_provenance", "ai_review_record"))
+        except ConflictException as ce:
+            segmentation_service.discard_cached(segmentation_id)
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ce.message)
+        if storage is None or storage == "local":
+            segmentation_service.discard_cached(segmentation_id)   # the stored record stays unconfirmed
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                                detail="The confirmation could not be saved; the draft stays unreviewed. Try again.")
         lrr.store_record(segmentation_service, segmentation_id, record)      # after the confirmation is stored
         logger.info("Lesion review record", extra={"segmentation_id": segmentation_id,
                                                    "record_summary": update["review_record_summary"]})

@@ -143,7 +143,7 @@ interface SegmentationState {
   isSaving: boolean;
 
   /** Save callback set by useSegmentationData — allows panel to trigger save */
-  saveCallback: (() => Promise<void>) | null;
+  saveCallback: (() => Promise<boolean | void>) | null;
 
   /** Create callback set by useSegmentationData — allows panel to create locally */
   createCallback: ((fileId: string, imageShape: { rows: number; columns: number; slices: number }) => void) | null;
@@ -283,6 +283,9 @@ interface SegmentationState {
   longitudinalTp2Mask: Uint8Array | null;
   longitudinalTp2Dims: { depth: number; height: number; width: number } | null;
   longitudinalTp2SegId: string | null;
+  /** RC-161 (PRB-037): true only when the visit-2 mask of the overlay is the server's mask resampled onto visit 1's
+   *  grid after registration; the stored masks are not co-registered and the view says so. */
+  longitudinalOverlayRegistered: boolean;
   /** Whether longitudinal overlay is visible */
   longitudinalVisible: boolean;
   /** FLAIR subtraction heatmap (co-registered TP1 grid, uint8: 128=0, >128=brighter
@@ -324,7 +327,7 @@ interface SegmentationState {
   setIsDirty: (dirty: boolean) => void;
   setIsSaving: (saving: boolean) => void;
   setLastSavedAt: (timestamp: string | null) => void;
-  setSaveCallback: (fn: (() => Promise<void>) | null) => void;
+  setSaveCallback: (fn: (() => Promise<boolean | void>) | null) => void;
   setCreateCallback: (fn: ((fileId: string, imageShape: { rows: number; columns: number; slices: number }) => void) | null) => void;
   setReloadMaskCallback: (fn: (() => Promise<boolean | void>) | null) => void;
   setImportDraftCallback: (fn: ImportDraftCallback | null) => void;
@@ -401,6 +404,7 @@ interface SegmentationState {
   setLongitudinalOverlay: (
     tp1: { mask: Uint8Array; dims: { depth: number; height: number; width: number }; segId: string } | null,
     tp2: { mask: Uint8Array; dims: { depth: number; height: number; width: number }; segId: string } | null,
+    registered?: boolean,
   ) => void;
   clearLongitudinalOverlay: () => void;
   /** Set the FLAIR subtraction heatmap volume (co-registered TP1 grid) + show it. */
@@ -461,7 +465,7 @@ const createInitialState = () => ({
   activeSeriesId: null as string | null,
   isDirty: false,
   isSaving: false,
-  saveCallback: null as (() => Promise<void>) | null,
+  saveCallback: null as (() => Promise<boolean | void>) | null,
   createCallback: null as ((fileId: string, imageShape: { rows: number; columns: number; slices: number }) => void) | null,
   reloadMaskCallback: null as (() => Promise<boolean | void>) | null,
   importDraftCallback: null as ImportDraftCallback | null,
@@ -517,6 +521,7 @@ const createInitialState = () => ({
   longitudinalTp2Mask: null as Uint8Array | null,
   longitudinalTp2Dims: null as { depth: number; height: number; width: number } | null,
   longitudinalTp2SegId: null as string | null,
+  longitudinalOverlayRegistered: false,
   longitudinalVisible: false,
   longitudinalSubtractionVolume: null as Uint8Array | null,
   longitudinalSubtractionDims: null as { depth: number; height: number; width: number } | null,
@@ -841,7 +846,8 @@ export const useSegmentationStore = create<SegmentationState>()(
         // =====================================================================
 
         setSelectedLesion: (lesion) => set({ selectedLesion: lesion }),
-        setLongitudinalOverlay: (tp1, tp2) => set({
+        setLongitudinalOverlay: (tp1, tp2, registered = false) => set({
+          longitudinalOverlayRegistered: registered,
           longitudinalTp1Mask: tp1?.mask ?? null,
           longitudinalTp1Dims: tp1?.dims ?? null,
           longitudinalTp1SegId: tp1?.segId ?? null,
@@ -853,6 +859,7 @@ export const useSegmentationStore = create<SegmentationState>()(
         clearLongitudinalOverlay: () => set({
           longitudinalTp1Mask: null, longitudinalTp1Dims: null, longitudinalTp1SegId: null,
           longitudinalTp2Mask: null, longitudinalTp2Dims: null, longitudinalTp2SegId: null,
+          longitudinalOverlayRegistered: false,
           longitudinalVisible: false,
           longitudinalSubtractionVolume: null, longitudinalSubtractionDims: null,
           longitudinalSubtractionVisible: false,

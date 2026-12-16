@@ -113,6 +113,8 @@
     }
   },
   "viewer": {
+    "segmentationImageNotInStudy": "La imagen sobre la que se dibujó esta segmentación no está en este estudio; no se dibuja sobre otra imagen.",
+    "maskOffGrid": "La segmentación no se dibuja sobre esta imagen y no se puede pintar: su rejilla ({{mask}}) no es la de esta imagen ({{image}}). Abra la imagen sobre la que se dibujó.",
     "gpuMaskNotShown": "La segmentación no se dibuja en esta vista",
     "gpuMaskNotShownGrid": "su rejilla de vóxeles es distinta de la de esta imagen",
     "gpuMaskNotShownPosition": "no está colocada sobre la rejilla de vóxeles de esta imagen",
@@ -368,6 +370,9 @@
     "disclaimer": "Ayuda de priorización de revisión a nivel poblacional (investigacional). No es un diagnóstico autónomo ni una probabilidad por lesión."
   },
   "segmentation": {
+    "localClosedNoMask": "La segmentación nueva no se guardó y ya no está en memoria, así que se ha cerrado. No se almacenó nada.",
+    "discardUnsavedConfirm": "La segmentación abierta tiene cambios sin guardar. Si continúa, se perderán. ¿Continuar sin guardar?",
+    "closeWithoutSaving": "¿Cerrar sin guardar? Los cambios no guardados se perderán.",
     "authorNotRecorded": "Autor no registrado",
     "defaultName": "Segmentación",
     "manualSegmentation": "Segmentación Manual",
@@ -1049,6 +1054,10 @@
     "normal": "Normal"
   },
   "report": {
+    "unsavedSegmentation": "La segmentación abierta tiene cambios sin guardar. Guárdela primero: el informe se redacta a partir de la segmentación guardada.",
+    "missingLesionData": "Faltan datos de lesiones: no se pudo leer {{parts}}, así que no se solicitó el informe. Inténtelo de nuevo.",
+    "partLesionAnalysis": "el análisis de lesiones",
+    "partDisAssessment": "la evaluación DIS",
     "title": "Reporte EM",
     "template": "Plantilla",
     "language": "Idioma",
@@ -1255,6 +1264,10 @@
     "confirmGeometric": "También confirma que ha comprobado la región de cada una de estas {{count}} lesiones una a una (respaldo geométrico: reglas de coordenadas, no anatomía)."
   },
   "lesions": {
+    "outdated": "Desactualizada",
+    "outdatedTip": "La máscara se editó después de este análisis. Analice de nuevo.",
+    "outdatedUnsavedTip": "La máscara tiene ediciones sin guardar: esta tabla es de la máscara guardada. Guarde y luego analice de nuevo.",
+    "annotationSaveFailed": "La lectura de CVS / PRL no se guardó; se vuelven a mostrar los valores anteriores.",
     "exportSegUnavailable": "La exportación DICOM-SEG todavía no está disponible: la posición, la orientación y el tamaño de píxel de la serie DICOM original no se guardan con la segmentación, y un archivo sin ellos quedaría mal situado en un visor PACS. La tabla de lesiones se puede seguir exportando en CSV.",
     "title": "Analisis de Lesiones",
     "analyze": "Analizar",
@@ -1321,6 +1334,11 @@
     "colorizeOff": "Colores normales"
   },
   "longitudinal": {
+    "overlayNotRegistered": "Superposición de visitas NO corregistrada: las dos máscaras guardadas se superponen vóxel a vóxel. Un desplazamiento entre las visitas aparece como color «solo en la visita 1» / «solo en la visita 2». La lista de candidatas se calcula por separado.",
+    "confluent": "Confluente",
+    "confluentTip": "Varias lesiones de la visita 1 se unieron en una sola lesión en la visita 2.",
+    "split": "Dividida",
+    "splitTip": "Una lesión de la visita 1 aparece como varias lesiones en la visita 2.",
     "title": "Comparación longitudinal",
     "candidateCaveat": "Los candidatos de cambio se proponen automáticamente y no son hallazgos: dos visitas segmentadas por separado difieren más que el cambio real, y no se ha verificado que las visitas estén alineadas a escala de lesión. Un radiólogo revisa cada candidato antes de que intervenga en un diagnóstico.",
     "registrationVerified": "Timepoints co-registrados espacialmente — los cambios son espacialmente válidos (revise antes del diagnóstico).",

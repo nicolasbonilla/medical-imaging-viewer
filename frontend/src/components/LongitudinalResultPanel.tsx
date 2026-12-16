@@ -489,6 +489,17 @@ export function LongitudinalResultPanel({
                                 className="ml-0.5 rounded bg-indigo-400/15 px-1 text-[8px] font-medium text-indigo-600 dark:text-indigo-300"
                               >{t(`longitudinal.regionShort.${regionCode}`)}</span>
                             )}
+                            {/* RC-161: PRB-036 (RC-153) groups lesions that merged or split — said so in the row */}
+                            {change.confluent && (
+                              <span data-testid="longitudinal-confluent" title={t('longitudinal.confluentTip')}
+                                className="ml-0.5 rounded bg-violet-400/15 px-1 text-[8px] font-medium text-violet-600 dark:text-violet-300"
+                              >{t('longitudinal.confluent')}</span>
+                            )}
+                            {change.split && (
+                              <span data-testid="longitudinal-split" title={t('longitudinal.splitTip')}
+                                className="ml-0.5 rounded bg-violet-400/15 px-1 text-[8px] font-medium text-violet-600 dark:text-violet-300"
+                              >{t('longitudinal.split')}</span>
+                            )}
                             {change.status === 'new' && change.clinically_significant === false && (
                               <span
                                 title={t('longitudinal.subthresholdTip', { d: result.new_lesion_min_diameter_mm ?? 3 })}

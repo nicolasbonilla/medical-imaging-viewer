@@ -46,6 +46,9 @@ export class FakeNiivue {
   addColormap() {}
   setScale() {}
   setPan2Dxyzmm() {}
+  /** PRB-037 RC-162: how many times the component released this instance (its WebGL context). */
+  cleanups = 0;
+  cleanup() { this.cleanups++; }
 }
 
 export const fakeNiivue = { instances: [] as FakeNiivue[] };
