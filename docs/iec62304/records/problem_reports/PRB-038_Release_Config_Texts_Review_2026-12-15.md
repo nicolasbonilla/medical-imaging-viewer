@@ -9,14 +9,14 @@ every finding was checked in the code and configuration before any change. Branc
 pushed).
 **Date**: 2026-12-16
 **Version**: branch `fix/app-review-2026-12` @ `356b36e` (the defects pre-exist on `main`)
-**Severity**: **Major** proposed — *Pending owner approval*. After a release a browser could keep the previous client for
+**Severity**: **Major** proposed — *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)*. After a release a browser could keep the previous client for
 an hour (HAZ-029, new); no referrer, permissions or content policy (HAZ-027, HAZ-010); passkeys bound to another domain
 and server libraries resolved at build time to versions never tested (HAZ-029); the interface language fixed to
 English, performance claims and a short regulatory statement for research tools (HAZ-001); requests with no time limit
 and silent tracking failures (HAZ-013, HAZ-012); the header links leaving the viewer without the unsaved-work question
 (HAZ-028).
 **Status**: OPEN — fixed on the branch, not merged, not deployed, except item 3 (client libraries: blocked by free
-disk). *Pending owner approval.*
+disk). *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).*
 
 Requirements: SRS Addendum O (REQ-SAFE-083 .. REQ-SAFE-086; REQ-SAFE-078 (a) extended). Hazards: **HAZ-029 (new)**,
 HAZ-027, HAZ-010, HAZ-001, HAZ-013, HAZ-012, HAZ-028 (RMF Addendum O). **HAZ-030 not used.** Risk controls: RC-164 ..
@@ -128,7 +128,7 @@ and the published cache headers (the hosting rules show them).
 - **Disk**: 1.7 GB free at the start, 1.6 GB at the end; this work added the build output (62 MB, not tracked) and the
   pinned-version folder (5.2 MB, outside the repository).
 
-## 3. Decisions and limits (proposed — *Pending owner approval*)
+## 3. Decisions and limits (proposed — *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)*)
 
 - **D1 — content policy report-only.** Verified enforced in a real browser for the login page, the WebGL viewer
   pieces, the workers and WebAssembly, but not for an in-browser model run with WebGPU (onnxruntime uses
@@ -149,7 +149,7 @@ and the published cache headers (the hosting rules show them).
 
 The complete, de-duplicated list of PRB-035 .. PRB-038 is in **CAPA-017 §4**. For this report:
 
-1. Severity (Major proposed); HAZ-029 (new) S4 / P3 → P2; RMF Addendum O; decisions D1–D8. *Pending owner approval.*
+1. Severity (Major proposed); HAZ-029 (new) S4 / P3 → P2; RMF Addendum O; decisions D1–D8. *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).*
 2. Client libraries: free at least 2 GB of disk, then `npm ci`, `npm audit fix` (never `--force`), `npx tsc --noEmit`,
    the vitest suite and `npx vite build` in `frontend/`; record the versions in SOUP-001 §5c.
 3. After publication: the `curl -sI` checks of `DEPLOYMENT_CHECKLIST.md`, a passkey sign-in on app.mstool-ai.com, then
@@ -161,8 +161,8 @@ The complete, de-duplicated list of PRB-035 .. PRB-038 is in **CAPA-017 §4**. F
 
 ## Addendum 2026-12-16: client lockfile fixed without a local install
 
-`npm audit fix --package-lock-only --omit=dev` (no `--force`, nothing installed, no disk used) updated `frontend/package-lock.json` within the current major versions. `npm audit --omit=dev --package-lock-only` afterwards: 3 advisories left, all needing a major version jump: react-router / react-router-dom (high; open redirect via backslash in `<Link>`/`useNavigate`; fix = react-router-dom 7) and i18next (moderate, DoS in deepExtend; fix = i18next 27). The critical (protobufjs) and the other high and moderate advisories are closed. The new lockfile was NOT installed locally (1.6 GB free disk): its verification is the CI job (`npm ci`, `tsc --noEmit`, `vitest`, `vite build`) of the pull request; the change must not be merged unless that job is green. Owner decision: the react-router 7 and i18next 27 migrations (each its own change record). *Pending owner approval.*
+`npm audit fix --package-lock-only --omit=dev` (no `--force`, nothing installed, no disk used) updated `frontend/package-lock.json` within the current major versions. `npm audit --omit=dev --package-lock-only` afterwards: 3 advisories left, all needing a major version jump: react-router / react-router-dom (high; open redirect via backslash in `<Link>`/`useNavigate`; fix = react-router-dom 7) and i18next (moderate, DoS in deepExtend; fix = i18next 27). The critical (protobufjs) and the other high and moderate advisories are closed. The new lockfile was NOT installed locally (1.6 GB free disk): its verification is the CI job (`npm ci`, `tsc --noEmit`, `vitest`, `vite build`) of the pull request; the change must not be merged unless that job is green. Owner decision: the react-router 7 and i18next 27 migrations (each its own change record). *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).*
 
 ## Addendum 2 2026-12-16: nilearn pin corrected after the first CI run
 
-The first CI run of the pull request failed in every job that installs the server libraries: `nilearn==0.14.1` requires `pandas>=2.3.0`, and `requirements.txt` pins `pandas==2.2.2`. The pin had been copied from the development venv, which has pandas 3.0.6 and therefore differs from the server image. Corrected to `nilearn==0.13.1`, the newest release that accepts pandas 2.2.2 — that is, exactly what `>=0.10.0` resolved to in the deployed image, so the server keeps the version it already runs. RMF RC-165, SOUP-001 (SOUP-BE-020) and the SBOM updated. Verification: the full CI suite on the image versions (pandas 2.2.2, nilearn 0.13.1). The same CI run confirmed the client lockfile of Addendum 1: `npm ci`, `tsc --noEmit`, `vitest` and `vite build` all green. Lesson for D3: the development venv must be brought to the pinned server versions; until then CI is the reference environment. *Pending owner approval.*
+The first CI run of the pull request failed in every job that installs the server libraries: `nilearn==0.14.1` requires `pandas>=2.3.0`, and `requirements.txt` pins `pandas==2.2.2`. The pin had been copied from the development venv, which has pandas 3.0.6 and therefore differs from the server image. Corrected to `nilearn==0.13.1`, the newest release that accepts pandas 2.2.2 — that is, exactly what `>=0.10.0` resolved to in the deployed image, so the server keeps the version it already runs. RMF RC-165, SOUP-001 (SOUP-BE-020) and the SBOM updated. Verification: the full CI suite on the image versions (pandas 2.2.2, nilearn 0.13.1). The same CI run confirmed the client lockfile of Addendum 1: `npm ci`, `tsc --noEmit`, `vitest` and `vite build` all green. Lesson for D3: the development venv must be brought to the pinned server versions; until then CI is the reference environment. *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).*

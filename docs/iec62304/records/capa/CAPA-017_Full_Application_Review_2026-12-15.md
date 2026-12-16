@@ -1,7 +1,7 @@
 # CAPA-017 — Full Application Review of 2026-12-15: No Test Covered Whole User Flows or the Published Configuration
 
 **CAPA ID**: CAPA-017
-**Date Opened**: 2026-12-16 (DRAFT — opening, severity and actions *Pending owner approval*)
+**Date Opened**: 2026-12-16 (DRAFT — opening, severity and actions *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)*)
 **Source**: the full application review of 2026-12-15, recorded in four problem reports, each finding checked in the
 code before any change:
 [PRB-035](../problem_reports/PRB-035_Security_Review_2026-12-15.md) (server security),
@@ -9,11 +9,11 @@ code before any change:
 [PRB-037](../problem_reports/PRB-037_Viewer_Segmentation_Review_2026-12-15.md) (viewer, segmentation and review),
 [PRB-038](../problem_reports/PRB-038_Release_Config_Texts_Review_2026-12-15.md) (release, configuration, libraries,
 languages and texts).
-**Severity**: **Major** (proposed; QP-002 §5) — *Pending owner approval*. The device is not in clinical use; the
+**Severity**: **Major** (proposed; QP-002 §5) — *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)*. The device is not in clinical use; the
 defects reached the published application (PRB-035 .. PRB-038 §1).
 **Owner**: *(to be assigned — a person; the AI coding agent cannot own a CAPA)*
 **Status**: DRAFT. Corrections implemented on branch `fix/app-review-2026-12` (local, not pushed). Nothing merged,
-nothing deployed. *Pending owner approval.* Effectiveness is not verified.
+nothing deployed. *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).* Effectiveness is not verified.
 **Identifiers**: REQ-SAFE-068 .. REQ-SAFE-086; HAZ-027, HAZ-028, HAZ-029 (new); RC-143 .. RC-168; RC-139, RC-141 and
 RC-142 bound to their tests in the manifest by PRB-038. SRS / RMF Addenda L, M, N, O; traceability Annexes L .. O.
 **Procedure**: QP-002 (`docs/qms/QP-002_CAPA_Procedure.md`) · SPR-001
@@ -54,17 +54,17 @@ merged" after the merge; three approved controls had no manifest entry).
 
 | # | Action | Where | Status |
 |---|---|---|---|
-| CA-17.1 | Flow tests with the real components and routes and stand-ins only at the network or storage edge: viewer flows (PRB-037: `*.prb037.test.tsx`, RC-157 .. RC-162), server flows with in-memory bucket and metadata store (PRB-036: RC-151, RC-163), header and user-menu flows (RC-168), tool and PACS task tracking (RC-167) | branch `fix/app-review-2026-12` | Implemented — *Pending owner approval* |
-| CA-17.2 | Tests that read the released configuration: hosting headers (`hosting.prb038.test.ts`, RC-164), release command, checklist, exact pins, SOUP list and SBOM against `requirements.txt`, CI jobs (`test_prb038_release_configuration.py`, RC-165), the three language files (RC-166) | same | Implemented — *Pending owner approval* |
+| CA-17.1 | Flow tests with the real components and routes and stand-ins only at the network or storage edge: viewer flows (PRB-037: `*.prb037.test.tsx`, RC-157 .. RC-162), server flows with in-memory bucket and metadata store (PRB-036: RC-151, RC-163), header and user-menu flows (RC-168), tool and PACS task tracking (RC-167) | branch `fix/app-review-2026-12` | Implemented — *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)* |
+| CA-17.2 | Tests that read the released configuration: hosting headers (`hosting.prb038.test.ts`, RC-164), release command, checklist, exact pins, SOUP list and SBOM against `requirements.txt`, CI jobs (`test_prb038_release_configuration.py`, RC-165), the three language files (RC-166) | same | Implemented — *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)* |
 | CA-17.3 | The content security policy verified in a real browser on the production build (`scripts/safety/prb038_csp_headless_check.cjs`), before it is enforced | same | Implemented; enforcement is decision 17 below |
-| CA-17.4 | Server SOUP pinned exactly; unused libraries removed; test tools out of the server image | same | Implemented — *Pending owner approval* |
+| CA-17.4 | Server SOUP pinned exactly; unused libraries removed; test tools out of the server image | same | Implemented — *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)* |
 | CA-17.5 | Every control of the four reports bound in `rc_test_manifest.json` to tests named after it, each with a real negative control, reverted and recorded (`scripts/safety/prb035..prb038_negative_controls.py`) | same | Implemented (records in `records/risk_verification/`) |
-| CA-17.6 | Records corrected as facts (PR #92 / #94 rows; SOUP list; SBOM) | same | Implemented — *Pending owner approval* |
+| CA-17.6 | Records corrected as facts (PR #92 / #94 rows; SOUP list; SBOM) | same | Implemented — *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)* |
 | CA-17.7 | Client libraries updated within their major versions (`npm audit fix`, never `--force`) | owner's computer | **Open** — blocked by free disk (decision 20) |
 
 **Effectiveness check (proposed)**: at the next full review, no defect of the kinds above (lost work between
 components, release configuration that differs from the documented one, untested library versions, untranslated or
-overstated texts) found in the published application. *Pending owner approval.*
+overstated texts) found in the published application. *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).*
 
 ## 4. Owner decisions and actions — one list (PRB-035 .. PRB-038, de-duplicated)
 

@@ -8,11 +8,11 @@ Issue: not raised — owner action.*
 before any change. Branch `fix/app-review-2026-12` (local, not pushed).
 **Date**: 2026-12-15
 **Version**: `main` @ `ff27a80` (pre-existing in every case)
-**Severity**: **Major** proposed — *Pending owner approval*. Unauthorized access to patient data and to data-changing
+**Severity**: **Major** proposed — *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)*. Unauthorized access to patient data and to data-changing
 actions by signed-in users of the wrong role or with a deactivated account (HAZ-010), unverified uploads (HAZ-009) and
 disclosure of patient identifiers through logs, caches and open database rules (HAZ-027, new).
 **Status**: OPEN — F1–F12 fixed on the branch, not merged, not deployed; the rules files are changed but NOT
-published. *Pending owner approval.*
+published. *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).*
 
 Requirements: SRS Addendum L (REQ-SAFE-068 .. REQ-SAFE-072). Hazards: HAZ-010, HAZ-009, HAZ-027 (new; RMF
 Addendum L). Risk controls: RC-143 .. RC-149. Tests: `backend/tests/unit/test_rc143_*.py` .. `test_rc149_*.py`.
@@ -56,7 +56,7 @@ No finding was false: all twelve were confirmed in the code at `ff27a80`.
   (before: 4948 passed, the same 1 failed). Pre-existing failure, unchanged: `tests/security/test_encryption.py::
   TestEncryptedRedisClient::test_set_get_encrypted_value`.
 
-## 3. Decisions and limits (proposed — *Pending owner approval*)
+## 3. Decisions and limits (proposed — *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)*)
 
 - **D1 — 400, not 422.** An extra field on `PATCH /auth/me` is refused with 400 `VALIDATION_ERROR` (`extra_forbidden`),
   the application's format for every validation error; no route answers 422.
@@ -82,7 +82,7 @@ No finding was false: all twelve were confirmed in the code at `ff27a80`.
 
 ## 4. Open — owner actions
 
-1. Severity (Major proposed) and the decisions D1–D8. *Pending owner approval.*
+1. Severity (Major proposed) and the decisions D1–D8. *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).*
 2. **Publish the rules** (`firestore.rules`, `storage.rules`) — not done by this change; check first that nothing
    outside this repository reads the database with a client SDK.
 3. **Bucket CORS**: allow the request headers `x-goog-content-length-range` and `x-goog-if-generation-match` on the
@@ -96,4 +96,4 @@ No finding was false: all twelve were confirmed in the code at `ff27a80`.
 
 ## Addendum 2026-12-16: integration-test fixture after the first CI run
 
-The first CI run of PR #95 failed 13 integration tests (`tests/integration`, not run locally before) with 401: their shared `async_client` fixture signs a token for an account (`test-user-001`) that exists in no user store, and RC-143 now refuses such a token on every request — the control working as designed. The fixture now places that account (active, admin, the token's role) in an in-memory user store, both as the routes' `get_user_storage` and as the RC-143 account reader, and removes both afterwards; nothing reaches a cloud service. Production code unchanged. Local run: integration 25 passed, 1 failing only because the local environment lacks `webauthn` (installed in CI); security suite 142 passed, 5 expected failures. Lesson: the integration directory is part of the offline suite to run before a push. *Pending owner approval.*
+The first CI run of PR #95 failed 13 integration tests (`tests/integration`, not run locally before) with 401: their shared `async_client` fixture signs a token for an account (`test-user-001`) that exists in no user store, and RC-143 now refuses such a token on every request — the control working as designed. The fixture now places that account (active, admin, the token's role) in an in-memory user store, both as the routes' `get_user_storage` and as the RC-143 account reader, and removes both afterwards; nothing reaches a cloud service. Production code unchanged. Local run: integration 25 passed, 1 failing only because the local environment lacks `webauthn` (installed in CI); security suite 142 passed, 5 expected failures. Lesson: the integration directory is part of the offline suite to run before a push. *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).*

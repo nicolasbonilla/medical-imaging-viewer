@@ -8,12 +8,12 @@ Issue: not raised — owner action.*
 before any change. Branch `fix/app-review-2026-12` (local, not pushed).
 **Date**: 2026-12-16
 **Version**: branch `fix/app-review-2026-12` @ `cdc4947` (the defects pre-exist on `main`)
-**Severity**: **Major** proposed — *Pending owner approval*. Clinician edits refused or lost after an analysis
+**Severity**: **Major** proposed — *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)*. Clinician edits refused or lost after an analysis
 rewrote the mask, analyses of an older copy stored as the record (HAZ-028, new), brain volumes at an assumed 1 mm
 (HAZ-014, HAZ-002), false "new lesion" candidates for lesions that grew or merged (HAZ-007), agreement figures for
 masks that were never compared (HAZ-001), "nothing found" with no analysis (HAZ-004), a DICOM-SEG placed wrongly in a
 PACS viewer (HAZ-011, HAZ-006).
-**Status**: OPEN — F1–F7 fixed on the branch, not merged, not deployed. *Pending owner approval.*
+**Status**: OPEN — F1–F7 fixed on the branch, not merged, not deployed. *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).*
 
 Requirements: SRS Addendum M (REQ-SAFE-073 .. REQ-SAFE-077). Hazards: HAZ-011, HAZ-006, HAZ-014, HAZ-002, HAZ-007,
 HAZ-001, HAZ-004, HAZ-005, HAZ-009, HAZ-010, HAZ-027 and HAZ-028 (new; RMF Addendum M). HAZ-029 not used. Risk
@@ -80,7 +80,7 @@ also save the mask again through `persist()` and cause the same 409 on the next 
   50 passed (1 deselected as in CI). The earlier failure `test_encryption.py::TestEncryptedRedisClient::
   test_set_get_encrypted_value` did not occur in this run (not changed by this work).
 
-## 3. Decisions and limits (proposed — *Pending owner approval*)
+## 3. Decisions and limits (proposed — *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)*)
 
 - **D1 — DICOM-SEG refused (501)** until the source series geometry is stored with the segmentation (UIDs, position
   and orientation per slice, pixel spacing, patient identity) and the mapping NIfTI grid ↔ DICOM frames is verified.
@@ -97,7 +97,7 @@ also save the mask again through `persist()` and cause the same 409 on the next 
 
 ## 4. Open — owner actions
 
-1. Severity (Major proposed), HAZ-028 severity S4 / probability P4 → P2, and decisions D1–D5. *Pending owner approval.*
+1. Severity (Major proposed), HAZ-028 severity S4 / probability P4 → P2, and decisions D1–D5. *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).*
 2. **RC-133, 3 mm rule (not changed):** measured centre to centre, a lesion of 3 voxels at 1 mm gives 2 mm. Keep, or
    measure edge to edge (3 mm for that lesion)?
 3. Re-measure the false-candidate rate on the new matching rule (D2) — needs cloud spend; your approval first.
@@ -107,4 +107,4 @@ also save the mask again through `persist()` and cause the same 409 on the next 
 
 ## Addendum 2026-12-16: assistant card refreshed (RC-117)
 
-The first CI run of PR #95 turned the agent-card check (RC-117, `test_cards.py`) red: F4 (RC-153) changed the matching rule, so the RC-061 rate asset no longer equals the rule and `assistant_rate_sentence()` withholds the measured rate; the ms-clinical-mcp server instructions therefore changed (one sentence, more conservative: every candidate is treated as unconfirmed). This is the intended behaviour, and the control caught it as designed. Card `ms-clinical-assistant` refreshed to version 2026-12-16.1 with its change-log entry (T-3 change, RVP-AGT-001: R-3 = CI run 49713739581; A-1..A-3 offline suites green; A-4 not applicable, no model change; `approved_by` left for the owner). Local run of `tests/agent_platform`: 618 passed, 4 skipped. *Pending owner approval.*
+The first CI run of PR #95 turned the agent-card check (RC-117, `test_cards.py`) red: F4 (RC-153) changed the matching rule, so the RC-061 rate asset no longer equals the rule and `assistant_rate_sentence()` withholds the measured rate; the ms-clinical-mcp server instructions therefore changed (one sentence, more conservative: every candidate is treated as unconfirmed). This is the intended behaviour, and the control caught it as designed. Card `ms-clinical-assistant` refreshed to version 2026-12-16.1 with its change-log entry (T-3 change, RVP-AGT-001: R-3 = CI run 49713739581; A-1..A-3 offline suites green; A-4 not applicable, no model change; `approved_by` left for the owner). Local run of `tests/agent_platform`: 618 passed, 4 skipped. *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).*

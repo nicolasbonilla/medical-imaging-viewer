@@ -8,13 +8,13 @@ PRB-036. GitHub Issue: not raised — owner action.*
 was checked in the code before any change. Branch `fix/app-review-2026-12` (local, not pushed).
 **Date**: 2026-12-16
 **Version**: branch `fix/app-review-2026-12` @ `954f0df` (the defects pre-exist on `main`)
-**Severity**: **Major** proposed — *Pending owner approval*. Brush work lost without a question or stored as an
+**Severity**: **Major** proposed — *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)*. Brush work lost without a question or stored as an
 assumed 256 × 256 × 1 record, strokes marked saved that were not, a saved segmentation drawn and painted over another
 image (HAZ-028, HAZ-006); a zone map stretched over another matrix (HAZ-005); a lesion table and a report that look
 current while they are not, readings dropped in silence (HAZ-008, HAZ-003); longitudinal results of another pair and an
 overlay not marked as unregistered (HAZ-007); stale 3D volumes (HAZ-009); an in-browser screening score read with the
 wrong rule (HAZ-004, Class C, off by default).
-**Status**: OPEN — items 1–16 fixed on the branch, not merged, not deployed. *Pending owner approval.*
+**Status**: OPEN — items 1–16 fixed on the branch, not merged, not deployed. *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).*
 
 Requirements: SRS Addendum N (REQ-SAFE-078 .. REQ-SAFE-082). Hazards: HAZ-028, HAZ-006, HAZ-005, HAZ-008, HAZ-003,
 HAZ-007, HAZ-009, HAZ-004 (all existing; RMF Addendum N). **HAZ-029 and HAZ-030 not used.** Risk controls:
@@ -96,7 +96,7 @@ navigation without the unsaved-work question (`handleBack` asks; the breadcrumbs
   the manifest gate on the rc162 test names (fixed as above; `test_risk_control_manifest.py` then 905 passed);
   `tests/security` 142 passed, 5 xfailed; `tests/services` 50 passed (1 deselected as in CI).
 
-## 3. Decisions and limits (proposed — *Pending owner approval*)
+## 3. Decisions and limits (proposed — *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)*)
 
 - **D1 — the mask is not lifted above the 2D view.** The confirmation closes the hazard with a smaller change; lifting
   `useSegmentationData` to `ViewerApp` would re-render the whole viewer page on every brush event, would keep a mask
@@ -112,7 +112,7 @@ navigation without the unsaved-work question (`handleBack` asks; the breadcrumbs
 
 ## 4. Open — owner actions
 
-1. Severity (Major proposed); hazards and controls of RMF Addendum N; decisions D1–D5. *Pending owner approval.*
+1. Severity (Major proposed); hazards and controls of RMF Addendum N; decisions D1–D5. *N. G. Bonilla Vargas — approved 2026-12-16 (PR #95).*
 2. Breadcrumbs of the page header leave the viewer without the unsaved-work question (in-app navigation). Proposed:
    the same question through a router blocker.
 3. Server: send visit 2 registered onto visit 1 so the overlay can be fused in one grid (D3).

@@ -68,10 +68,10 @@
 | 1.28 (draft) | 2026-12-01 | Development Team | Addendum I — the 2024 McDonald rule for people older than 50 years or with vascular risk or migraine: cause (p) (HAZ-008), RC-138; SRS Addendum I (REQ-SAFE-064); branch `feat/mcdonald-2024-over-50`, not merged, not deployed. **N. G. Bonilla Vargas — approved 2026-12-02 (PR #91).** |
 | 1.29 (draft) | 2026-12-04 | Development Team | Addendum J — periventricular review zones and the Research page: HAZ-026 (new), RC-139; branch `feat/p1-zone-review-aid`, merged into `main` by PR #92 (`f506270`) and published (*corrected 2026-12-16, PRB-038: the row said "not merged, not deployed"; the acceptability of HAZ-026 stays proposed*). N. G. Bonilla Vargas — approved 2026-12-04 (PR #92) |
 | 1.30 (draft) | 2026-12-12 | Development Team | Addendum K — paper 2 v4, changes F3 and F4: causes (s) and (t) (HAZ-008), RC-141, RC-142; SRS Addendum K (REQ-SAFE-066, REQ-SAFE-067); branch `feat/p2-f3-f4-region-qualifier`, merged into `main` by PR #94 (`ff27a80`) and published — server image `ff27a80`, checked 2026-12-15 (*corrected 2026-12-16, PRB-038: the row said "not merged, not deployed"*). N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). |
-| 1.31 (draft) | 2026-12-15 | Development Team | Addendum L — server security review of 2026-12-15 (PRB-035): causes (u)–(ag) (HAZ-010, HAZ-009), HAZ-027 (new: disclosure of patient identifiers outside the intended users), RC-143..RC-149; SRS Addendum L (REQ-SAFE-068..072); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
-| 1.32 (draft) | 2026-12-16 | Development Team | Addendum M — clinical-chain review of 2026-12-15 (PRB-036): causes (ah)–(ar) (HAZ-011, HAZ-006, HAZ-014, HAZ-002, HAZ-007, HAZ-001, HAZ-004, HAZ-005, HAZ-009, HAZ-010, HAZ-027), HAZ-028 (new: integrity of the stored segmentation record and its analysis), RC-150..RC-156; SRS Addendum M (REQ-SAFE-073..077); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
-| 1.33 (draft) | 2026-12-16 | Development Team | Addendum N — viewer, segmentation and review findings of the 2026-12-15 review (PRB-037): causes (as)–(bf) (HAZ-028, HAZ-006, HAZ-005, HAZ-008, HAZ-003, HAZ-007, HAZ-009, HAZ-004), RC-157..RC-163; no new hazard (HAZ-029, HAZ-030 not used); SRS Addendum N (REQ-SAFE-078..082); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
-| 1.34 (draft) | 2026-12-16 | Development Team | Addendum O — release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038): causes (bg)–(bs) (HAZ-029 new: the running software is not the verified one; HAZ-027, HAZ-010, HAZ-001, HAZ-013, HAZ-012, HAZ-028), RC-164..RC-168; RC-139, RC-141 and RC-142 added to the test manifest with their real tests and negative controls; rows 1.29 and 1.30 corrected as a fact (PR #92 and PR #94 merged and published; the proposed acceptabilities of HAZ-020..HAZ-026 unchanged); SRS Addendum O (REQ-SAFE-083..086); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
+| 1.31 (draft) | 2026-12-15 | Development Team | Addendum L — server security review of 2026-12-15 (PRB-035): causes (u)–(ag) (HAZ-010, HAZ-009), HAZ-027 (new: disclosure of patient identifiers outside the intended users), RC-143..RC-149; SRS Addendum L (REQ-SAFE-068..072); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
+| 1.32 (draft) | 2026-12-16 | Development Team | Addendum M — clinical-chain review of 2026-12-15 (PRB-036): causes (ah)–(ar) (HAZ-011, HAZ-006, HAZ-014, HAZ-002, HAZ-007, HAZ-001, HAZ-004, HAZ-005, HAZ-009, HAZ-010, HAZ-027), HAZ-028 (new: integrity of the stored segmentation record and its analysis), RC-150..RC-156; SRS Addendum M (REQ-SAFE-073..077); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
+| 1.33 (draft) | 2026-12-16 | Development Team | Addendum N — viewer, segmentation and review findings of the 2026-12-15 review (PRB-037): causes (as)–(bf) (HAZ-028, HAZ-006, HAZ-005, HAZ-008, HAZ-003, HAZ-007, HAZ-009, HAZ-004), RC-157..RC-163; no new hazard (HAZ-029, HAZ-030 not used); SRS Addendum N (REQ-SAFE-078..082); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
+| 1.34 (draft) | 2026-12-16 | Development Team | Addendum O — release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038): causes (bg)–(bs) (HAZ-029 new: the running software is not the verified one; HAZ-027, HAZ-010, HAZ-001, HAZ-013, HAZ-012, HAZ-028), RC-164..RC-168; RC-139, RC-141 and RC-142 added to the test manifest with their real tests and negative controls; rows 1.29 and 1.30 corrected as a fact (PR #92 and PR #94 merged and published; the proposed acceptabilities of HAZ-020..HAZ-026 unchanged); SRS Addendum O (REQ-SAFE-083..086); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 
 ---
 
@@ -703,7 +703,7 @@ All identified risks have been evaluated and are either ACCEPTABLE or ALARP with
 | Account and registry exposure (PRB-020, PRB-021 — 2026-10-28, DRAFT) | Owner only (production was not contacted): (1) review every production account and deactivate self-registered or unknown ones (PRB-002 also wrote 62 test accounts); (2) establish from production access logs whether `GET /patients` or `/patients/search` were called by VIEWER or self-registered accounts, and decide on a GDPR art. 33 assessment; (3) approve the decision: self-registration off by default and never in production | **CRITICAL** | Before the next deployment |
 | Care-team backfill before deployment (PRB-021, PRB-023 — review of PR #70, DRAFT) | Owner only, BEFORE deploying the backend: run `scripts/owner/prb021_backfill_creator_care_team.py` (dry run, read the plan, then --apply with the word ASSIGN; keep the backup), then assign the remaining treating clinicians; otherwise clinicians see no patients after the deployment | **CRITICAL** | Before the next deployment |
 | Validation logs may hold typed passwords (PRB-020, review of PR #70) | Owner: if production logs are kept, check "Request validation failed" entries for password `input` values and restrict or delete them | HIGH | Before the next deployment |
-| Input-validation middleware (PRB-020 known issue, re-review of PR #70) | Before re-enabling it (today every path is bypassed): remove `value_sample` from the SQL/XSS/command validators or never validate password fields — otherwise passwords containing a listed keyword are written to the audit log. *2026-12-15 (PRB-035 F2, RC-147, branch `fix/app-review-2026-12`, Pending owner approval): both done (`value_sample` removed; passwords, tokens and credential blobs never validated); the middleware now runs on every route in detection mode (logs, does not block); blocking waits for a false-positive study (PRB-035 D2) and PRB-032 C1–C5* | HIGH | Precondition met on branch; blocking open |
+| Input-validation middleware (PRB-020 known issue, re-review of PR #70) | Before re-enabling it (today every path is bypassed): remove `value_sample` from the SQL/XSS/command validators or never validate password fields — otherwise passwords containing a listed keyword are written to the audit log. *2026-12-15 (PRB-035 F2, RC-147, branch `fix/app-review-2026-12`, N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)): both done (`value_sample` removed; passwords, tokens and credential blobs never validated); the middleware now runs on every route in detection mode (logs, does not block); blocking waits for a false-positive study (PRB-035 D2) and PRB-032 C1–C5* | HIGH | Precondition met on branch; blocking open |
 | MRN conflict signal (PRB-027 B) | Owner decision on the proposed wording and audit of MRN conflicts | MEDIUM | Owner decision |
 | Account lifecycle (PRB-020 §7, PRB-024) | Role and active flag travel in the access token (a change takes effect at the next sign-in); no invitation or e-mail verification; no user-management page — proposed CAPA | HIGH | Owner decision |
 | Labelling claims (PRB-022 rows 10–15) | Verify the production TLS policy and correct the "TLS 1.3 enforced" and "JWT RS256" statements; decide the regulatory-status wording on the sign-in page; link or remove the Privacy / Terms / Cookie links and the social sign-in buttons | HIGH | Owner decision |
@@ -1522,7 +1522,7 @@ Residual risk and limits (proposed). (1) Post hoc rule: derived after seeing the
 
 Residual risk and limits (proposed). (1) The study's numbers are provisional and come from research volunteers at 3 T; the effect of each change on the study's rates has not been measured yet (a re-run on the reserve people, never on the article's people, is planned). (2) RC-141 removes regions, not coordinates: the assistant still receives lesion centroids and volumes. (3) RC-142 is a sentence: a reader who confirms without reading is not stopped by it; it does not replace the review it qualifies.
 
-## Addendum L — Server security review of 2026-12-15 (Pending owner approval)
+## Addendum L — Server security review of 2026-12-15 (N. G. Bonilla Vargas — approved 2026-12-16 (PR #95))
 
 *Proposed 2026-12-15 on branch `fix/app-review-2026-12`; not merged, not deployed. SRS Addendum L (REQ-SAFE-068 ..
 REQ-SAFE-072); problem report PRB-035 (twelve findings F1–F12, each confirmed in the code at `main` @ `ff27a80`).
@@ -1568,7 +1568,7 @@ once published, and the signed upload conditions need the bucket CORS to allow t
 Document uploads do not yet carry the signed conditions. (7) Sign-in is limited per address: a hospital behind one
 address shares the budget.
 
-## Addendum M — Clinical-chain review of 2026-12-15 (Pending owner approval)
+## Addendum M — Clinical-chain review of 2026-12-15 (N. G. Bonilla Vargas — approved 2026-12-16 (PR #95))
 
 *Proposed 2026-12-16 on branch `fix/app-review-2026-12`; not merged, not deployed. SRS Addendum M (REQ-SAFE-073 ..
 REQ-SAFE-077); problem report PRB-036 (findings F1–F7, each checked in the code at `cdc4947`). Nothing in this addendum
@@ -1616,7 +1616,7 @@ measured centre to centre (RC-133) is unchanged by the owner's decision: a lesio
 (5) DICOM-SEG export stays unavailable until the source series geometry is stored. (6) Document uploads with the signed
 conditions need the bucket CORS to allow their headers (owner action, as RC-148).
 
-## Addendum N — Viewer, segmentation and review findings of the 2026-12-15 review (Pending owner approval)
+## Addendum N — Viewer, segmentation and review findings of the 2026-12-15 review (N. G. Bonilla Vargas — approved 2026-12-16 (PR #95))
 
 *Proposed 2026-12-16 on branch `fix/app-review-2026-12`; not merged, not deployed. SRS Addendum N (REQ-SAFE-078 ..
 REQ-SAFE-082); problem report PRB-037 (items 1–16, each checked in the code at `954f0df`). Nothing in this addendum is
@@ -1661,7 +1661,7 @@ overlay needs the server to send visit 2 resampled (PRB-037 D3). (3) The mask is
 clinician is asked to save or discard (PRB-037 D1). (4) An in-browser screening model with another output name gives no
 score until renamed (feature off). Residual (1) of Addendum M is closed by RC-163.
 
-## Addendum O — Release, configuration, libraries, languages and texts of the 2026-12-15 review (Pending owner approval)
+## Addendum O — Release, configuration, libraries, languages and texts of the 2026-12-15 review (N. G. Bonilla Vargas — approved 2026-12-16 (PR #95))
 
 *Proposed 2026-12-16 on branch `fix/app-review-2026-12`; not merged, not deployed. SRS Addendum O (REQ-SAFE-083 ..
 REQ-SAFE-086); problem report PRB-038 (findings 1–24, each checked in the code and configuration at `356b36e`). Nothing
