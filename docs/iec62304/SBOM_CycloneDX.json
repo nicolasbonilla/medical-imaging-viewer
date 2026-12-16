@@ -197,8 +197,8 @@
     {
       "type": "library",
       "name": "nilearn",
-      "version": "0.14.1",
-      "purl": "pkg:pypi/nilearn@0.14.1",
+      "version": "0.13.1",
+      "purl": "pkg:pypi/nilearn@0.13.1",
       "scope": "required",
       "properties": [{ "name": "iec62304:safety-class", "value": "C" }, { "name": "iec62304:soup-id", "value": "SOUP-BE-020" }]
     },

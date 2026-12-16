@@ -91,7 +91,8 @@ mcp==1.30.0
 webauthn==2.2.0
 
 # Atlas-based brain region classification (Harvard-Oxford via nilearn)
-# PRB-038: exact (test environment version)
-nilearn==0.14.1
+# PRB-038: exact. 0.13.1 = what ">=0.10.0" resolved to in the deployed image (newest release that accepts
+# pandas==2.2.2; 0.14.x needs pandas>=2.3.0 and made the install fail in CI). Verified by the CI suite.
+nilearn==0.13.1
 
 # Testing: pytest and pytest-asyncio are in requirements-test.txt (PRB-038: not shipped in the server image).
