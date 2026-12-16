@@ -93,3 +93,7 @@ No finding was false: all twelve were confirmed in the code at `ff27a80`.
    The operator script `scripts/verify_isbi_migration.py` answered the CAPTCHA with the leaked `challenge_text`; it no
    longer works after this change (left unchanged).
 6. Strict input validation (D2) and a stronger CAPTCHA (D5).
+
+## Addendum 2026-12-16: integration-test fixture after the first CI run
+
+The first CI run of PR #95 failed 13 integration tests (`tests/integration`, not run locally before) with 401: their shared `async_client` fixture signs a token for an account (`test-user-001`) that exists in no user store, and RC-143 now refuses such a token on every request — the control working as designed. The fixture now places that account (active, admin, the token's role) in an in-memory user store, both as the routes' `get_user_storage` and as the RC-143 account reader, and removes both afterwards; nothing reaches a cloud service. Production code unchanged. Local run: integration 25 passed, 1 failing only because the local environment lacks `webauthn` (installed in CI); security suite 142 passed, 5 expected failures. Lesson: the integration directory is part of the offline suite to run before a push. *Pending owner approval.*
