@@ -2022,8 +2022,8 @@
         "frontend/src/pages/ResearchPage.rc139.test.tsx"
       ],
       "requirement": "REQ-SAFE-065",
-      "change": "PR #92 (merged into main f506270, published); tests renamed rc139 by PRB-038 (assertions unchanged)",
-      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "change": "PR #92 (merged into main f506270, published); tests renamed rc139 by PRB-038 (assertions unchanged) and one test added for the lesion-count fail-closed branch",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC139_M1_count_mismatch_attached, RC139_M2_centroid_mismatch_attached, RC139_M3_status_overstated); baseline 87 passed, restored 87 passed / 0 failed. A first run on a457c90 left RC139_M1 undetected (the lesion-count fail-closed branch had no test since PR #92): test_rc139_annotate_result_fails_closed_on_a_lesion_count_mismatch added in 19409e3, then every mutation run again.",
       "note": "N. G. Bonilla Vargas — approved 2026-12-04 (PR #92). Added to the manifest by PRB-038 (the control had no entry); the binding and the negative controls are Pending owner approval."
     },
     "RC-141": {
@@ -2036,7 +2036,7 @@
       ],
       "requirement": "REQ-SAFE-066",
       "change": "PR #94 (merged into main ff27a80, published; server image ff27a80, checked 2026-12-15)",
-      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 1 of 1 mutations for this control detected (RC141_M1_unconfirmed_regions_given); baseline 87 passed, restored 87 passed / 0 failed.",
       "note": "N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). Added to the manifest by PRB-038 (the control had no entry); the binding and the negative controls are Pending owner approval."
     },
     "RC-142": {
@@ -2049,7 +2049,7 @@
       ],
       "requirement": "REQ-SAFE-067",
       "change": "PR #94 (merged into main ff27a80, published; server image ff27a80, checked 2026-12-15)",
-      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 1 of 1 mutations for this control detected (RC142_M1_region_line_without_qualifier); baseline 87 passed, restored 87 passed / 0 failed.",
       "note": "N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). Added to the manifest by PRB-038 (the control had no entry); the binding and the negative controls are Pending owner approval."
     },
     "RC-164": {
@@ -2062,7 +2062,7 @@
       ],
       "requirement": "REQ-SAFE-083",
       "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
-      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 6 of 6 mutations for this control detected (RC164_M1_assets_not_immutable, RC164_M2_pages_cached_an_hour, RC164_M3_no_referrer_policy, RC164_M4_camera_allowed, RC164_M5_csp_without_wasm, RC164_M6_csp_without_api_origin); baseline 87 passed, restored 87 passed / 0 failed.",
       "note": "Pending owner approval. Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
     },
     "RC-165": {
@@ -2075,7 +2075,7 @@
       ],
       "requirement": "REQ-SAFE-084",
       "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
-      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 8 of 8 mutations for this control detected (RC165_M1_passkey_domain_not_set, RC165_M2_no_session_affinity, RC165_M3_pyjwt_floating, RC165_M4_python_jose_back, RC165_M5_pytest_in_server_image, RC165_M6_ci_unit_job_without_pins, RC165_M7_sbom_differs, RC165_M8_checklist_without_passkey_settings); baseline 87 passed, restored 87 passed / 0 failed. A first run on a457c90 left RC165_M6 and RC165_M7 undetected (the CI check accepted a comment naming requirements-test.txt; the SBOM check read the version field, not the purl): both tests strengthened in 19409e3, then every mutation run again.",
       "note": "Pending owner approval. Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
     },
     "RC-166": {
@@ -2092,7 +2092,7 @@
       ],
       "requirement": "REQ-SAFE-085",
       "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
-      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 12 of 12 mutations for this control detected (RC166_M1_language_fixed_to_english, RC166_M2_regional_language_not_mapped, RC166_M3_missing_key_in_german, RC166_M4_spanish_without_accents, RC166_M5_performance_claim_in_text, RC166_M6_short_regulatory_status, RC166_M7_unavailable_label, RC166_M8_recommended_label_back, RC166_M9_passkey_message_english, RC166_M10_server_tool_claim, RC166_M11_class_c_service_claim, RC166_M12_short_disclaimer_in_results); baseline 87 passed, restored 87 passed / 0 failed.",
       "note": "Pending owner approval. Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
     },
     "RC-167": {
@@ -2108,7 +2108,7 @@
       ],
       "requirement": "REQ-SAFE-086",
       "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
-      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 9 of 9 mutations for this control detected (RC167_M1_no_default_timeout, RC167_M2_timeout_message_raw, RC167_M3_mask_download_bounded, RC167_M4_tracking_failure_silent, RC167_M5_http_status_line_shown, RC167_M6_calm_ms_always_shown, RC167_M7_pacs_tracking_silent, RC167_M8_pacs_no_background_notice, RC167_M9_dead_study_search_back); baseline 87 passed, restored 87 passed / 0 failed.",
       "note": "Pending owner approval. Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
     },
     "RC-168": {
@@ -2122,7 +2122,7 @@
       ],
       "requirement": "REQ-SAFE-078",
       "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
-      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC168_M1_guard_does_nothing, RC168_M2_viewer_does_not_pass_the_question, RC168_M3_breadcrumb_unguarded, RC168_M4_user_menu_unguarded); baseline 87 passed, restored 87 passed / 0 failed.",
       "note": "Pending owner approval. Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
     }
   },

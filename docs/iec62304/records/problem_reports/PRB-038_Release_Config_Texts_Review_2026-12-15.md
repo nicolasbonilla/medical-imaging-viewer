@@ -20,7 +20,7 @@ disk). *Pending owner approval.*
 
 Requirements: SRS Addendum O (REQ-SAFE-083 .. REQ-SAFE-086; REQ-SAFE-078 (a) extended). Hazards: **HAZ-029 (new)**,
 HAZ-027, HAZ-010, HAZ-001, HAZ-013, HAZ-012, HAZ-028 (RMF Addendum O). **HAZ-030 not used.** Risk controls: RC-164 ..
-RC-168; RC-139, RC-141 and RC-142 added to the test manifest. Tests: `frontend/src/**/*.prb038.test.ts(x)` (9 files),
+RC-168; RC-139, RC-141 and RC-142 added to the test manifest. Tests: `frontend/src/**/*.prb038.test.ts(x)` (10 files),
 `backend/tests/unit/test_prb038_release_configuration.py`; RC-139 tests renamed `rc139`. Negative controls:
 `scripts/safety/prb038_negative_controls.py`, record
 `docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json`. Browser check:
@@ -109,7 +109,24 @@ and the published cache headers (the hosting rules show them).
 
 ### 2a. Results
 
-RESULTS_PLACEHOLDER
+- **Negative controls** (`scripts/safety/prb038_negative_controls.py`, executed 2026-12-16 on `19409e3`, backend
+  offline per PRB-002): **44 of 44 mutations detected by a failing test** — RC-164: 6, RC-165: 8, RC-166: 12 (one in
+  the Class C service `ai_segmentation_service.py`), RC-167: 9, RC-168: 4, RC-139: 3, RC-141: 1, RC-142: 1; baseline and
+  restored 87 passed / 0 failed, exit 0; restore byte-exact. A first run on `a457c90` detected 41 of 44: the CI check
+  of RC-165 accepted a comment naming `requirements-test.txt` (RC165_M6), the SBOM check read the version field and not
+  the purl (RC165_M7), and the lesion-count fail-closed branch of RC-139 had had no test since PR #92 (RC139_M1). The
+  two tests were strengthened and one test added (`19409e3`, existing assertions unchanged), then every mutation was
+  run again; the record holds the second run.
+- **Client**: `npx tsc --noEmit` clean; whole vitest suite (`--pool=threads`): 140 files passed, 3 skipped; 996 tests
+  passed, 3 skipped, 0 failed; `npx vite build` succeeded (`dist` 62 MB, not tracked).
+- **Server** (offline per PRB-002, as `.github/workflows/ci.yml`, developer environment): `tests/unit` 5223 passed,
+  53 skipped, 0 failed (run before the manifest entries and the strengthened tests; then
+  `test_risk_control_manifest.py` 961 passed, and the two changed files 32 passed); `tests/security` 142 passed,
+  5 xfailed; `tests/services` 50 passed (1 deselected as in CI).
+- **Server, pinned versions** (PyJWT 2.15.1, google-auth 2.47.0, webauthn 2.2.0 first on the import path):
+  `tests/security` and the eight unit files on tokens, sessions and passkeys — 330 passed, 5 xfailed, 0 failed.
+- **Disk**: 1.7 GB free at the start, 1.6 GB at the end; this work added the build output (62 MB, not tracked) and the
+  pinned-version folder (5.2 MB, outside the repository).
 
 ## 3. Decisions and limits (proposed — *Pending owner approval*)
 

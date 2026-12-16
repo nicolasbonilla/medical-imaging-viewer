@@ -1,0 +1,812 @@
+{
+  "executed": "2026-12-16T02:31:58",
+  "tree": "19409e369a3d2fd2fc3718806edae40e81ab584c",
+  "method": "one mutation at a time; each anchor asserted to occur exactly once (LF text); the bound test files of the mutated control run (frontend vitest, threads pool; backend pytest offline per PRB-002); original bytes restored after each mutation, on exit and on signals, and verified at the end; the baseline must pass first",
+  "hash_basis": "sha256 of the UTF-8 text with LF line endings",
+  "class_c_files_mutated": [
+    "backend/app/services/ai_segmentation_service.py"
+  ],
+  "source_sha256": {
+    ".github/workflows/ci.yml": "194c0182fb126f9d6b3c8da34fade4a5ab4e750cc0e4ddc47fb21a50721379a1",
+    "DEPLOYMENT_CHECKLIST.md": "f2ed7788856a84290329aa6fa0c74b58727e1adc8bc8ced4bc6d541339c4c7ad",
+    "backend/app/api/routes/clinical_tools.py": "931b289a42bbea11e1a3ebe0f4966b4796d42ab69e7a8b44cc092812703eae57",
+    "backend/app/mcp/ms_clinical_server.py": "55f15b6f7896de3da43cca0f2981516e296598aae2e5abe65dcfb22e3bae7a87",
+    "backend/app/services/ai_segmentation_service.py": "56e1e78fa0d5d807e344f9065564ec02b3bd3b325ae4c1616d17fa05c6705412",
+    "backend/app/services/periventricular_zones.py": "e7de1e02578dd539a1b234426b2ad4389748c3a1eeac7f10d925835be2ddebc3",
+    "backend/app/services/tool_runner_service.py": "0fc44a20b8044db530e9cd51ab9ca8cab4710cffc7a65082cd6989343e0f431b",
+    "backend/app/services/verified_report.py": "d13989f0f0e4884a6c5d1975ef67aecc7938beeaf19e82b767932c8a9225f987",
+    "backend/requirements.txt": "89c1ab1998bf3927fff10aa2ad0db3cff915c4c374ad980a7ac6db80291cf0c9",
+    "cloudbuild.yaml": "8d50bbebc9d8ab3665903eff2c416d6c067f499e030f44a7bf32931bacd3e6fd",
+    "docs/iec62304/SBOM_CycloneDX.json": "fee24231c549eea35951ca237fdf2094a2a87d79027fe6d55383a2e3668828f3",
+    "firebase.json": "cd48aceef83f4d0673c9f923da2dafe2110319366abb446d954d78d84693bf16",
+    "frontend/src/ViewerApp.tsx": "5915180a34662a18351cc9ffecfae3ea731fb4a8ab1f5dc39ece382745596b8b",
+    "frontend/src/api/study.ts": "070537829b2920af73a4cd58972a9a7bed9197e4ec80b5d3b86bd1651b9317a0",
+    "frontend/src/components/AppHeader.tsx": "dfa63b418e853777f19880f0e10aeae01be48976596c4b61be97411d275d8bac",
+    "frontend/src/components/ClinicalToolsPanel.tsx": "746162bd13a540b7a36dca73d7357d903012d7ab3d03bfcadafc998b1bafa548",
+    "frontend/src/components/SegmentationPanel.tsx": "7d0c7a168544c418c298ee0e9d38372d19de0e5209b1847a729323c7b093a707",
+    "frontend/src/components/UserMenu.tsx": "618f74747ca8f41a11ae54ec9679dd8925c0ba40ffb7e7f2cb375d1cf353c8ac",
+    "frontend/src/hooks/useSegmentationMask.ts": "7da4f9e43ca226b47a1cf4f6728dc98f2edaddb08b499777fae2e1b44d46a13b",
+    "frontend/src/i18n/config.ts": "c26a614533cf4a1b8b1ee40ec7e87f6fc07df756599ae850a9359eb33aa2cb7d",
+    "frontend/src/i18n/locales/de.json": "9b8eb2b08fd8a4b641c4345d775f047d000efa198a55f03daa3560796e329fc4",
+    "frontend/src/i18n/locales/en.json": "c8c7230a9069ee4e411680cf28ad039fe922cbfd5a6ba26d02e2df2dcaaa1154",
+    "frontend/src/i18n/locales/es.json": "fadb59cfbf8d3b4c276ce0daee99130761a65456444075b3c04e6d8d3bb3d1bc",
+    "frontend/src/pages/LoginPage.tsx": "83db12b14445b9a2e3c73f7a8448b25b20d6df36f8db6d1c087a8e79bf752ea1",
+    "frontend/src/pages/PACSBrowserPage.tsx": "5ec8a237ee7f828d954f8725dba0c1943fd95f0bad6da7d68538bdf1ce38300b",
+    "frontend/src/pages/ResearchPage.tsx": "30d8745553169075049c761638697f35b20349360757fa958a1d715fa3330459",
+    "frontend/src/services/apiClient.ts": "092dcc9cccfaffb8149c0d8de81d8f2cd576e76be57b652c4a414eb76d2f405b"
+  },
+  "test_sha256": {
+    "backend/tests/unit/test_periventricular_zones.py": "054d8f02b247e34008a6e3cf7323e9ff68f9d410eca637d20a1c48c2bfab8150",
+    "backend/tests/unit/test_prb038_release_configuration.py": "9bfd6be46079dcc4222c2e7660502ff9b45dcda0397500ba1be08d6c32d38534",
+    "backend/tests/unit/test_rc141_rc142_paper2_f3_f4.py": "be739864da0afcb63e41f2ed5f13e3d975345cb1f73539c53c4e9b9dd2d45bbc",
+    "frontend/src/ViewerApp.prb038.test.tsx": "09779064b34078dba99b25092a8492729fd7385231c85e8702e1a10a6389f685",
+    "frontend/src/components/AppHeader.prb038.test.tsx": "9248a6c3f8c6a22d4bd7c974e955a356cc48757b1871cc2646cb158afa4e914b",
+    "frontend/src/components/ClinicalToolsPanel.prb038.test.tsx": "9c86c58f5f9bd426cd4c729dc98775fc02b93727208f6a3d85f56e3b7718be9f",
+    "frontend/src/components/SegmentationPanel.prb038.test.tsx": "aa69f0ea0c473b655a426ccfc75bd7508c9fa266b1c331905124e24081679ad1",
+    "frontend/src/config/hosting.prb038.test.ts": "7d0abb3531933dc5e5f053358966bb7121c8db59dfd89e322ac43887c28fc1fa",
+    "frontend/src/i18n/config.prb038.test.tsx": "eb160aa9f1cd5b76eea43fdd731f42b4bd07e4140f8de86abfe4a3ef08b8aea1",
+    "frontend/src/i18n/locales.prb038.test.ts": "bebef7f32185cb3ee98ca074e17dda273d3dad6fbccba1f774f2e55ed83e0363",
+    "frontend/src/pages/LoginPage.prb038.test.tsx": "1899abc9e077910ce33145e173b6e049b8d6faeb9d9ace372aeb5d2c2abec675",
+    "frontend/src/pages/PACSBrowserPage.prb038.test.tsx": "5332c8e4d61dfde13b286b0f57522ec82f700e7ad3fa9c89bc394e9394afa4ec",
+    "frontend/src/pages/ResearchPage.rc139.test.tsx": "bcc12758e7f772fd6b593ce05a7546e2c245fd3e835e187391a1fd59c740554a",
+    "frontend/src/services/apiClient.prb038.test.tsx": "15aaac33c3052e2a34f8d4c52fa4e76475ca54956b5331b92e8d8e01161a2531"
+  },
+  "tests": [
+    "backend/tests/unit/test_periventricular_zones.py",
+    "backend/tests/unit/test_prb038_release_configuration.py",
+    "backend/tests/unit/test_rc141_rc142_paper2_f3_f4.py",
+    "frontend/src/ViewerApp.prb038.test.tsx",
+    "frontend/src/components/AppHeader.prb038.test.tsx",
+    "frontend/src/components/ClinicalToolsPanel.prb038.test.tsx",
+    "frontend/src/components/SegmentationPanel.prb038.test.tsx",
+    "frontend/src/config/hosting.prb038.test.ts",
+    "frontend/src/i18n/config.prb038.test.tsx",
+    "frontend/src/i18n/locales.prb038.test.ts",
+    "frontend/src/pages/LoginPage.prb038.test.tsx",
+    "frontend/src/pages/PACSBrowserPage.prb038.test.tsx",
+    "frontend/src/pages/ResearchPage.rc139.test.tsx",
+    "frontend/src/services/apiClient.prb038.test.tsx"
+  ],
+  "baseline": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 87,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "mutations": {
+    "RC164_M1_assets_not_immutable": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "rc164 only the fingerprinted /assets/ files are cached for a year, immutable"
+      ],
+      "reintroduces": "the fingerprinted build files are cached for an hour only (no year, no immutable)",
+      "tests": [
+        "frontend/src/config/hosting.prb038.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:32:18",
+      "detected": true
+    },
+    "RC164_M2_pages_cached_an_hour": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "rc164 every page and every file that is not a fingerprinted build file is revalidated (no-cache)"
+      ],
+      "reintroduces": "index.html and the other unversioned files are cached for an hour (an old client after a release)",
+      "tests": [
+        "frontend/src/config/hosting.prb038.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:32:21",
+      "detected": true
+    },
+    "RC164_M3_no_referrer_policy": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "rc164 security headers on every response: referrer, permissions, frame, type sniffing, isolation"
+      ],
+      "reintroduces": "the full address (with patient and study ids) is sent as referrer to other origins",
+      "tests": [
+        "frontend/src/config/hosting.prb038.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:32:25",
+      "detected": true
+    },
+    "RC164_M4_camera_allowed": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "rc164 security headers on every response: referrer, permissions, frame, type sniffing, isolation"
+      ],
+      "reintroduces": "the camera permission is not switched off",
+      "tests": [
+        "frontend/src/config/hosting.prb038.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:32:29",
+      "detected": true
+    },
+    "RC164_M5_csp_without_wasm": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "rc164 content security policy on every response, with the sources the app needs and nothing wider"
+      ],
+      "reintroduces": "the CSP blocks WebAssembly compilation (the in-browser AI of the viewer)",
+      "tests": [
+        "frontend/src/config/hosting.prb038.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:32:34",
+      "detected": true
+    },
+    "RC164_M6_csp_without_api_origin": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc164 content security policy on every response, with the sources the app needs and nothing wider",
+        "rc164 the API origin of the CSP is the one the production build calls"
+      ],
+      "reintroduces": "the CSP leaves out the API origin the production build calls",
+      "tests": [
+        "frontend/src/config/hosting.prb038.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:32:37",
+      "detected": true
+    },
+    "RC165_M1_passkey_domain_not_set": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 20,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc165_passkeys_are_bound_to_the_domain_users_open"
+      ],
+      "reintroduces": "the server keeps the web.app passkey domain while users open app.mstool-ai.com",
+      "tests": [
+        "backend/tests/unit/test_prb038_release_configuration.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:32:43",
+      "detected": true
+    },
+    "RC165_M2_no_session_affinity": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 20,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc165_session_affinity_on_cost_settings_unchanged"
+      ],
+      "reintroduces": "no session affinity on the server",
+      "tests": [
+        "backend/tests/unit/test_prb038_release_configuration.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:32:48",
+      "detected": true
+    },
+    "RC165_M3_pyjwt_floating": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 18,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc165_named_soup_is_pinned_exactly[pyjwt]",
+        "test_rc165_soup_list_and_sbom_record_the_pinned_versions",
+        "test_rc165_versions_recorded_in_requirements"
+      ],
+      "reintroduces": "the token signing library is not pinned (each image build takes the newest release)",
+      "tests": [
+        "backend/tests/unit/test_prb038_release_configuration.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:32:53",
+      "detected": true
+    },
+    "RC165_M4_python_jose_back": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 20,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc165_unused_auth_libraries_removed_and_not_imported"
+      ],
+      "reintroduces": "python-jose (unused, with published advisories) is installed again",
+      "tests": [
+        "backend/tests/unit/test_prb038_release_configuration.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:32:57",
+      "detected": true
+    },
+    "RC165_M5_pytest_in_server_image": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 20,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc165_pytest_is_a_test_requirement_only"
+      ],
+      "reintroduces": "pytest is shipped in the server image",
+      "tests": [
+        "backend/tests/unit/test_prb038_release_configuration.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:33:02",
+      "detected": true
+    },
+    "RC165_M6_ci_unit_job_without_pins": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 20,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc165_ci_jobs_that_run_pytest_install_it"
+      ],
+      "reintroduces": "the CI unit job no longer installs pytest after it left requirements.txt",
+      "tests": [
+        "backend/tests/unit/test_prb038_release_configuration.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:33:07",
+      "detected": true
+    },
+    "RC165_M7_sbom_differs": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 20,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc165_soup_list_and_sbom_record_the_pinned_versions"
+      ],
+      "reintroduces": "the SBOM records another PyJWT version than the one installed",
+      "tests": [
+        "backend/tests/unit/test_prb038_release_configuration.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:33:12",
+      "detected": true
+    },
+    "RC165_M8_checklist_without_passkey_settings": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 20,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc165_deployment_checklist_lists_the_passkey_settings"
+      ],
+      "reintroduces": "the deployment checklist does not list the passkey domain",
+      "tests": [
+        "backend/tests/unit/test_prb038_release_configuration.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:33:18",
+      "detected": true
+    },
+    "RC166_M1_language_fixed_to_english": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 1,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 a stored choice of Spanish starts the app in Spanish",
+        "rc166 a stored choice of German starts the app in German",
+        "rc166 a regional code is reduced to the app language (es-CO -> es)"
+      ],
+      "reintroduces": "the language is fixed to English: the user's choice and the browser language are ignored",
+      "tests": [
+        "frontend/src/i18n/config.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:33:21",
+      "detected": true
+    },
+    "RC166_M2_regional_language_not_mapped": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 a regional code is reduced to the app language (es-CO -> es)"
+      ],
+      "reintroduces": "a regional browser language (es-CO) falls back to English",
+      "tests": [
+        "frontend/src/i18n/config.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:33:25",
+      "detected": true
+    },
+    "RC166_M3_missing_key_in_german": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 6,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 the three languages have exactly the same keys"
+      ],
+      "reintroduces": "a key missing in German (English shown inside the German interface)",
+      "tests": [
+        "frontend/src/i18n/locales.prb038.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:33:29",
+      "detected": true
+    },
+    "RC166_M4_spanish_without_accents": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 6,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 the Spanish and German clinical texts carry their accents and umlauts"
+      ],
+      "reintroduces": "the Spanish clinical texts lose their accents",
+      "tests": [
+        "frontend/src/i18n/locales.prb038.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:33:34",
+      "detected": true
+    },
+    "RC166_M5_performance_claim_in_text": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 6,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 no performance figure, comparison or \"Recommended\" label for a research tool"
+      ],
+      "reintroduces": "the FLAMeS description carries figures and a comparison again",
+      "tests": [
+        "frontend/src/i18n/locales.prb038.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:33:38",
+      "detected": true
+    },
+    "RC166_M6_short_regulatory_status": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 6,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 the regulatory status is stated in full in every language"
+      ],
+      "reintroduces": "the Spanish regulatory status is shortened",
+      "tests": [
+        "frontend/src/i18n/locales.prb038.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:33:42",
+      "detected": true
+    },
+    "RC166_M7_unavailable_label": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 tools the server does not offer read \"Not enabled on this installation\""
+      ],
+      "reintroduces": "a tool not offered reads \"Unavailable\" (as if broken) and is not translated",
+      "tests": [
+        "frontend/src/components/ClinicalToolsPanel.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:33:46",
+      "detected": true
+    },
+    "RC166_M8_recommended_label_back": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 states the regulatory status in full; no Recommended label, no figure, no comparison"
+      ],
+      "reintroduces": "the \"Recommended\" label is shown on a research tool",
+      "tests": [
+        "frontend/src/components/ClinicalToolsPanel.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:33:51",
+      "detected": true
+    },
+    "RC166_M9_passkey_message_english": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 the passkey messages follow the language (Spanish)"
+      ],
+      "reintroduces": "the passkey message is in English whatever the language",
+      "tests": [
+        "frontend/src/pages/LoginPage.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:33:56",
+      "detected": true
+    },
+    "RC166_M10_server_tool_claim": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 19,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc166_model_texts_shown_to_users_carry_no_performance_claim",
+        "test_rc166_tool_list_has_no_performance_claim_and_states_the_status"
+      ],
+      "reintroduces": "the tool list sent by the server claims state of the art again",
+      "tests": [
+        "backend/tests/unit/test_prb038_release_configuration.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:34:01",
+      "detected": true
+    },
+    "RC166_M11_class_c_service_claim": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 20,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc166_model_texts_shown_to_users_carry_no_performance_claim"
+      ],
+      "reintroduces": "Class C service: the model list claims a comparison with another tool again",
+      "tests": [
+        "backend/tests/unit/test_prb038_release_configuration.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:34:06",
+      "detected": true
+    },
+    "RC166_M12_short_disclaimer_in_results": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 20,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc166_tool_result_disclaimer_states_the_status_in_full"
+      ],
+      "reintroduces": "the result of a tool carries the short disclaimer again",
+      "tests": [
+        "backend/tests/unit/test_prb038_release_configuration.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:34:11",
+      "detected": true
+    },
+    "RC167_M1_no_default_timeout": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "rc167 the shared client waits at most 60 s by default"
+      ],
+      "reintroduces": "a request the server never answers leaves the spinner on screen for ever",
+      "tests": [
+        "frontend/src/services/apiClient.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:34:15",
+      "detected": true
+    },
+    "RC167_M2_timeout_message_raw": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "rc167 a request that runs out of time says so plainly, in the user's language"
+      ],
+      "reintroduces": "a request that runs out of time shows \"timeout of 60000ms exceeded\"",
+      "tests": [
+        "frontend/src/services/apiClient.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:34:20",
+      "detected": true
+    },
+    "RC167_M3_mask_download_bounded": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "rc167 large uploads and downloads have no time limit"
+      ],
+      "reintroduces": "a large mask download is cut at 60 s",
+      "tests": [
+        "frontend/src/services/apiClient.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:34:24",
+      "detected": true
+    },
+    "RC167_M4_tracking_failure_silent": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc167 a task whose progress cannot be read ends as failed with the reason"
+      ],
+      "reintroduces": "a task whose progress cannot be read stays \"running\" for ever",
+      "tests": [
+        "frontend/src/components/ClinicalToolsPanel.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:34:28",
+      "detected": true
+    },
+    "RC167_M5_http_status_line_shown": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc167 a refused run shows the server's reason, not the HTTP status line"
+      ],
+      "reintroduces": "\"Request failed with status code 503\" instead of the server's reason",
+      "tests": [
+        "frontend/src/components/ClinicalToolsPanel.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:34:34",
+      "detected": true
+    },
+    "RC167_M6_calm_ms_always_shown": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "rc167 off by default: the flag is off and the panel is not shown; nothing is requested"
+      ],
+      "reintroduces": "the CALM-MS panel is shown while the server's routes are switched off (404)",
+      "tests": [
+        "frontend/src/components/SegmentationPanel.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:34:39",
+      "detected": true
+    },
+    "RC167_M7_pacs_tracking_silent": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 1,
+      "errors": 0,
+      "failing_tests": [
+        "rc167 an import says it runs in the background; a progress that cannot be read ends the tracking and says so"
+      ],
+      "reintroduces": "a PACS import whose progress cannot be read is polled in silence for ever",
+      "tests": [
+        "frontend/src/pages/PACSBrowserPage.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:34:44",
+      "detected": true
+    },
+    "RC167_M8_pacs_no_background_notice": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 1,
+      "errors": 0,
+      "failing_tests": [
+        "rc167 an import says it runs in the background; a progress that cannot be read ends the tracking and says so"
+      ],
+      "reintroduces": "the PACS import does not say it runs in the background and can take minutes",
+      "tests": [
+        "frontend/src/pages/PACSBrowserPage.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:34:49",
+      "detected": true
+    },
+    "RC167_M9_dead_study_search_back": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "rc167 no call to the study search route the server does not have"
+      ],
+      "reintroduces": "the study search that calls a route the server does not have is back",
+      "tests": [
+        "frontend/src/services/apiClient.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:34:53",
+      "detected": true
+    },
+    "RC168_M1_guard_does_nothing": {
+      "exit": 1,
+      "failed": 4,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc168 a breadcrumb with unsaved strokes: asked; Cancel stays in the viewer with the segmentation open",
+        "rc168 a breadcrumb with unsaved strokes: OK leaves",
+        "rc168 the logo and the research link ask too",
+        "rc168 a breadcrumb, the logo and the research link stay when confirmLeave says no"
+      ],
+      "reintroduces": "every header link leaves the viewer without asking",
+      "tests": [
+        "frontend/src/components/AppHeader.prb038.test.tsx",
+        "frontend/src/ViewerApp.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:35:00",
+      "detected": true
+    },
+    "RC168_M2_viewer_does_not_pass_the_question": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 1,
+      "errors": 0,
+      "failing_tests": [
+        "rc168 a breadcrumb with unsaved strokes: asked; Cancel stays in the viewer with the segmentation open",
+        "rc168 a breadcrumb with unsaved strokes: OK leaves",
+        "rc168 the logo and the research link ask too"
+      ],
+      "reintroduces": "the viewer's header links do not ask (the question is not passed)",
+      "tests": [
+        "frontend/src/ViewerApp.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:35:07",
+      "detected": true
+    },
+    "RC168_M3_breadcrumb_unguarded": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "rc168 a breadcrumb with unsaved strokes: asked; Cancel stays in the viewer with the segmentation open",
+        "rc168 a breadcrumb with unsaved strokes: OK leaves",
+        "rc168 a breadcrumb, the logo and the research link stay when confirmLeave says no"
+      ],
+      "reintroduces": "a breadcrumb link leaves the viewer without asking",
+      "tests": [
+        "frontend/src/components/AppHeader.prb038.test.tsx",
+        "frontend/src/ViewerApp.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:35:14",
+      "detected": true
+    },
+    "RC168_M4_user_menu_unguarded": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "rc168 the user menu: profile and sign out stay when confirmLeave says no"
+      ],
+      "reintroduces": "Profile and Sign out in the user menu drop unsaved work without asking",
+      "tests": [
+        "frontend/src/components/AppHeader.prb038.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:35:19",
+      "detected": true
+    },
+    "RC139_M1_count_mismatch_attached": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc139_annotate_result_fails_closed_on_a_lesion_count_mismatch"
+      ],
+      "reintroduces": "zones are attached although the lesions differ from the classification",
+      "tests": [
+        "backend/tests/unit/test_periventricular_zones.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:35:25",
+      "detected": true
+    },
+    "RC139_M2_centroid_mismatch_attached": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc139_annotate_result_fails_closed_on_a_mismatch"
+      ],
+      "reintroduces": "zones are attached although the lesion centroids differ",
+      "tests": [
+        "backend/tests/unit/test_periventricular_zones.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:35:30",
+      "detected": true
+    },
+    "RC139_M3_status_overstated": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "rc139 states the status as it is and links the public repository"
+      ],
+      "reintroduces": "the Research page presents the manuscript as published",
+      "tests": [
+        "frontend/src/pages/ResearchPage.rc139.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:35:34",
+      "detected": true
+    },
+    "RC141_M1_unconfirmed_regions_given": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc141_unconfirmed_regions_never_reach_the_assistant[None]",
+        "test_rc141_unconfirmed_regions_never_reach_the_assistant[region_status0]",
+        "test_rc141_unconfirmed_regions_never_reach_the_assistant[region_status2]"
+      ],
+      "reintroduces": "the assistant receives the regions of an unreviewed automatic marking",
+      "tests": [
+        "backend/tests/unit/test_rc141_rc142_paper2_f3_f4.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:35:39",
+      "detected": true
+    },
+    "RC142_M1_region_line_without_qualifier": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 7,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc142_region_line_says_what_the_counts_are_not_in_the_same_sentence[en-words0]"
+      ],
+      "reintroduces": "the region line no longer says, in the sentence with the counts, what the counts are not",
+      "tests": [
+        "backend/tests/unit/test_rc141_rc142_paper2_f3_f4.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T02:35:44",
+      "detected": true
+    }
+  },
+  "restored": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 87,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "summary": {
+    "mutations": 44,
+    "detected": 44,
+    "undetected": []
+  }
+}
