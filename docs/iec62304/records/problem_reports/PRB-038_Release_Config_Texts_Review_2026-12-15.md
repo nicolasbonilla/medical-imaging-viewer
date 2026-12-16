@@ -157,3 +157,8 @@ The complete, de-duplicated list of PRB-035 .. PRB-038 is in **CAPA-017 §4**. F
 4. Update the developer environment to the pinned server versions (D3).
 5. Translate the PACS page (found, not changed).
 6. Code review of the text change in the Class C module `ai_segmentation_service.py` (project rule).
+
+
+## Addendum 2026-12-16: client lockfile fixed without a local install
+
+`npm audit fix --package-lock-only --omit=dev` (no `--force`, nothing installed, no disk used) updated `frontend/package-lock.json` within the current major versions. `npm audit --omit=dev --package-lock-only` afterwards: 3 advisories left, all needing a major version jump: react-router / react-router-dom (high; open redirect via backslash in `<Link>`/`useNavigate`; fix = react-router-dom 7) and i18next (moderate, DoS in deepExtend; fix = i18next 27). The critical (protobufjs) and the other high and moderate advisories are closed. The new lockfile was NOT installed locally (1.6 GB free disk): its verification is the CI job (`npm ci`, `tsc --noEmit`, `vitest`, `vite build`) of the pull request; the change must not be merged unless that job is green. Owner decision: the react-router 7 and i18next 27 migrations (each its own change record). *Pending owner approval.*
