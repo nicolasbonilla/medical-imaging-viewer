@@ -2,7 +2,7 @@
  "schema": "mstool.agent-card/1",
  "status": "DRAFT, PENDING owner approval (REQ-AGT-005; RC-117; SOUP-AI-002)",
  "agent_id": "ms-clinical-assistant",
- "card_version": "2026-12-12.1",
+ "card_version": "2026-12-16.1",
  "model": {
   "id": null,
   "control": "client",
@@ -182,8 +182,8 @@
    "source": "backend/app/mcp/imaging_server.py"
   },
   "mcp.ms_clinical_server.instructions": {
-   "sha256": "9d37283d4eedd39f36dccd612fad3c35f862f5fcc15a738f3d376d5a2ec6c990",
-   "chars": 4003,
+   "sha256": "8c2dfd850619d5ab32f085e293f71b8acf277ec9ca0df0997638bedbeab50c9b",
+   "chars": 3835,
    "source": "backend/app/mcp/ms_clinical_server.py"
   },
   "mcp.ms_clinical_server.resource[prompts://ms-longitudinal-workflow]": {
@@ -309,6 +309,12 @@
    "date": "2026-12-12",
    "card_version": "2026-12-12.1",
    "what": "RC-141 (REQ-SAFE-066), DRAFT - PENDING owner approval; paper 2 v4, change F4, whose rule was registered before any study report (PREREG v2.0 §5.6) and met by the study: until a radiologist has confirmed the classified segmentation, get_region_classification returns no classification (`withheld: true`), and summarize_dis_items and analyze_lesions return the lesion measurements without any region (per-lesion region 'withheld until review', no region summary or labels); fail closed when the response does not say the regions are confirmed. The instructions, the workflow resource and the two tool descriptions say so. With the regions of an unreviewed marking, tool-using models drew dissemination in space themselves in 21-26% of healthy people under 50 (provisional). No tool, argument or scope added; one more read of the existing dis-assessment route. Template hashes refreshed.",
+   "approved_by": null
+  },
+  {
+   "date": "2026-12-16",
+   "card_version": "2026-12-16.1",
+   "what": "RC-153 (REQ-SAFE-076, PRB-036 F4), DRAFT - PENDING owner approval (PR #95): the longitudinal matching rule is now an overlap fraction of the smaller lesion (was IoU >= 0.3). The measured false-candidate rate (RC-061) was measured on the IoU rule, so current_rule_parameters() no longer equals its asset and assistant_rate_sentence() withholds it: the server instructions now say 'No measured false-candidate rate is available for this rule: treat every candidate as unconfirmed.' instead of quoting the old figure. More conservative wording only: no tool, argument, scope or data path changed. Re-validation for a T-3 change (RVP-AGT-001): R-3 = CI run 49713739581 (only this template reported); A-1..A-3 offline suites in the same run (620 passed); A-4 not applicable (no model change). Template hash refreshed.",
    "approved_by": null
   }
  ]

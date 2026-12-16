@@ -104,3 +104,7 @@ also save the mask again through `persist()` and cause the same 409 on the next 
 4. `PUT /{id}/labels` and the AI-review confirmation still re-upload the mask (same 409 afterwards).
 5. DICOM-SEG: store the source series geometry, then build and verify the real export (D1).
 6. Bucket CORS must allow the signed headers for document uploads too (as RC-148), or browser uploads fail.
+
+## Addendum 2026-12-16: assistant card refreshed (RC-117)
+
+The first CI run of PR #95 turned the agent-card check (RC-117, `test_cards.py`) red: F4 (RC-153) changed the matching rule, so the RC-061 rate asset no longer equals the rule and `assistant_rate_sentence()` withholds the measured rate; the ms-clinical-mcp server instructions therefore changed (one sentence, more conservative: every candidate is treated as unconfirmed). This is the intended behaviour, and the control caught it as designed. Card `ms-clinical-assistant` refreshed to version 2026-12-16.1 with its change-log entry (T-3 change, RVP-AGT-001: R-3 = CI run 49713739581; A-1..A-3 offline suites green; A-4 not applicable, no model change; `approved_by` left for the owner). Local run of `tests/agent_platform`: 618 passed, 4 skipped. *Pending owner approval.*
