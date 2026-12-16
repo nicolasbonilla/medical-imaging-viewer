@@ -37,7 +37,8 @@ function renderPanel() {
 
 beforeEach(async () => {
   generateReport.mockReset();
-  generateReport.mockResolvedValue({ report_text: 'x', sections: {} });
+  generateReport.mockResolvedValue({ report_id: 'r-1', content: 'Draft.', template_type: 'general', language: 'en',
+    processing_time_ms: 5, model: null, ai_text: 'Draft.' });
   analyzeLesions.mockReset();
   analyzeLesions.mockResolvedValue({ total_count: 3 });
   getDISAssessment.mockReset();

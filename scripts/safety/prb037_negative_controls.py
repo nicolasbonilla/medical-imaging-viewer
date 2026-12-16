@@ -141,8 +141,10 @@ M = {  # name: ([(file, anchor, replacement), ...], what it re-introduces, [boun
         [(LD, "      {annotationError && (\n", "      {false && annotationError && (\n")],
         "a CVS / PRL reading that was not stored is not said", [T["LESIONS"]]),
     "RC160_M4_report_with_unsaved_work": (
-        [(RP, "    if (unsavedSegmentationWork) return;\n", "")],
-        "the report is requested while the open segmentation has changes not saved", [T["REPORT"]]),
+        [(RP, "  const unsavedSegmentationWork = useSegmentationStore(segmentationWorkUnsaved);\n",
+          "  const unsavedSegmentationWork = false;\n")],
+        "the report panel does not see unsaved work: no notice, the button enabled, the report requested",
+        [T["REPORT"]]),
     "RC160_M5_missing_lesion_data_silent": (
         [(RP, "      if (missing.length > 0) {\n        setMissingLesionData(missing);\n        return;\n      }\n", "")],
         "a lesion reading that cannot be read is left out of the report in silence", [T["REPORT"]]),
@@ -339,7 +341,8 @@ def main():
         env = offline_env(tmp)
         res["baseline"] = run(env, tmp, tests)
         print("baseline", res["baseline"]["passed"], "passed", res["baseline"]["failed"], "failed", flush=True)
-        if res["baseline"]["failed"] or res["baseline"]["errors"] or not res["baseline"]["passed"]:
+        if (res["baseline"]["failed"] or res["baseline"]["errors"] or res["baseline"]["exit"] != 0
+                or not res["baseline"]["passed"]):
             raise SystemExit("the baseline must pass before the mutations mean anything")
         try:
             for name, (edits, what, bound) in M.items():
@@ -354,7 +357,9 @@ def main():
                 out = run(env, tmp, bound)
                 out.update({"reintroduces": what, "tests": [test_path(t) for t in bound], "applied": True,
                             "executed": datetime.datetime.now().isoformat(timespec="seconds"),
-                            "detected": bool(out["failed"] or out["errors"] or out["exit"] != 0)})
+                            # a failing test or a test file that did not run; the exit code alone is not taken
+                            # (vitest also exits 1 on an unhandled error outside any assertion)
+                            "detected": bool(out["failed"] or out["errors"])})
                 res["mutations"][name] = out
                 for path in touched:
                     open(path, "wb").write(_RAW[path])
@@ -372,7 +377,7 @@ def main():
     r = res["restored"]
     print(f"restored {r['passed']} passed / {r['failed']} failed | detected {res['summary']['detected']} of "
           f"{res['summary']['mutations']} -> {OUT}")
-    return 1 if undetected or r["failed"] or r["errors"] else 0
+    return 1 if undetected or r["failed"] or r["errors"] or r["exit"] != 0 else 0
 
 
 if __name__ == "__main__":
