@@ -47,6 +47,23 @@ def _canonical(value) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
 
 
+# PRB-036 (RC-153), the one documented difference of the compare answer from the base: the overlap matching rule adds
+# these fields (the match rule, and per change its overlap, confluent / split flags and lesion counts). They are left
+# out of the hash; every other byte of the answer must still be the base's. And the measured false-candidate rate is
+# served from a copy of the asset re-bound to the rule in force (the real one is withheld until it is measured again
+# on the new rule; see tests/unit/rc061_asset_on_rule_in_force.py) — on the base code the copy equals the real asset.
+PRB036_COMPARE_ADDITIONS = frozenset({"match_rule", "confluent_count", "split_count", "overlap_fraction_of_smaller",
+                                      "confluent", "split", "lesions_tp1", "lesions_tp2"})
+
+
+def _without_prb036_additions(value):
+    if isinstance(value, dict):
+        return {k: _without_prb036_additions(v) for k, v in value.items() if k not in PRB036_COMPARE_ADDITIONS}
+    if isinstance(value, list):
+        return [_without_prb036_additions(v) for v in value]
+    return value
+
+
 def route_snapshot():
     from fastapi.testclient import TestClient
     import app.api.routes.segmentation_analysis as sa
@@ -70,6 +87,19 @@ def route_snapshot():
 
         def get_mask(self, sid):
             return {"s1": tp1, "s2": tp2}.get(sid)
+
+        # PRB-036 (RC-151): the analysis routes read the stored version and store analysis fields only
+        def get_current(self, sid):
+            return self.get_loaded(sid)
+
+        def get_current_mask(self, sid):
+            e = self.get_loaded(sid)
+            return e["masks_3d"] if e else None
+
+        def persist_analysis(self, sid, keys, include_modified_at=False):
+            if hasattr(self, "persist"):
+                self.persist(sid)
+            return "firestore"
 
         def get_loaded(self, sid):
             return {"metadata": _Meta(sid), "masks_3d": self.get_mask(sid)} if sid in files else None
@@ -106,7 +136,12 @@ def route_snapshot():
     app.dependency_overrides[get_segmentation_service] = lambda: _Seg()
     app.dependency_overrides[get_storage_service] = lambda: object()
     out = {}
+    import tempfile
+    from app.services import longitudinal_candidate_safety as lcs
+    real_asset, asset_dir = lcs.EVIDENCE_ASSET, tempfile.TemporaryDirectory()
     try:
+        from tests.unit.rc061_asset_on_rule_in_force import write_asset_on_rule_in_force
+        lcs.EVIDENCE_ASSET = write_asset_on_rule_in_force(asset_dir.name)
         client = TestClient(app)
         for acq_name, acq in ACQ_VARIANTS.items():
             for order_name, order in ORDERS.items():
@@ -123,8 +158,11 @@ def route_snapshot():
                         except Exception:  # noqa: BLE001
                             payload = r.text
                         key = f"{route_name}|{acq_name}|{order_name}|{body_name}"
+                        payload = _without_prb036_additions(payload)
                         out[key] = [r.status_code, hashlib.sha256(_canonical(payload).encode("utf-8")).hexdigest()[:16]]
     finally:
+        lcs.EVIDENCE_ASSET = real_asset
+        asset_dir.cleanup()
         for k, v in saved.items():
             if v is not None:
                 setattr(sa, k, v)

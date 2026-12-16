@@ -19,6 +19,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { aiReportAPI } from '@/api/aiReport';
 import { segmentationAPI } from '@/api/segmentation';
 import { useSegmentationStore } from '@/store/useSegmentationStore';
+import { segmentationWorkUnsaved } from '@/utils/unsavedWork';
 import type {
   ReportTemplateType,
   ReportGenerateRequest,
@@ -100,6 +101,10 @@ export const AIReportPanel: React.FC<AIReportPanelProps> = ({
   const [observations, setObservations] = useState('');
   const [report, setReport] = useState<ReportResponse | null>(null);
   const [copied, setCopied] = useState(false);
+  // RC-160 (PRB-037 item 8): the report is of the SAVED mask — while the open segmentation has changes not saved it is
+  // not requested; and a lesion reading that could not be read is said, never left out in silence.
+  const unsavedSegmentationWork = useSegmentationStore(segmentationWorkUnsaved);
+  const [missingLesionData, setMissingLesionData] = useState<string[] | null>(null);
 
   // Fetch available templates
   const { data: templates } = useQuery({
@@ -125,22 +130,28 @@ export const AIReportPanel: React.FC<AIReportPanelProps> = ({
     if (patientAge) findings.patient_age = patientAge;
     if (patientSex) findings.patient_sex = patientSex;
 
+    // RC-160: never a report of a mask other than the one on screen — refused while changes are not saved
+    if (unsavedSegmentationWork) return;
+    setMissingLesionData(null);
+
     // Auto-collect lesion analysis and DIS data from active segmentation
     const activeSegId = useSegmentationStore.getState().currentSegmentation?.segmentation_id;
     if (activeSegId) {
-      try {
-        const [lesionData, disData] = await Promise.all([
-          segmentationAPI.analyzeLesions(activeSegId).catch(() => null),
-          segmentationAPI.getDISAssessment(activeSegId).catch(() => null),
-        ]);
-        if (lesionData) {
-          findings.lesion_analysis = lesionData;
-        }
-        if (disData) {
-          findings.dis_assessment = disData;
-        }
-      } catch {
-        // Continue without lesion data if fetch fails
+      // RC-160: a reading that fails is named and the report is NOT requested (it left the lesion data out silently)
+      const missing: string[] = [];
+      const [lesionData, disData] = await Promise.all([
+        segmentationAPI.analyzeLesions(activeSegId).catch(() => { missing.push('lesion_analysis'); return null; }),
+        segmentationAPI.getDISAssessment(activeSegId).catch(() => { missing.push('dis_assessment'); return null; }),
+      ]);
+      if (missing.length > 0) {
+        setMissingLesionData(missing);
+        return;
+      }
+      if (lesionData) {
+        findings.lesion_analysis = lesionData;
+      }
+      if (disData) {
+        findings.dis_assessment = disData;
       }
     }
 
@@ -356,11 +367,30 @@ export const AIReportPanel: React.FC<AIReportPanelProps> = ({
                 {t('report.deidentificationNote')}
               </p>
 
+              {/* RC-160: why no report is requested */}
+              {unsavedSegmentationWork && (
+                <div data-testid="report-unsaved-segmentation" role="status"
+                     className="p-2 bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 rounded text-xs text-amber-800 dark:text-amber-200">
+                  {t('report.unsavedSegmentation', 'The open segmentation has changes that are not saved. Save it first: the report is written from the saved segmentation.')}
+                </div>
+              )}
+              {missingLesionData && (
+                <div data-testid="report-missing-lesion-data" role="alert"
+                     className="p-2 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded text-xs text-red-700 dark:text-red-300">
+                  {t('report.missingLesionData', {
+                    defaultValue: 'Lesion data missing: {{parts}} could not be read, so the report was not requested. Try again.',
+                    parts: missingLesionData.map((m) => (m === 'lesion_analysis'
+                      ? t('report.partLesionAnalysis', 'the lesion analysis')
+                      : t('report.partDisAssessment', 'the DIS assessment'))).join(', '),
+                  })}
+                </div>
+              )}
+
               {/* Generate button */}
               <button
                 data-testid="report-generate-button"
                 onClick={handleGenerate}
-                disabled={generateMutation.isPending}
+                disabled={generateMutation.isPending || unsavedSegmentationWork}
                 className="w-full px-3 py-2 bg-amber-500 hover:bg-amber-600 disabled:bg-gray-300 dark:disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 shadow-sm"
               >
                 {generateMutation.isPending ? (

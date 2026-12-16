@@ -7,6 +7,8 @@ Compares lesion masks between two timepoints to detect:
 - ENLARGED lesions (in both, TP2 > TP1 by >20%)
 - SHRUNK lesions (in both, TP2 < TP1 by >20%)
 - STABLE lesions (in both, change ≤20%)
+Lesions are the same when their overlap covers >= 50 % of the smaller one (RC-153, PRB-036 F4); a group of several
+TP1 lesions now one is flagged "confluent", one TP1 lesion now several "split" — classified by total volume.
 
 Also computes a timeline of total burden across multiple timepoints.
 
@@ -96,57 +98,81 @@ def _extract_components(mask_3d: np.ndarray, voxel_spacing: tuple[float, float, 
     return components
 
 
-def _match_components(comps_a, comps_b, iou_threshold: float = 0.3):
-    """
-    Match lesions between two timepoints by overlap (IoU), MUTUAL-BEST.
+# RC-153 (REQ-SAFE-076, HAZ-007; PRB-036 F4): two lesions of the two visits are the same lesion when their overlap
+# covers at least this fraction of the SMALLER one. The former rule (mutual-best IoU >= 0.3) made a lesion that grew
+# four-fold (IoU = 1/4 when the old one lies inside the new one) a "resolved" lesion plus a "new" one, and dropped one
+# side of every confluence or split as resolved or new.
+MIN_OVERLAP_FRACTION_OF_SMALLER = 0.5
 
-    A pair (a, b) is matched iff b is a's highest-IoU partner AND a is b's
-    highest-IoU partner (and IoU >= threshold). Mutual-best is the rigorous
-    convention (it is what the lesion-scale registration QC uses): it prevents a
-    large TP2 lesion from greedily "claiming" a small TP1 lesion that actually
-    corresponds to a different component, which would hide a real resolved/new
-    lesion. Returns: matched pairs, unmatched_a (resolved), unmatched_b (new).
+
+def _match_components(comps_a, comps_b, shape, min_overlap_fraction: float = MIN_OVERLAP_FRACTION_OF_SMALLER):
+    """Group the lesions of the two visits by overlap.
+
+    A TP1 lesion `a` and a TP2 lesion `b` are linked when |a ∩ b| >= min_overlap_fraction x min(|a|, |b|). The
+    linked lesions form groups (connected components of the links):
+      - one TP1 lesion, no TP2 lesion  -> resolved;   no TP1 lesion, one TP2 lesion -> new;
+      - otherwise a matched group, classified afterwards by its TOTAL volume (enlarged / shrunk / stable) and flagged
+        `confluent` (several TP1 lesions -> one TP2 region) and/or `split` (one TP1 lesion -> several TP2 ones).
+    Returns (groups, resolved, new): each group is (tp1 components, tp2 components, voxels in common).
     """
     n, m = len(comps_a), len(comps_b)
     if n == 0 or m == 0:
         return [], list(comps_a), list(comps_b)
 
-    sets_a = [set(map(tuple, ca["mask_indices"])) for ca in comps_a]
-    sets_b = [set(map(tuple, cb["mask_indices"])) for cb in comps_b]
+    lab_a = np.zeros(tuple(shape), dtype=np.int32)
+    for i, ca in enumerate(comps_a):
+        idx = ca["mask_indices"]
+        lab_a[idx[:, 0], idx[:, 1], idx[:, 2]] = i + 1
 
-    iou = [[0.0] * m for _ in range(n)]
-    for i in range(n):
-        for j in range(m):
-            inter = len(sets_a[i] & sets_b[j])
-            if inter == 0:
-                continue
-            union = len(sets_a[i] | sets_b[j])
-            if union:
-                iou[i][j] = inter / union
+    inter = {}                                   # (i, j) -> voxels in common
+    for j, cb in enumerate(comps_b):
+        idx = cb["mask_indices"]
+        under = lab_a[idx[:, 0], idx[:, 1], idx[:, 2]]
+        ids, counts = np.unique(under[under > 0], return_counts=True)
+        for i1, c in zip(ids.tolist(), counts.tolist()):
+            inter[(i1 - 1, j)] = int(c)
 
-    best_b_for_a = [max(range(m), key=lambda j: iou[i][j]) for i in range(n)]
-    best_a_for_b = [max(range(n), key=lambda i: iou[i][j]) for j in range(m)]
+    parent = list(range(n + m))                  # union-find over TP1 (0..n-1) and TP2 (n..n+m-1)
 
-    matched = []
-    used_b = set()
-    for i in range(n):
-        j = best_b_for_a[i]
-        if iou[i][j] >= iou_threshold and best_a_for_b[j] == i:
-            matched.append((comps_a[i], comps_b[j], iou[i][j]))
-            used_b.add(j)
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
 
-    matched_a_ids = {mm[0]["id"] for mm in matched}
-    unmatched_a = [ca for ca in comps_a if ca["id"] not in matched_a_ids]
-    unmatched_b = [comps_b[j] for j in range(m) if j not in used_b]
+    for (i, j), c in inter.items():
+        smaller = min(comps_a[i]["voxel_count"], comps_b[j]["voxel_count"])
+        if smaller and c >= min_overlap_fraction * smaller:
+            parent[find(i)] = find(n + j)
 
-    return matched, unmatched_a, unmatched_b
+    members = {}
+    for x in range(n + m):
+        members.setdefault(find(x), []).append(x)
+    groups, resolved, new = [], [], []
+    for xs in members.values():
+        a_idx = [x for x in xs if x < n]
+        b_idx = [x - n for x in xs if x >= n]
+        if not b_idx:
+            resolved.extend(comps_a[i] for i in a_idx)
+        elif not a_idx:
+            new.extend(comps_b[j] for j in b_idx)
+        else:
+            common = sum(inter.get((i, j), 0) for i in a_idx for j in b_idx)
+            groups.append(([comps_a[i] for i in a_idx], [comps_b[j] for j in b_idx], common))
+    groups.sort(key=lambda g: min(c["id"] for c in g[1]))
+    return groups, resolved, new
+
+
+def _weighted_centroid(comps):
+    total = float(sum(c["voxel_count"] for c in comps))
+    return tuple(sum(c["centroid"][k] * c["voxel_count"] for c in comps) / total for k in range(3))
 
 
 def compare_timepoints(
     mask_tp1: np.ndarray,
     mask_tp2: np.ndarray,
     voxel_spacing: tuple[float, float, float],
-    iou_threshold: float = 0.3,
+    min_overlap_fraction: float = MIN_OVERLAP_FRACTION_OF_SMALLER,
     change_threshold: float = 0.20,
     zone_mask: Optional[np.ndarray] = None,
 ) -> dict:
@@ -157,7 +183,8 @@ def compare_timepoints(
         mask_tp1: 3D mask from earlier timepoint (D, H, W).
         mask_tp2: 3D mask from later timepoint (D, H, W).
         voxel_spacing: (dz, dy, dx) in mm.
-        iou_threshold: Minimum IoU to consider same lesion.
+        min_overlap_fraction: Overlap, as a fraction of the smaller lesion, that makes two lesions the same one
+            (RC-153; see _match_components).
         change_threshold: Volume change fraction to classify as enlarged/shrunk.
 
     Returns:
@@ -181,14 +208,20 @@ def compare_timepoints(
     comps_a = _extract_components(mask_tp1, voxel_spacing)
     comps_b = _extract_components(mask_tp2, voxel_spacing)
 
-    matched, resolved, new_lesions = _match_components(comps_a, comps_b, iou_threshold)
+    groups, resolved, new_lesions = _match_components(comps_a, comps_b, mask_tp1.shape, min_overlap_fraction)
 
     changes = []
 
-    # Matched lesions: classify as enlarged, shrunk, or stable
-    for ca, cb, iou in matched:
-        vol_a = ca["volume_mm3"]
-        vol_b = cb["volume_mm3"]
+    # Matched groups: classified by their TOTAL volume (enlarged / shrunk / stable), then flagged confluent / split
+    for group_a, group_b, common in groups:
+        vol_a = round(sum(c["volume_mm3"] for c in group_a), 2)
+        vol_b = round(sum(c["volume_mm3"] for c in group_b), 2)
+        vox_a = sum(c["voxel_count"] for c in group_a)
+        vox_b = sum(c["voxel_count"] for c in group_b)
+        union = vox_a + vox_b - common
+        iou = common / union if union else 0.0
+        centroid_b = _weighted_centroid(group_b)
+        b_indices = np.concatenate([c["mask_indices"] for c in group_b])
         delta = vol_b - vol_a
         pct = (delta / vol_a * 100) if vol_a > 0 else 0.0
 
@@ -199,11 +232,11 @@ def compare_timepoints(
         else:
             status = "stable"
 
-        region_id, region_name = _classify_region(zone_mask, cb["mask_indices"])
+        region_id, region_name = _classify_region(zone_mask, b_indices)
         changes.append({
-            "centroid_z": round(cb["centroid"][0], 1),
-            "centroid_y": round(cb["centroid"][1], 1),
-            "centroid_x": round(cb["centroid"][2], 1),
+            "centroid_z": round(centroid_b[0], 1),
+            "centroid_y": round(centroid_b[1], 1),
+            "centroid_x": round(centroid_b[2], 1),
             "volume_tp1_mm3": vol_a,
             "volume_tp2_mm3": vol_b,
             "volume_tp1_ml": round(vol_a / 1000, 4),
@@ -212,6 +245,12 @@ def compare_timepoints(
             "change_percent": round(pct, 1),
             "status": status,
             "iou": round(iou, 3),
+            "overlap_fraction_of_smaller": round(common / min(vox_a, vox_b), 3) if min(vox_a, vox_b) else 0.0,
+            # RC-153: several TP1 lesions now one TP2 region (confluent) / one TP1 lesion now several (split).
+            "confluent": len(group_a) > 1,
+            "split": len(group_b) > 1,
+            "lesions_tp1": len(group_a),
+            "lesions_tp2": len(group_b),
             "region_id": region_id,
             "region_name": region_name,
         })
@@ -309,6 +348,10 @@ def compare_timepoints(
         "burden_delta_mm3": round(burden_delta, 2),
         "burden_delta_percent": round(burden_pct, 1),
         "status_counts": status_counts,
+        # RC-153 (PRB-036 F4): the matching rule and the groups that are not one-to-one.
+        "match_rule": {"min_overlap_fraction_of_smaller": float(min_overlap_fraction)},
+        "confluent_count": sum(1 for c in changes if c.get("confluent")),
+        "split_count": sum(1 for c in changes if c.get("split")),
         # Clinical candidate signals (advisory — see above).
         "new_lesion_min_diameter_mm": NEW_LESION_MIN_DIAMETER_MM,
         "new_clinically_significant_count": new_significant,

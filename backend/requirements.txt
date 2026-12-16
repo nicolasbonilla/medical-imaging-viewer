@@ -16,10 +16,13 @@ scipy==1.13.1
 scikit-image==0.24.0
 
 # Google Drive Integration
-google-auth>=2.47.0
-google-auth-oauthlib>=1.2.1
-google-auth-httplib2>=0.2.0
-google-api-python-client>=2.147.0
+# PRB-038 (RC-165, REQ-SAFE-084): exact versions (were ">="; each build took whatever was newest, never tested).
+# google-auth 2.47.0 = the minimum google-cloud-aiplatform 1.136.0 requires (the local test environment has 2.35.0,
+# below it; tests were run with 2.47.0 on top). The other three are the versions of the test environment.
+google-auth==2.47.0
+google-auth-oauthlib==1.2.1
+google-auth-httplib2==0.2.0
+google-api-python-client==2.147.0
 
 # Data Processing
 pandas==2.2.2
@@ -27,12 +30,15 @@ pyarrow==17.0.0
 
 # CORS and Security (ISO 27001 A.10.1.1, A.9.4.3)
 python-multipart==0.0.12
-python-jose[cryptography]==3.3.0
-passlib[bcrypt]==1.7.4
+# PRB-038: python-jose and passlib removed — no module imports them (tokens are signed and checked with PyJWT in
+# app/security/jwt_manager.py; passwords are hashed with argon2-cffi). python-jose 3.3.0 carried published advisories.
 argon2-cffi==23.1.0
 cryptography==43.0.1
 pydantic[email]==2.11.7
-PyJWT>=2.10.1
+# PRB-038: the token signing library, exact. 2.15.1, not the test environment's 2.10.1: 2.10.1 has published
+# advisories (OSV, read 2026-12-16), among them non-canonical signatures that bypass a raw-token revocation check
+# and unauthenticated denial of service in payload parsing; 2.15.1 has none. Same major version.
+PyJWT==2.15.1
 
 # Utilities
 aiofiles==24.1.0
@@ -56,7 +62,8 @@ psycopg2-binary==2.9.9
 asyncpg==0.29.0
 
 # Google Cloud Storage
-google-cloud-storage>=3.1.1
+# PRB-038: exact (test environment version; firebase-admin 7.1.0 needs >= 3.1.1)
+google-cloud-storage==3.7.0
 
 # Firebase Admin SDK (Firestore + Storage)
 firebase-admin==7.1.0
@@ -78,11 +85,14 @@ fastmcp==3.2.4
 mcp==1.30.0
 
 # WebAuthn / Passkeys
-webauthn>=2.1.0
+# PRB-038: exact. 2.2.0 is the newest release that installs with cryptography==43.0.1 (2.3.0 and later need
+# cryptography >= 43.0.3), so it is what ">=2.1.0" resolved to. Not in the local test environment: the passkey tests
+# were run with 2.2.0 on top of it.
+webauthn==2.2.0
 
 # Atlas-based brain region classification (Harvard-Oxford via nilearn)
-nilearn>=0.10.0
+# PRB-038: exact. 0.13.1 = what ">=0.10.0" resolved to in the deployed image (newest release that accepts
+# pandas==2.2.2; 0.14.x needs pandas>=2.3.0 and made the install fail in CI). Verified by the CI suite.
+nilearn==0.13.1
 
-# Testing
-pytest==8.3.3
-pytest-asyncio==0.24.0
+# Testing: pytest and pytest-asyncio are in requirements-test.txt (PRB-038: not shipped in the server image).

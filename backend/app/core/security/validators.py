@@ -141,7 +141,6 @@ class SQLValidator:
                     metadata={
                         'field': field_name,
                         'keyword_found': keyword,
-                        'value_sample': value[:100]
                     }
                 )
                 raise SQLInjectionDetected(
@@ -159,7 +158,6 @@ class SQLValidator:
                     metadata={
                         'field': field_name,
                         'pattern': pattern,
-                        'value_sample': value[:100]
                     }
                 )
                 raise SQLInjectionDetected(
@@ -238,7 +236,6 @@ class XSSValidator:
                     metadata={
                         'field': field_name,
                         'pattern': pattern,
-                        'value_sample': value[:100]
                     }
                 )
                 raise XSSDetected(
@@ -258,7 +255,6 @@ class XSSValidator:
                         metadata={
                             'field': field_name,
                             'tag': tag,
-                            'value_sample': value[:100]
                         }
                     )
                     raise XSSDetected(
@@ -276,7 +272,6 @@ class XSSValidator:
                     metadata={
                         'field': field_name,
                         'attribute': attr,
-                        'value_sample': value[:100]
                     }
                 )
                 raise XSSDetected(
@@ -374,7 +369,6 @@ class CommandInjectionValidator:
                     metadata={
                         'field': field_name,
                         'metacharacter': repr(char),
-                        'value_sample': value[:100]
                     }
                 )
                 raise CommandInjectionDetected(
@@ -392,7 +386,6 @@ class CommandInjectionValidator:
                     metadata={
                         'field': field_name,
                         'pattern': pattern,
-                        'value_sample': value[:100]
                     }
                 )
                 raise CommandInjectionDetected(

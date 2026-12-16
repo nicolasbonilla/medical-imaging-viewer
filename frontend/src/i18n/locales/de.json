@@ -1,7 +1,10 @@
 {
   "common": {
     "loading": "Laden...",
-    "error": "Fehler",
+    "error": {
+      "unexpected": "Etwas ist schiefgelaufen",
+      "unexpectedDescription": "Ein unerwarteter Fehler ist aufgetreten"
+    },
     "success": "Erfolg",
     "cancel": "Abbrechen",
     "confirm": "Bestätigen",
@@ -27,11 +30,7 @@
     "sortBy": "Sortieren nach",
     "updatedAt": "Aktualisiert",
     "goBack": "Zurück",
-    "create": "Erstellen",
-    "error": {
-      "unexpected": "Etwas ist schiefgelaufen",
-      "unexpectedDescription": "Ein unerwarteter Fehler ist aufgetreten"
-    }
+    "create": "Erstellen"
   },
   "navigation": {
     "patients": "Patienten",
@@ -76,6 +75,7 @@
     "captchaTitle": "Sicherheitsüberprüfung",
     "captchaPlaceholder": "Geben Sie die angezeigten Zahlen ein",
     "captchaRefresh": "Neues CAPTCHA",
+    "captchaImageAlt": "Sicherheitscode: geben Sie die Ziffern im Bild ein",
     "captchaRequired": "CAPTCHA erforderlich nach mehreren fehlgeschlagenen Versuchen",
     "passwordStrength": "Passwortstärke",
     "passwordWeak": "Schwach",
@@ -109,9 +109,15 @@
     "insufficientPermissions": "Sie haben nicht die erforderlichen Berechtigungen für diese Seite.",
     "requiredRole": "Erforderliche Rolle:",
     "verifyingAuth": "Authentifizierung wird überprüft...",
-    "yourRole": "Ihre Rolle:"
+    "yourRole": "Ihre Rolle:",
+    "orUsePasskey": "oder mit einem Passkey anmelden",
+    "passkey": "Passkey",
+    "passkeyUsernameFirst": "Geben Sie zuerst Ihren Benutzernamen ein",
+    "passkeyFailed": "Die Anmeldung mit dem Passkey ist fehlgeschlagen"
   },
   "viewer": {
+    "segmentationImageNotInStudy": "Das Bild, auf dem diese Segmentierung gezeichnet wurde, ist nicht in dieser Studie; sie wird nicht über ein anderes Bild gelegt.",
+    "maskOffGrid": "Die Segmentierung wird auf diesem Bild nicht angezeigt und kann nicht bemalt werden: ihr Raster ({{mask}}) ist nicht das dieses Bildes ({{image}}). Öffnen Sie das Bild, auf dem sie gezeichnet wurde.",
     "gpuMaskNotShown": "Die Segmentierung wird in dieser Ansicht nicht gezeichnet",
     "gpuMaskNotShownGrid": "ihr Voxelgitter unterscheidet sich von dem dieses Bildes",
     "gpuMaskNotShownPosition": "sie liegt nicht auf dem Voxelgitter dieses Bildes",
@@ -140,7 +146,7 @@
     "imageLoadFailed": "Fehler beim Laden des Bildes",
     "fileExplorer": "Datei-Explorer",
     "controls": "Steuerungen",
-    "viewMode": "Ansichtsmodus",
+    "viewMode": "Ansicht",
     "2dView": "2D",
     "3dView": "3D",
     "brightness": "Helligkeit",
@@ -182,7 +188,7 @@
     "renderMode": "Rendermodus",
     "standard": "Standard",
     "matplotlib": "Matplotlib",
-    "colormap": "Farbkarte",
+    "colormap": "Farbskala",
     "gray": "Grau",
     "viridis": "Viridis",
     "plasma": "Plasma",
@@ -205,7 +211,6 @@
     "mode": "Modus",
     "volumeRender": "Volumen",
     "multiplanar": "Multiplanar",
-    "colormap": "Farbskala",
     "clipPlane": "Schnittebene",
     "clipPlaneOn": "Schnitt: EIN",
     "clipPlaneOff": "Schnitt: AUS",
@@ -284,7 +289,6 @@
     "viewingSegmentation": "Anzeigen",
     "switchToView": "Zum Ansichtsmodus wechseln",
     "switchToEdit": "Zum Bearbeitungsmodus wechseln",
-    "viewMode": "Ansicht",
     "editMode": "Bearbeiten",
     "segmentationCreationFailed": "Segmentierung konnte nicht erstellt werden",
     "segmentationDeleteFailed": "Segmentierung konnte nicht gelöscht werden",
@@ -315,7 +319,16 @@
     "niivueHint": "Sofortige GPU-Fensterung (nur Ansicht)",
     "loadingGpuViewer": "GPU-Viewer wird geladen…",
     "showOverlay": "Überlagerung einblenden",
-    "hideOverlay": "Überlagerung ausblenden"
+    "hideOverlay": "Überlagerung ausblenden",
+    "originalImages": "Originale",
+    "preprocessedImages": "Vorverarbeitet",
+    "wlAuto": "Auto (voller Bereich)",
+    "wlCenter": "Zentrum",
+    "wlWidth": "Breite",
+    "wlOptimal": "Optimal",
+    "wlOptimalHint": "Optimales Fenster anwenden (DICOM-Tag oder Auto-Perzentil)",
+    "wlReset": "Voll",
+    "wlResetHint": "Zurück zum automatischen vollen Bereich"
   },
   "provenance": {
     "expert": "Experte",
@@ -359,6 +372,9 @@
     "disclaimer": "Hilfe zur Priorisierung der Befundung auf Populationsebene (in Erprobung). Keine autonome Diagnose und keine Wahrscheinlichkeit pro Läsion."
   },
   "segmentation": {
+    "localClosedNoMask": "Die neue Segmentierung wurde nicht gespeichert und ist nicht mehr im Speicher, daher wurde sie geschlossen. Es wurde nichts gespeichert.",
+    "discardUnsavedConfirm": "Die geöffnete Segmentierung hat nicht gespeicherte Änderungen. Wenn Sie fortfahren, gehen sie verloren. Ohne Speichern fortfahren?",
+    "closeWithoutSaving": "Ohne Speichern schließen? Die nicht gespeicherten Änderungen gehen verloren.",
     "authorNotRecorded": "Autor nicht erfasst",
     "defaultName": "Segmentierung",
     "manualSegmentation": "Manuelle Segmentierung",
@@ -452,6 +468,11 @@
       "toggleOverlay": "Overlay umschalten",
       "brushSize": "Pinselgröße",
       "selectLabel": "Label auswählen"
+    },
+    "tools": {
+      "brush": "Pinsel",
+      "eraser": "Radierer",
+      "fill": "Füllen"
     }
   },
   "fileExplorer": {
@@ -496,7 +517,8 @@
     "unauthorized": "Sie sind nicht berechtigt, diese Aktion auszuführen.",
     "notFound": "Ressource nicht gefunden.",
     "serverError": "Serverfehler. Bitte versuchen Sie es später erneut.",
-    "validationError": "Validierungsfehler. Bitte überprüfen Sie Ihre Eingabe."
+    "validationError": "Validierungsfehler. Bitte überprüfen Sie Ihre Eingabe.",
+    "requestTimeout": "Der Server hat nicht innerhalb von {{seconds}} s geantwortet. Prüfen Sie die Verbindung und versuchen Sie es erneut; wenn Sie gespeichert haben, prüfen Sie vor einer Wiederholung, ob die Änderung gespeichert wurde."
   },
   "session": {
     "timeoutWarning": "Sitzung läuft ab",
@@ -1035,6 +1057,10 @@
     "normal": "Normal"
   },
   "report": {
+    "unsavedSegmentation": "Die geöffnete Segmentierung hat nicht gespeicherte Änderungen. Speichern Sie sie zuerst: Der Bericht wird aus der gespeicherten Segmentierung erstellt.",
+    "missingLesionData": "Läsionsdaten fehlen: {{parts}} konnte nicht gelesen werden, daher wurde der Bericht nicht angefordert. Versuchen Sie es erneut.",
+    "partLesionAnalysis": "die Läsionsanalyse",
+    "partDisAssessment": "die DIS-Beurteilung",
     "title": "MS-Bericht",
     "template": "Vorlage",
     "language": "Sprache",
@@ -1169,13 +1195,19 @@
     "showPreprocessed": "Zu vorverarbeiteten Bildern wechseln"
   },
   "comparison": {
+    "notComparable": "Diese beiden Masken konnten nicht verglichen werden: Sie liegen auf unterschiedlichen Voxelgittern. Wählen Sie Masken desselben Bildes.",
     "title": "Vergleichsmetriken",
     "compare": "Vergleichen",
     "needTwo": "Aktivieren Sie 2+ Experten-Masken zum Vergleichen",
     "mySegmentation": "Meine Segmentierung",
     "volumeDiff": "Vol.-Diff.",
     "perSliceDice": "Dice pro Schnitt",
-    "agreementMap": "Übereinstimmungskarte"
+    "agreementMap": "Übereinstimmungskarte",
+    "ndscTip": "Normalisierter Dice (Shifts) — für die Läsionslast korrigiert, zwischen Läsionslasten vergleichbar",
+    "lfprTip": "Falsch vorhergesagte Läsionen / vorhergesagte Läsionen (= 1 − Präzision)",
+    "bySize": "Erkennung nach Läsionsgröße",
+    "detected": "erkannt",
+    "caveat": "Bewertungsmetriken gegenüber der Referenzmaske (B) — kein Maß für klinische Genauigkeit."
   },
   "disReview": {
     "title": "DIS (Gehirn-MRT): nicht beurteilt",
@@ -1242,6 +1274,11 @@
     "confirmGeometric": "Sie bestätigen außerdem, dass Sie die Region jeder dieser {{count}} Läsionen einzeln geprüft haben (geometrischer Ersatz: Koordinatenregeln, keine Anatomie)."
   },
   "lesions": {
+    "outdated": "Veraltet",
+    "outdatedTip": "Die Maske wurde seit dieser Analyse bearbeitet. Analysieren Sie erneut.",
+    "outdatedUnsavedTip": "Die Maske hat nicht gespeicherte Bearbeitungen: Diese Tabelle gehört zur gespeicherten Maske. Speichern Sie und analysieren Sie dann erneut.",
+    "annotationSaveFailed": "Die CVS-/PRL-Befundung wurde nicht gespeichert; die vorherigen Werte werden wieder angezeigt.",
+    "exportSegUnavailable": "Der DICOM-SEG-Export ist noch nicht verfügbar: Position, Ausrichtung und Pixelabstand der ursprünglichen DICOM-Serie werden nicht mit der Segmentierung gespeichert, und eine Datei ohne sie würde in einem PACS-Viewer falsch platziert. Die Läsionstabelle kann weiterhin als CSV exportiert werden.",
     "title": "Läsionsanalyse",
     "analyze": "Analysieren",
     "totalBurden": "T2-Läsionslast",
@@ -1307,6 +1344,11 @@
     "colorizeOff": "Normale Labelfarben"
   },
   "longitudinal": {
+    "overlayNotRegistered": "Visitenüberlagerung NICHT koregistriert: Die beiden gespeicherten Masken werden Voxel auf Voxel gelegt. Eine Verschiebung zwischen den Visiten erscheint als Farbe „nur bei Visite 1“ / „nur bei Visite 2“. Die Kandidatenliste wird getrennt berechnet.",
+    "confluent": "Konfluent",
+    "confluentTip": "Mehrere Läsionen der Visite 1 sind bei Visite 2 zu einer Läsion verschmolzen.",
+    "split": "Geteilt",
+    "splitTip": "Eine Läsion der Visite 1 erscheint bei Visite 2 als mehrere Läsionen.",
     "title": "Longitudinaler Vergleich",
     "candidateCaveat": "Veränderungskandidaten werden automatisch vorgeschlagen und sind keine Befunde: zwei getrennt segmentierte Untersuchungen unterscheiden sich stärker als die tatsächliche Veränderung, und die Ausrichtung der Untersuchungen auf Läsionsebene ist nicht verifiziert. Ein Radiologe prüft jeden Kandidaten, bevor er in eine Diagnose eingeht.",
     "registrationVerified": "Zeitpunkte räumlich koregistriert — Änderungen sind räumlich gültig (vor der Diagnose prüfen).",
@@ -1487,27 +1529,29 @@
   },
   "clinical": {
     "tools": "Werkzeuge",
-    "loading": "Werkzeuge laden...",
-    "researchOnly": "Nur fuer Forschung - Nicht FDA-zugelassen",
-    "available": "Verfuegbar",
-    "unavailable": "Nicht verfuegbar",
-    "recommended": "Empfohlen",
-    "flamesDesc": "MS-Laesionssegmentierung mit einem Klick, allein aus FLAIR. Modernstes nnU-Net (Dice 0.74), uebertrifft LST-AI / SAMSEG.",
-    "runFLAMeS": "MS-Laesionen automatisch segmentieren",
-    "lstaiDesc": "MS-Laesionssegmentierung + MAGNIMS-Zonenklassifikation",
-    "synthsegDesc": "Hirnparzellierung (30+ Strukturen, jeder Kontrast)",
+    "loading": "Werkzeuge werden geladen...",
+    "researchOnly": "Nur für die Forschung: kein CE-gekennzeichnetes Medizinprodukt und nicht von der FDA zugelassen",
+    "available": "Verfügbar",
+    "unavailable": "In dieser Installation nicht aktiviert",
+    "flamesDesc": "Automatische MS-Läsionssegmentierung aus einem einzelnen FLAIR-Bild (FLAMeS, ein nnU-Net-Forschungsmodell). Jede Läsion prüfen und korrigieren.",
+    "runFLAMeS": "MS-Läsionen automatisch segmentieren",
+    "lstaiDesc": "MS-Läsionssegmentierung + MAGNIMS-Zonenklassifikation",
+    "synthsegDesc": "Hirnparzellierung (über 30 Strukturen, jeder Kontrast)",
     "requires": "Erfordert",
-    "selectFile": "Datei auswaehlen...",
+    "selectFile": "Datei auswählen...",
     "inputImage": "Eingabebild",
-    "runLSTAI": "LST-AI ausfuehren",
-    "runSynthSeg": "Hirnparzellierung ausfuehren",
-    "running": "Laeuft...",
+    "runLSTAI": "LST-AI ausführen",
+    "runSynthSeg": "Hirnparzellierung ausführen",
+    "running": "Läuft...",
     "pending": "Ausstehend",
-    "downloading": "NIfTI herunterladen...",
+    "downloading": "NIfTI wird heruntergeladen...",
     "processing": "Verarbeitung...",
-    "storing": "Ergebnis speichern...",
+    "storing": "Ergebnis wird gespeichert...",
     "completed": "Abgeschlossen",
-    "failed": "Fehlgeschlagen"
+    "failed": "Fehlgeschlagen",
+    "trackingFailed": "Der Fortschritt konnte nicht gelesen werden ({{reason}}). Die Aufgabe wird als fehlgeschlagen angezeigt: Prüfen Sie die Segmentierungsliste, bevor Sie sie erneut starten.",
+    "segmentationReady": "Segmentierung bereit",
+    "source": "Quelle"
   },
   "qualityGate": {
     "title": "Qualitätsprüfung vor der KI",
@@ -1692,5 +1736,9 @@
     "recordFailed": "Nicht erfasst: {{reason}}",
     "unknown": "Es konnte nicht geprüft werden, ob dieses Bild zuerst ohne KI befundet wird.",
     "retry": "Erneut prüfen"
+  },
+  "pacs": {
+    "importInBackground": "Der Import läuft im Hintergrund auf dem Server und kann mehrere Minuten dauern. Lassen Sie diese Seite geöffnet, bis er abgeschlossen ist; danach erscheinen die Bilder in der Patientenakte.",
+    "importTrackingFailed": "Der Fortschritt des Imports konnte nicht gelesen werden ({{reason}}). Er läuft möglicherweise noch: Prüfen Sie die Patientenakte, bevor Sie erneut importieren."
   }
 }

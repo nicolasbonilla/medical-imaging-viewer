@@ -467,17 +467,32 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
     return () => { cancelled = true; };
   }, [longTp2SegId, fileId]);
 
+  // RC-162: one key per load of the niivue views — each load gets a FRESH canvas (and GL context), as NiivueViewer2D.
+  const loadKeyRef = useRef(0);
+  const loadKey = useMemo(() => { loadKeyRef.current += 1; return loadKeyRef.current; },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [render3DMode, niftiBuffer, segBuffer, zoneMapBuffer, longTp1Buffer, longTp2Buffer, longitudinalVisible,
+      containerSize.width, lesionLabelCm]);
+
   // ─── EFFECT 2: Volume mode — single NiiVue instance ───
+  // RC-162 (PRB-037 item 10): every load runs on its OWN canvas (keyed by `volumeLoadKey`, as NiivueViewer2D) and its
+  // instance is torn down (`cleanup`) when the load is replaced or the view unmounts; a load that was replaced while
+  // it awaited stops at the next step and tears down what it created. Before, instances piled up on one canvas and an
+  // old load could finish over a newer one (the previous volume or mask drawn under the new names).
   useEffect(() => {
     if (render3DMode !== 'volume' || !niftiBuffer || !volumeCanvasRef.current || containerSize.width === 0) return;
 
     const blobUrls: string[] = [];
     const notDrawn: Partial<Record<Mask3D, Mask3DProblem>> = {};
+    let cancelled = false;
+    let created: Niivue | null = null;
 
     const init = async () => {
       try {
         const nv = createNvInstance(SLICE_TYPE.RENDER);
+        created = nv;
         await nv.attachToCanvas(volumeCanvasRef.current!);
+        if (cancelled) return;
         volumeNvRef.current = nv;
 
         const mainUrl = URL.createObjectURL(new Blob([niftiBuffer]));
@@ -485,12 +500,14 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
         // PRB-005: explicit NIfTI name — niivue cannot read a file type from a blob URL on a
         // host name without a dot (localhost, an intranet server name).
         await nv.loadVolumes([{ url: mainUrl, name: niftiNameFor(niftiBuffer, 'image'), colormap: colormap3D, opacity: 1 }]);
+        if (cancelled) return;
         nv.setRenderAzimuthElevation(0, 15);
 
         // Load segmentation overlay if available (review M1: only with known voxel order and position;
         // m6: in its label colours; PRB-006: never the MRI window its header may carry).
         if (segBuffer) {
           const seg = await loadMask3D(segBuffer, 'mask', { opacity: 0.5, ...lesionMaskDisplay(nv, lesionLabelCm) }, nv);
+          if (cancelled) return;
           if (seg.vol) nv.addVolume(seg.vol); else notDrawn.lesion = seg.problem;
         }
 
@@ -507,6 +524,7 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
             cal_max: 4,
             opacity: zoneMapVisible ? zoneMapOpacity : 0,
           });
+          if (cancelled) return;
           nv.addVolume(zmVol);
         }
 
@@ -515,6 +533,7 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
         // NOT verified alignment (Class C: treat any apparent change as a candidate).
         if (longTp1Buffer && longitudinalVisible) {
           const tp1 = await loadMask3D(longTp1Buffer, 'visit1', { colormap: 'blue', opacity: 0.5, ...LABEL_MASK_DISPLAY_RANGE }, nv);
+          if (cancelled) return;
           if (tp1.vol) nv.addVolume(tp1.vol); else notDrawn.visit1 = tp1.problem;
         }
 
@@ -523,8 +542,10 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
         // the current MRI's grid; niivue only affine-composites. Change is a candidate.
         if (longTp2Buffer && longitudinalVisible) {
           const tp2 = await loadMask3D(longTp2Buffer, 'visit2', { colormap: 'red', opacity: 0.5, ...LABEL_MASK_DISPLAY_RANGE }, nv);
+          if (cancelled) return;
           if (tp2.vol) nv.addVolume(tp2.vol); else notDrawn.visit2 = tp2.problem;
         }
+        if (cancelled) return;
         setMasksNotDrawn(notDrawn);
 
         // Clip overlays along with MRI only when zone map is loaded
@@ -533,6 +554,7 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
 
         setVolumeReady(true);
       } catch (err) {
+        if (cancelled) return;
         console.error('[3D] Volume init failed:', err);
         setError(err instanceof Error ? err.message : 'Volume init failed');
       }
@@ -541,8 +563,11 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
     init();
 
     return () => {
+      cancelled = true;
+      // RC-162: niivue's own teardown (listeners, observers, animation frame) of the instance this load created
+      (created as Niivue | null)?.cleanup?.();
+      if (volumeNvRef.current === created) volumeNvRef.current = null;
       bboxMeshUrlRef.current = null;
-      volumeNvRef.current = null;
       setVolumeReady(false);
       setMasksNotDrawn({});
       blobUrls.forEach(url => URL.revokeObjectURL(url));
@@ -560,6 +585,7 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
     const blobUrls: string[] = [];
     const notDrawn: Partial<Record<Mask3D, Mask3DProblem>> = {};
     let cancelled = false;
+    const createdMp: Niivue[] = [];   // RC-162: every instance this load created, torn down with it
 
     const init = async () => {
       try {
@@ -567,8 +593,11 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
 
         // Create 4 NiiVue instances
         for (let i = 0; i < 4; i++) {
+          if (cancelled) return;
           const nv = createNvInstance(PANEL_CONFIG[i].sliceType);
+          createdMp.push(nv);
           await nv.attachToCanvas(canvases[i]!);
+          if (cancelled) return;
           mpNvRefs.current[i] = nv;
           nvInstances.push(nv);
         }
@@ -578,12 +607,14 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
           const url = URL.createObjectURL(new Blob([niftiBuffer]));
           blobUrls.push(url);
           await nvInstances[i].loadVolumes([{ url, name: niftiNameFor(niftiBuffer, 'image'), colormap: colormap3D, opacity: 1 }]); // PRB-005
+          if (cancelled) return;
 
           // Load segmentation overlay (review M1 / m6, PRB-006 — as in volume mode)
           if (segBuffer) {
             const seg = await loadMask3D(segBuffer, 'mask', {
               opacity: i === 0 ? 0.5 : 0.3, ...lesionMaskDisplay(nvInstances[i], lesionLabelCm),
             }, nvInstances[i]);
+            if (cancelled) return;
             if (seg.vol) nvInstances[i].addVolume(seg.vol); else notDrawn.lesion = seg.problem;
           }
 
@@ -601,6 +632,7 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
               cal_max: 4,
               opacity: i === 0 ? initOpacity : initOpacity * 0.7,
             });
+            if (cancelled) return;
             nvInstances[i].addVolume(zmVol);
           }
 
@@ -609,6 +641,7 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
             const tp1 = await loadMask3D(longTp1Buffer, 'visit1', {
               colormap: 'blue', opacity: i === 0 ? 0.5 : 0.3, ...LABEL_MASK_DISPLAY_RANGE,
             }, nvInstances[i]);
+            if (cancelled) return;
             if (tp1.vol) nvInstances[i].addVolume(tp1.vol); else notDrawn.visit1 = tp1.problem;
           }
 
@@ -618,6 +651,7 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
             const tp2 = await loadMask3D(longTp2Buffer, 'visit2', {
               colormap: 'red', opacity: i === 0 ? 0.5 : 0.3, ...LABEL_MASK_DISPLAY_RANGE,
             }, nvInstances[i]);
+            if (cancelled) return;
             if (tp2.vol) nvInstances[i].addVolume(tp2.vol); else notDrawn.visit2 = tp2.problem;
           }
         }
@@ -639,8 +673,10 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
           nvInstances[i].broadcastTo(others, { '2d': true, '3d': true });
         }
 
+        if (cancelled) return;
         setMpReady(true);
       } catch (err) {
+        if (cancelled) return;
         console.error('[3D] Multiplanar init failed:', err);
         setError(err instanceof Error ? err.message : 'Multiplanar init failed');
       }
@@ -652,6 +688,7 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
     return () => {
       cancelled = true;
       clearTimeout(timer);
+      createdMp.forEach((nv) => nv.cleanup?.());   // RC-162
       bboxMeshUrlRef.current = null;
       mpNvRefs.current = [null, null, null, null];
       setMpReady(false);
@@ -996,6 +1033,8 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
         {render3DMode === 'volume' && (
           <div className="relative w-full h-full group/vol">
             <canvas
+              key={`volume-${loadKey}`}
+              data-testid="volume-canvas"
               ref={volumeCanvasRef}
               width={containerSize.width}
               height={containerSize.height}
@@ -1031,6 +1070,7 @@ export default function ImageViewer3D({ patientName, patientMRN, studyDescriptio
             {PANEL_CONFIG.map((panel, i) => (
               <div key={panel.key} className="relative bg-black overflow-hidden group/panel">
                 <canvas
+                  key={`mp-${i}-${loadKey}`}
                   ref={setMpCanvasRef(i)}
                   width={Math.floor(containerSize.width / 2)}
                   height={Math.floor(containerSize.height / 2)}

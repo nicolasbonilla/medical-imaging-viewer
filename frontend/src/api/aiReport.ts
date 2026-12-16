@@ -7,6 +7,7 @@
  */
 
 import { apiClient } from '@/services/apiClient';
+import { LONG } from '@/services/requestTimeouts';   // RC-167
 import type {
   ReportGenerateRequest,
   ReportResponse,
@@ -24,7 +25,8 @@ export const aiReportAPI = {
   async generateReport(request: ReportGenerateRequest): Promise<ReportResponse> {
     const response = await apiClient.post<ReportResponse>(
       `${API_PREFIX}/generate`,
-      request
+      request,
+      LONG,
     );
     return response.data;
   },

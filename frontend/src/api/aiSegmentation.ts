@@ -7,6 +7,7 @@
  */
 
 import { apiClient } from '@/services/apiClient';
+import { LONG } from '@/services/requestTimeouts';   // RC-167
 import type {
   InteractiveSegmentRequest,
   AutoSegmentRequest,
@@ -28,7 +29,8 @@ export const aiSegmentationAPI = {
   async segmentInteractive(request: InteractiveSegmentRequest): Promise<AITaskResult> {
     const response = await apiClient.post<AITaskResult>(
       `${API_PREFIX}/segment/interactive`,
-      request
+      request,
+      LONG,
     );
     return response.data;
   },
@@ -40,7 +42,8 @@ export const aiSegmentationAPI = {
   async segmentAuto(request: AutoSegmentRequest): Promise<AITaskResult> {
     const response = await apiClient.post<AITaskResult>(
       `${API_PREFIX}/segment/auto`,
-      request
+      request,
+      LONG,
     );
     return response.data;
   },
@@ -51,7 +54,8 @@ export const aiSegmentationAPI = {
   async detectAnomalies(fileId: string, sensitivity: string = 'medium'): Promise<AnomalyDetectionResult> {
     const response = await apiClient.post<AnomalyDetectionResult>(
       `${API_PREFIX}/anomaly/detect`,
-      { file_id: fileId, sensitivity }
+      { file_id: fileId, sensitivity },
+      LONG,
     );
     return response.data;
   },
@@ -83,7 +87,8 @@ export const aiSegmentationAPI = {
   async computeVolumetry(request: VolumetryRequest): Promise<VolumetryResult> {
     const response = await apiClient.post<VolumetryResult>(
       `${API_PREFIX}/volumetry/compute`,
-      request
+      request,
+      LONG,
     );
     return response.data;
   },
@@ -97,7 +102,8 @@ export const aiSegmentationAPI = {
   ): Promise<VolumetryComparisonResult> {
     const response = await apiClient.post<VolumetryComparisonResult>(
       `${API_PREFIX}/volumetry/compare`,
-      { patient_id: patientId, timepoints }
+      { patient_id: patientId, timepoints },
+      LONG,
     );
     return response.data;
   },

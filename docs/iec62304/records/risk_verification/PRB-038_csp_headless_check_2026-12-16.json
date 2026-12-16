@@ -1,0 +1,39 @@
+{
+  "executed": "2026-12-16T00:53:53.480Z",
+  "url": "http://localhost:4199/login",
+  "csp_enforced_for_test": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://brain-mri-7bp6oqdu7a-uc.a.run.app https://storage.googleapis.com blob: data:; img-src 'self' data: blob: https://storage.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; frame-src 'self' blob: https://storage.googleapis.com; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  "probe": {
+    "title": "MSTool-AI",
+    "loginForm": true,
+    "headersReadable": 30,
+    "webgl2": true,
+    "blobWorker": true,
+    "wasmInstantiate": true,
+    "ortWasmCompile": true,
+    "fetchData": true,
+    "fetchBlob": true,
+    "newFunction": "blocked: EvalError",
+    "moduleWorker": "started, no error in 3 s",
+    "resources": 31,
+    "violations": [
+      {
+        "directive": "script-src",
+        "blocked": "eval",
+        "source": ""
+      }
+    ]
+  },
+  "events": {
+    "violations": [],
+    "console": [],
+    "exceptions": [],
+    "log": [
+      {
+        "level": "error",
+        "source": "network",
+        "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
+        "url": "https://brain-mri-7bp6oqdu7a-uc.a.run.app/api/v1/auth/registration"
+      }
+    ]
+  }
+}

@@ -16,6 +16,7 @@ from app.core.security import (
     TLSEnforcementMiddleware,
     SecurityHeaderLevel,
 )
+from app.core.security.baseline_headers import BaselineSecurityHeadersMiddleware
 from app.core.exception_handlers import register_exception_handlers
 from app.core.container import init_container
 from app.api.routes import auth, imaging, segmentation, segmentation_regions, segmentation_analysis, websocket, authentication, patients, studies, documents, ai_segmentation, ai_report, clinical_tools, dicomweb, fhir, conformal
@@ -145,14 +146,22 @@ async def lifespan(app: FastAPI):
     logger.info("Application shutdown complete")
 
 
+def api_docs_enabled(environment: str) -> bool:
+    """RC-149 (PRB-035 F11c): the interactive API description (/api/docs, /api/redoc, /api/openapi.json) is a map
+    of every route for anyone who can reach the server; it is not served in production."""
+    return (environment or "").strip().lower() != "production"
+
+
+_docs_on = api_docs_enabled(getattr(settings, "ENVIRONMENT", "production"))
+
 # Create FastAPI app with lifespan
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     description="MS Brain MRI Viewer API — Multiple Sclerosis lesion analysis",
-    docs_url="/api/docs",
-    redoc_url="/api/redoc",
-    openapi_url="/api/openapi.json",
+    docs_url="/api/docs" if _docs_on else None,
+    redoc_url="/api/redoc" if _docs_on else None,
+    openapi_url="/api/openapi.json" if _docs_on else None,
     lifespan=lifespan
 )
 
@@ -179,7 +188,7 @@ app.add_middleware(RateLimitMiddleware, enabled=rate_limit_enabled)
 
 # Add input validation middleware (ISO 27001 A.14.2.1 - Injection prevention)
 validation_enabled = getattr(settings, 'INPUT_VALIDATION_ENABLED', True)
-validation_strict = getattr(settings, 'INPUT_VALIDATION_STRICT', True)
+validation_strict = getattr(settings, 'INPUT_VALIDATION_STRICT', False)   # RC-147: detection by default
 app.add_middleware(
     InputValidationMiddleware,
     enabled=validation_enabled,
@@ -200,6 +209,10 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# RC-149 (PRB-035 F11a): baseline security headers on EVERY response, independent of TLS_ENABLED (which is off on
+# Cloud Run). Added after CORS, so it is outside it and also covers preflight and error answers.
+app.add_middleware(BaselineSecurityHeadersMiddleware)
 
 # Add TLS enforcement middleware (ISO 27001 A.13.1.1, A.13.2.1 - MUST be after CORS)
 tls_enabled = getattr(settings, 'TLS_ENABLED', False)

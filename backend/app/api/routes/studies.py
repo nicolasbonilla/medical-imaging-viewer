@@ -14,6 +14,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, Query, HTTPException, UploadFile, File
 from fastapi.responses import Response
 
+from app.core.security.baseline_headers import PATIENT_DATA_CACHE_CONTROL  # RC-149
 from app.core.logging import get_logger
 from app.core.config import get_settings
 from app.security import get_current_active_user, require_permission
@@ -67,7 +68,8 @@ settings = get_settings()
 async def create_study(
     data: StudyCreate,
     study_service: IStudyService = Depends(get_study_service),
-    current_user: User = Depends(get_current_active_user)
+    # RC-146 (PRB-035 F3d): creating a study is the start of an image upload (IMAGE_UPLOAD, as the PACS import).
+    current_user: User = Depends(require_permission(Permission.IMAGE_UPLOAD))
 ):
     """
     Create a new imaging study for a patient the caller may access.
@@ -215,14 +217,15 @@ async def create_series(
     study_id: UUID,
     data: SeriesCreate,
     study_service: IStudyService = Depends(get_study_service),
-    current_user: User = Depends(get_current_active_user),
+    # RC-146 (PRB-035 F3d): the docstring promised an upload permission that was not enforced.
+    current_user: User = Depends(require_permission(Permission.IMAGE_UPLOAD)),
     # CAPA-002 CA-2.1 RC-028 - object-level authorization.
     _authorized=Depends(require_study_access),
 ):
     """
     Create a new series within a study.
 
-    Requires STUDY_UPLOAD permission.
+    Requires IMAGE_UPLOAD permission.
     """
     # Ensure study_id matches
     if data.study_id != study_id:
@@ -403,7 +406,7 @@ async def get_instance_mask_data(
                 "X-Mask-Depth": str(depth),
                 "X-Mask-Height": str(height),
                 "X-Mask-Width": str(width),
-                "Cache-Control": "public, max-age=3600",
+                "Cache-Control": PATIENT_DATA_CACHE_CONTROL,   # RC-149 (PRB-035 F11b)
                 "Access-Control-Expose-Headers": "X-Mask-Depth, X-Mask-Height, X-Mask-Width, Content-Length"
             }
         )
@@ -425,7 +428,7 @@ async def get_instance_mask_data(
 async def init_upload(
     request: UploadInitRequest,
     study_service: IStudyService = Depends(get_study_service),
-    current_user: User = Depends(get_current_active_user)
+    current_user: User = Depends(require_permission(Permission.IMAGE_UPLOAD))   # RC-146 (PRB-035 F3d)
 ):
     """
     Initialize a file upload.
@@ -436,7 +439,7 @@ async def init_upload(
     2. PUT the file directly to the signed URL
     3. Call /upload/complete to finalize
 
-    Requires STUDY_UPLOAD permission.
+    Requires IMAGE_UPLOAD permission.
     """
     # CAPA-009 (RC-036): upload only into a study of a patient the caller may access, and
     # remember who started the upload so only they can complete it.
@@ -450,14 +453,14 @@ async def init_upload(
 async def complete_upload(
     request: UploadCompleteRequest,
     study_service: IStudyService = Depends(get_study_service),
-    current_user: User = Depends(get_current_active_user)
+    current_user: User = Depends(require_permission(Permission.IMAGE_UPLOAD))   # RC-146 (PRB-035 F3d)
 ):
     """
     Complete a file upload.
 
     Verifies the upload, extracts metadata, and creates the instance record.
 
-    Requires STUDY_UPLOAD permission.
+    Requires IMAGE_UPLOAD permission.
     """
     initiators.authorize("study-upload", request.upload_id, current_user, "Upload")   # CAPA-009
     return await study_service.complete_upload(request)

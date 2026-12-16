@@ -111,6 +111,10 @@ export function LongitudinalCompare({
   // soon as the pair or a file changes (invalidate). Only the result panel's own button sets it.
   const attested = useRef<{ pair: string; value: Attestation } | null>(null);
   const pairKey = `${tp1SegId}|${tp2SegId}`;
+  // RC-161 (PRB-037 item 9): the pair selected NOW (read after every await). An answer for a pair that is no longer
+  // the selected one is discarded — it showed the result and the overlay of the previous pair under the new names.
+  const selectedPairRef = useRef(pairKey);
+  selectedPairRef.current = pairKey;
   const attestationFor = useCallback((given?: unknown): Attestation | undefined => {
     if (isAttestation(given)) {
       // U1 (sixth review): a visit attested once stays attested for the pair; a new attestation adds, never replaces
@@ -122,6 +126,7 @@ export function LongitudinalCompare({
 
   const handleDetectSELs = useCallback(async () => {
     if (!tp1SegId || !tp2SegId) return;
+    const requested = `${tp1SegId}|${tp2SegId}`;
     setSelLoading(true);
     setSelResult(null);
     try {
@@ -130,12 +135,14 @@ export function LongitudinalCompare({
         { type: 'segmentation', id: tp2SegId },
         attestationFor(),
       );
+      if (selectedPairRef.current !== requested) return;   // RC-161
       setSelResult(r);
     } catch (err: any) {
+      if (selectedPairRef.current !== requested) return;
       setSelResult({ ok: false, reason: err?.response?.data?.detail || err?.message || t('longitudinal.selFailed'),
         sels: [], n_existing: 0, n_sel: 0 });
     } finally {
-      setSelLoading(false);
+      if (selectedPairRef.current === requested) setSelLoading(false);
     }
   }, [tp1SegId, tp2SegId, t, attestationFor]);
 
@@ -174,6 +181,7 @@ export function LongitudinalCompare({
     // kept for this pair, if any
     const att = attestationFor(attestation);
     if (!canCompare) return;
+    const requested = `${tp1SegId}|${tp2SegId}`;
     setIsLoading(true);
     setError(null);
     try {
@@ -187,11 +195,16 @@ export function LongitudinalCompare({
           att,
         ),
       ]);
+      // RC-161: the selection changed while this pair was compared — its result and overlay are not shown
+      if (selectedPairRef.current !== requested) return;
 
-      // Store masks in Zustand for canvas rendering
+      // Store masks in Zustand for canvas rendering. RC-161: the STORED masks — not co-registered (the server
+      // compares visit 2 resampled onto visit 1 when it can register them, and does not send that mask), so the
+      // overlay is marked unregistered and the view says so.
       useSegmentationStore.getState().setLongitudinalOverlay(
         { mask: tp1MaskData.mask, dims: { depth: tp1MaskData.depth, height: tp1MaskData.height, width: tp1MaskData.width }, segId: tp1SegId },
         { mask: tp2MaskData.mask, dims: { depth: tp2MaskData.depth, height: tp2MaskData.height, width: tp2MaskData.width }, segId: tp2SegId },
+        false,
       );
 
       // Decode the FLAIR subtraction heatmap (co-registered TP1 grid) for the overlay.
@@ -213,10 +226,11 @@ export function LongitudinalCompare({
 
       setResult(data);
     } catch (err: any) {
+      if (selectedPairRef.current !== requested) return;   // RC-161
       const detail = err?.response?.data?.detail || err?.response?.data?.error?.message || err?.message || String(err);
       setError(detail);
     } finally {
-      setIsLoading(false);
+      if (selectedPairRef.current === requested) setIsLoading(false);
     }
   }, [tp1SegId, tp2SegId, canCompare, attestationFor]);
 

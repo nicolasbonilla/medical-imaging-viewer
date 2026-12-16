@@ -313,7 +313,11 @@ class Settings(BaseSettings):
     # Security Middleware Configuration (ISO 27001 A.14.2.1)
     RATE_LIMIT_ENABLED: bool = Field(default=True)
     INPUT_VALIDATION_ENABLED: bool = Field(default=True)
-    INPUT_VALIDATION_STRICT: bool = Field(default=True)
+    # RC-147 (PRB-035 F2a): detection only by default. The middleware now runs on every route (it never did: '/' in
+    # its exempt list matched every path), records what it would refuse (field and rule, never the value) and lets
+    # the request go on. Blocking (True) is an owner decision after the false-positive check the RMF requires: the
+    # keyword rules refuse ordinary text (a surname such as Richard contains CHAR, "stable" contains TABLE).
+    INPUT_VALIDATION_STRICT: bool = Field(default=False)
 
     # TLS/SSL Configuration (ISO 27001 A.13.1.1, A.13.2.1)
     TLS_ENABLED: bool = Field(default=False)

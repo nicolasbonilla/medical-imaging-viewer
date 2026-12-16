@@ -38,6 +38,7 @@ import { formatDate } from './utils/formatDate';
 import { InstanceButton } from './components/viewer/InstanceButton';
 import { SegmentationRow } from './components/viewer/SegmentationRow';
 import { useActiveSliceInfo } from './hooks/useActiveSliceInfo';
+import { confirmDiscardUnsavedWork } from './utils/unsavedWork';
 import type { ReportResponse } from './types';
 
 interface StudyInfo {
@@ -270,12 +271,14 @@ function ViewerApp() {
 
   // Auto-assign panels when switching to multi-panel layout
   const handleLayoutChange = useCallback((layout: ViewerLayout) => {
+    // RC-157: several panels unmount the single 2D view and the mask edited in it — asked first
+    if (layout !== multiLayout && !confirmDiscardUnsavedWork()) return;
     setMultiLayout(layout);
     if (layout !== 'single' && multiPanelInstances.length > 0) {
       const assignments = autoAssignPanels(multiPanelInstances);
       autoAssign(assignments.map((a) => ({ instanceId: a.instance.id, sequence: a.sequence })));
     }
-  }, [setMultiLayout, autoAssign, multiPanelInstances]);
+  }, [setMultiLayout, autoAssign, multiPanelInstances, multiLayout]);
 
   // Re-assign panels when source toggle changes
   const handleMultiPanelSourceChange = useCallback((source: 'originals' | 'preprocessed') => {
@@ -431,6 +434,7 @@ function ViewerApp() {
   }, [currentSegmentation?.segmentation_id, currentSegmentation?.metadata?.analysis_data?.zone_map_seg_id]);
 
   const handleBack = useCallback(() => {
+    if (!confirmDiscardUnsavedWork()) return;   // RC-157
     if (studyInfo?.study.patient_id) {
       navigate(`/app/patients/${studyInfo.study.patient_id}`);
     } else {
@@ -445,13 +449,17 @@ function ViewerApp() {
       const sequence = instance ? detectSequence(instance.original_filename || '') : 'unknown';
       assignInstance(activePanelId, instanceId, sequence);
     } else {
-      // In single panel mode: load the image normally
+      // In single panel mode: load the image normally. RC-157: the 2D view is unmounted while the image loads and the
+      // mask being edited goes with it — asked first when it has unsaved work.
+      if (instanceId !== selectedInstanceId && !confirmDiscardUnsavedWork()) return;
       setSelectedInstanceId(instanceId);
     }
   };
 
   // Handle opening/loading an existing segmentation (toggle: click again to deactivate)
   const handleOpenSegmentation = useCallback(async (segmentation: { id: string; name: string; fileId?: string }) => {
+    // RC-157 (PRB-037 item 2): closing the open segmentation or opening another one replaces the mask being edited
+    if (!confirmDiscardUnsavedWork()) return;
     // Toggle off if clicking the already-active segmentation
     if (currentSegmentation?.segmentation_id === segmentation.id) {
       setCurrentSegmentation(null);
@@ -472,22 +480,21 @@ function ViewerApp() {
     }
     if (!fullSeg) return;
 
-    // Segmentations are in MNI space — need a preprocessed image to overlay on.
-    // If user is currently on an original image, switch to the first preprocessed image.
-    const currentFilename = studyInfo?.instances.find(
-      (inst) => inst.gcs_object_name === currentSeries?.file_id
-    )?.original_filename || '';
-    const isOnPreprocessed = isPreprocessedInstance(currentFilename);
-
-    if (!isOnPreprocessed && preprocessedInstances.length > 0) {
-      setSelectedInstanceId(preprocessedInstances[0].id);
+    // RC-159 (PRB-037 item 3): a segmentation is drawn on the image it was made on — its file_id. It was opened over
+    // whatever image was shown (or the first preprocessed one), and drawn and painted there, misplaced.
+    const ownImage = studyInfo?.instances.find((inst) => inst.gcs_object_name === fullSeg.file_id);
+    if (ownImage) {
+      if (ownImage.id !== selectedInstanceId) setSelectedInstanceId(ownImage.id);
+    } else {
+      toast.warning(t('viewer.segmentationImageNotInStudy',
+        'The image this segmentation was drawn on is not in this study; it is not drawn over another image.'));
     }
 
     setCurrentSegmentation(fullSeg);
     // Activate segmentation mode
     viewerControls.setSegmentationMode(true);
     toast.success(t('viewer.segmentationLoaded', `Segmentation "${segmentation.name}" loaded`));
-  }, [viewerControls, t, setCurrentSegmentation, currentSegmentation, currentSeries?.file_id, studyInfo, preprocessedInstances]);
+  }, [viewerControls, t, setCurrentSegmentation, currentSegmentation, studyInfo, selectedInstanceId]);
 
   // Toggle expand/collapse for a segmentation item's info panel
   const toggleSegExpanded = useCallback((segId: string) => {
@@ -573,6 +580,8 @@ function ViewerApp() {
       toast.error(t('viewer.noImageLoaded', 'Load an image first'));
       return;
     }
+    // RC-157 (PRB-037 item 2): a new segmentation replaces the open one — asked first when it has unsaved work
+    if (!confirmDiscardUnsavedWork()) return;
     // First enable segmentation mode
     viewerControls.setSegmentationMode(true);
     // Auto-enable paint mode for new segmentations (user wants to start drawing)
@@ -658,6 +667,7 @@ function ViewerApp() {
           ...(patientData ? [{ label: patientData.full_name, path: `/app/patients/${patientData.id}` }] : []),
           { label: studyInfo?.study.study_description || studyInfo?.study.modality || t('viewer.title', 'Viewer') },
         ]}
+        confirmLeave={confirmDiscardUnsavedWork}   // RC-168: the header's links ask like handleBack (RC-157)
       />
 
       {/* Main Content */}

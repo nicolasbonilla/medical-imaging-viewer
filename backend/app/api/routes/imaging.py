@@ -3,6 +3,7 @@ from fastapi.responses import Response
 from typing import Optional
 import asyncio
 
+from app.core.security.baseline_headers import PATIENT_DATA_CACHE_CONTROL  # RC-149
 from app.core.logging import get_logger
 from app.core.config import get_settings
 from app.core.exceptions import AppException
@@ -515,7 +516,7 @@ async def get_nifti_file(
             headers={
                 "Content-Disposition": f'inline; filename="{filename}"',
                 "Content-Length": str(len(file_data)),
-                "Cache-Control": "public, max-age=3600",  # Cache for 1 hour
+                "Cache-Control": PATIENT_DATA_CACHE_CONTROL,  # RC-149 (PRB-035 F11b): never in a shared cache
                 "Access-Control-Expose-Headers": "Content-Disposition, Content-Length"
             }
         )

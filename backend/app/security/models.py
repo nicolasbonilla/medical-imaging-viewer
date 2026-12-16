@@ -7,7 +7,7 @@ and A.9.4.3 (Password management system).
 @module security.models
 """
 
-from pydantic import BaseModel, Field, field_validator, EmailStr
+from pydantic import BaseModel, ConfigDict, Field, field_validator, EmailStr
 from typing import Optional, List
 from datetime import datetime
 from enum import Enum
@@ -250,6 +250,18 @@ class UserUpdate(BaseModel):
                 "is_active": False,
             }
         }
+
+
+class OwnProfileUpdate(BaseModel):
+    """RC-143 (REQ-SAFE-068, PRB-035 F1): what a user may change on their OWN account (PATCH /auth/me).
+
+    Only the e-mail and the full name. Any other field (role, is_active, is_locked...) is refused with 422 instead
+    of being ignored or copied: the account state is an administrator's decision (admin routes use UserUpdate).
+    """
+    model_config = ConfigDict(extra="forbid")
+
+    email: Optional[EmailStr] = None
+    full_name: Optional[str] = Field(None, min_length=1, max_length=100)
 
 
 class PasswordChange(BaseModel):

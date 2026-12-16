@@ -1,30 +1,10 @@
 rules_version = '2';
+// RC-149 (REQ-SAFE-072, PRB-035 F6): no client reads or writes Cloud Storage through Firebase. Uploads and
+// downloads use short-lived signed URLs issued by the server (RC-148); the server uses the Admin SDK. The previous
+// rules let ANY signed-in Firebase user read and write medical images, documents and segmentations. Deny everything.
+// NOT published by this change: publishing the rules is an owner step (see PRB-035).
 service firebase.storage {
   match /b/{bucket}/o {
-    // Medical images - requires authentication
-    match /images/{patientId}/{studyId}/{imageFile} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
-    }
-
-    // Documents (PDFs, reports, etc.)
-    match /documents/{patientId}/{documentFile} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
-    }
-
-    // Segmentation results
-    match /segmentations/{studyId}/{segmentationFile} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null;
-    }
-
-    // Temporary uploads
-    match /temp/{userId}/{tempFile} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-
-    // Deny all other access
     match /{allPaths=**} {
       allow read, write: if false;
     }

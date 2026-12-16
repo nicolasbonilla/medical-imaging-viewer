@@ -83,6 +83,12 @@ for _name in ('HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'GRPC_PROXY',
               'http_proxy', 'https_proxy', 'all_proxy', 'grpc_proxy'):
     os.environ.pop(_name, None)
 os.environ['NO_PROXY'] = os.environ['no_proxy'] = '*'   # also overrides a Windows system proxy
+# PRB-035 (RC-147): the request limiter now runs on every route of the app (it never did: '/' in its exempt list
+# matched every path). The suite shares ONE app and one in-memory limiter, so its many logins from the same test
+# client would be refused with 429 by unrelated tests. The suite therefore runs the app with the limiter off, as it
+# effectively ran before; RC-147 is verified on its own middleware instances (test_rc147_*), and a test checks that
+# the shipped default is ON.
+os.environ['RATE_LIMIT_ENABLED'] = 'false'
 PRB002_APP_IMPORTED_BEFORE_ENV_LAYERS = _app_modules()
 
 
@@ -224,10 +230,31 @@ async def async_client() -> AsyncGenerator[AsyncClient, None]:
         import warnings
         warnings.warn(f"conftest: Could not generate JWT token: {e}")
 
+    # RC-143 (PRB-035 F1): every authenticated request now reads the account from the user store, so the token's
+    # account must exist there, active and with the token's role. An in-memory store holds it (nothing reaches a
+    # cloud service); without it the requests are refused with 401, which is the control working, not a defect.
+    from app.security import account_state
+    from app.security.models import User, UserRole
+    from app.security.user_storage import get_user_storage
+    from tests.unit.capa015_fakes import FakeUserStorage
+    from datetime import datetime as _dt
+    _now = _dt.utcnow()
+    storage = FakeUserStorage()
+    storage.add(User(id="test-user-001", username="test_admin", email="test_admin@clinic.example",
+                     full_name="test_admin", role=UserRole.ADMIN, is_active=True, is_locked=False,
+                     email_verified=True, created_at=_now, updated_at=_now, last_password_change=_now,
+                     failed_login_attempts=0), "unused")
+    app.dependency_overrides[get_user_storage] = lambda: storage
+    account_state.set_account_reader(storage.lookup_user)
+
     transport = ASGITransport(app=app)
     headers = {"Authorization": f"Bearer {test_token}"} if test_token else {}
-    async with AsyncClient(transport=transport, base_url="http://test", headers=headers) as client:
-        yield client
+    try:
+        async with AsyncClient(transport=transport, base_url="http://test", headers=headers) as client:
+            yield client
+    finally:
+        app.dependency_overrides.pop(get_user_storage, None)
+        account_state.set_account_reader(None)
 
 
 @pytest.fixture

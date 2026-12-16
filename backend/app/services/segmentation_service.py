@@ -266,6 +266,98 @@ class SegmentationService:
                 return None
         return self.segmentations_cache.get(segmentation_id)
 
+    def _stored_mask_generation(self, segmentation_id: str) -> Optional[int]:
+        """The storage generation of the stored mask object, from its metadata only (no download); None when no mask
+        object exists. Raises when storage cannot be read."""
+        blob = self.gcs_bucket.get_blob(f"segmentations/{segmentation_id}/masks.nii.gz")
+        return None if blob is None else getattr(blob, "generation", None)
+
+    def get_current(self, segmentation_id: str) -> Optional[dict]:
+        """RC-151 (REQ-SAFE-074, PRB-036 F6f): the segmentation entry, reloaded when this instance's copy is older
+        than the stored mask.
+
+        `get_loaded` serves the per-instance copy as long as it is in memory: on a deployment with several instances,
+        a mask saved through another instance was analysed in its OLD form here (lesion analysis, DIS, comparisons).
+        The analysis routes call this instead: one metadata query compares the generation this copy was loaded or
+        saved at with the stored object's, and a different one evicts the copy so the stored version is loaded.
+        When the copy has no known generation (local tier, never stored) or storage cannot be queried, the copy is
+        used as before (the query failure is logged) — there is then nothing more current to load."""
+        entry = self.segmentations_cache.get(segmentation_id)
+        known = self._gcs_generations.get(segmentation_id)
+        if entry is not None and known is not None:
+            try:
+                stored = self._stored_mask_generation(segmentation_id)
+            except Exception as e:  # noqa: BLE001 — storage unreadable: the copy is all there is
+                logger.warning("Stored mask version could not be checked; using this instance's copy",
+                               extra={"segmentation_id": segmentation_id, "error_type": type(e).__name__})
+                stored = known
+            if stored != known:
+                logger.info("This instance's copy of the segmentation is out of date; reloading the stored version",
+                            extra={"segmentation_id": segmentation_id, "cached_generation": known,
+                                   "stored_generation": stored})
+                self.discard_cached(segmentation_id)
+        return self.get_loaded(segmentation_id)
+
+    def get_current_mask(self, segmentation_id: str) -> Optional[np.ndarray]:
+        """RC-151: the 3D mask (D, H, W) of the stored version (see get_current). None if absent."""
+        entry = self.get_current(segmentation_id)
+        return entry["masks_3d"] if entry else None
+
+    def persist_analysis(self, segmentation_id: str, keys, *, include_modified_at: bool = False) -> Optional[str]:
+        """RC-151 (REQ-SAFE-074, PRB-036 F2): store ONLY the named `analysis_data` entries of the metadata document.
+
+        Opening the lesion analysis or the DIS assessment, recording lesion readings or longitudinal decisions and
+        propagating a zone map used `persist()`, which uploads the unchanged mask again: its storage generation
+        advanced and the clinician's next save — sent with the generation they loaded — was refused with 409. The
+        analysis is metadata: this updates the fields `analysis_data.<key>` (and `modified_at` when asked) and never
+        touches the mask object or the rest of the document.
+
+        Not stored (None, logged) when the stored mask is no longer the one this copy holds (the result belongs to an
+        older mask), when storage cannot be checked, or when the metadata document does not exist or cannot be
+        written. Returns "firestore" when stored. There is no local fallback for an analysis record."""
+        seg_data = self.segmentations_cache.get(segmentation_id)
+        if seg_data is None:
+            return None
+        metadata = seg_data["metadata"]
+        analysis = getattr(metadata, "analysis_data", None) or {}
+        known = self._gcs_generations.get(segmentation_id)
+        if known is not None:
+            try:
+                stored = self._stored_mask_generation(segmentation_id)
+            except Exception as e:  # noqa: BLE001
+                logger.error("Analysis not stored: the stored mask could not be checked",
+                             extra={"segmentation_id": segmentation_id, "error_type": type(e).__name__})
+                return None
+            if stored != known:
+                logger.warning("Analysis not stored: the stored mask changed since it was loaded here",
+                               extra={"segmentation_id": segmentation_id, "cached_generation": known,
+                                      "stored_generation": stored})
+                return None
+        from pydantic import TypeAdapter
+        from typing import Any as _Any
+        dump = TypeAdapter(_Any).dump_python
+        fields = {}
+        for key in keys:
+            if not isinstance(key, str) or not key.isidentifier():
+                raise ValueError(f"analysis key must be a plain identifier: {key!r}")
+            fields[f"analysis_data.{key}"] = dump(analysis.get(key), mode="json")
+        if include_modified_at:
+            modified = getattr(metadata, "modified_at", None)
+            fields["modified_at"] = modified.isoformat() if isinstance(modified, datetime) else modified
+        try:
+            doc_ref = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id)
+            snapshot = doc_ref.get()
+            if not getattr(snapshot, "exists", False):
+                logger.error("Analysis not stored: the metadata document does not exist",
+                             extra={"segmentation_id": segmentation_id})
+                return None
+            doc_ref.update(fields)
+        except Exception as e:  # noqa: BLE001
+            logger.error("Analysis not stored durably", extra={"segmentation_id": segmentation_id,
+                                                              "error_type": type(e).__name__})
+            return None
+        return "firestore"
+
     def get_mask(self, segmentation_id: str) -> Optional[np.ndarray]:
         """Return the 3D mask array (D, H, W), loading if needed. None if absent."""
         entry = self.get_loaded(segmentation_id)
@@ -389,6 +481,72 @@ class SegmentationService:
                                                                    "error": str(e)})
             return None
         metadata.clinician_review_history = history
+        return "firestore"
+
+    def persist_metadata_fields(self, segmentation_id: str, names) -> Optional[str]:
+        """RC-163 (REQ-SAFE-081, PRB-037 item 12; pending item of PRB-036 §4): store ONLY the named top-level fields of
+        the metadata document (and `modified_at`), never the mask object.
+
+        Changing the label table (`PUT /{id}/labels`) and confirming the review of an AI draft (`ai-review/confirm`)
+        called `persist()`, which uploads the unchanged mask again: its storage generation advanced and the clinician's
+        next save — sent with the generation they loaded (If-Match) — was refused with 409. As RC-151 does for the
+        analysis fields, this is a field update of the metadata document only.
+
+        The review binding is enforced first (the single choke point, as in `_save_segmentation`): a confirmation that
+        no longer matches the mask or its labels is voided, and that voiding is stored too (`persist_metadata`, which
+        merges the history) together with the AI provenance. Raises ConflictException when the stored mask is no longer
+        the one this instance holds (another session saved a newer mask). When the metadata document does not exist yet
+        (never stored durably), the full first save runs (`persist`): no client holds a version of a mask never stored.
+        Returns "firestore" (or the tier of that first save) when stored, None when not stored (logged)."""
+        seg_data = self.segmentations_cache.get(segmentation_id)
+        if seg_data is None:
+            return None
+        voided = self.enforce_review_binding(seg_data)
+        metadata = seg_data["metadata"]
+        known = self._gcs_generations.get(segmentation_id)
+        if known is not None:
+            try:
+                stored_generation = self._stored_mask_generation(segmentation_id)
+            except Exception as e:  # noqa: BLE001 — cannot establish the stored mask: not stored
+                logger.error("Metadata fields not stored: the stored mask could not be checked",
+                             extra={"segmentation_id": segmentation_id, "error_type": type(e).__name__})
+                return None
+            if stored_generation != known:
+                raise ConflictException(
+                    message=("This segmentation was modified by another session since you loaded it. "
+                             "Reload it, check it again, then try again."),
+                    error_code="SEGMENTATION_STALE_WRITE",
+                    details={"segmentation_id": segmentation_id, "expected_generation": known},
+                )
+        try:
+            doc_ref = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id)
+            exists = bool(getattr(doc_ref.get(), "exists", False))
+        except Exception as e:  # noqa: BLE001
+            logger.error("Metadata fields not stored: the metadata document could not be read",
+                         extra={"segmentation_id": segmentation_id, "error_type": type(e).__name__})
+            return None
+        if not exists:
+            return self.persist(segmentation_id)
+        dumped = metadata.model_dump(mode="json")
+        fields = {}
+        for name in names:
+            if not isinstance(name, str) or not name.isidentifier() or name not in dumped:
+                raise ValueError(f"not a metadata field: {name!r}")
+            fields[name] = dumped[name]
+        if voided:
+            fields["ai_provenance"] = dumped.get("ai_provenance")
+            if "ai_review_record" in dumped:
+                fields["ai_review_record"] = dumped.get("ai_review_record")
+            if self.persist_metadata(segmentation_id) is None:   # the voided DIS confirmation, history merged
+                return None
+        modified = getattr(metadata, "modified_at", None)
+        fields["modified_at"] = modified.isoformat() if isinstance(modified, datetime) else modified
+        try:
+            doc_ref.update(fields)
+        except Exception as e:  # noqa: BLE001
+            logger.error("Metadata fields not stored durably", extra={"segmentation_id": segmentation_id,
+                                                                     "error_type": type(e).__name__})
+            return None
         return "firestore"
 
     def _enforce_ai_review_binding(self, seg_data: dict) -> bool:
@@ -1542,16 +1700,11 @@ class SegmentationService:
         # Create NIfTI image using utility function
         nifti_img = create_nifti_image(nifti_data)
 
-        # Create segmentation filename from file_id
-        file_id = metadata.file_id
-        original_filename = file_id.split('/')[-1] if file_id else segmentation_id
+        # RC-151 (PRB-036 F6a): the name the local loader reads (`{segmentation_id}*_seg.nii.gz`). The file used to be
+        # named after the source image (e.g. `flair_seg.nii.gz`), so the local copy was written and never read back.
+        new_filename = f"{segmentation_id}_seg.nii.gz"
 
-        # Create segmentation filename using utility function
-        new_filename = create_segmentation_filename(original_filename)
-        if not new_filename.endswith('.nii.gz'):
-            new_filename = f"{segmentation_id}_seg.nii.gz"
-
-        logger.debug("Creating segmentation file", extra={"original": original_filename, "new": new_filename})
+        logger.debug("Creating segmentation file", extra={"new": new_filename})
 
         # Save locally using utility function
         output_path = self.storage_path / new_filename

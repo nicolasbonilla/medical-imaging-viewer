@@ -19,6 +19,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from tests.unit.rc061_asset_on_rule_in_force import evidence_on_rule_in_force  # noqa: F401,E402  (fixture; PRB-036)
 from fastapi import HTTPException
 
 import app.api.routes.ai_report as ai_report
@@ -267,7 +268,7 @@ def test_rc065_finding5_a_measurement_equal_to_a_patient_number_gives_a_measurem
     assert "Lesions marked: 7" in result["content"]
 
 
-def test_rc061_finding7_a_transient_read_error_does_not_retire_the_rate(monkeypatch):
+def test_rc061_finding7_a_transient_read_error_does_not_retire_the_rate(monkeypatch, evidence_on_rule_in_force):
     from app.services import longitudinal_candidate_safety as lcs
     for f in (getattr(lcs, "_read_evidence_asset", None), lcs.load_false_candidate_evidence):
         getattr(f, "cache_clear", lambda: None)()

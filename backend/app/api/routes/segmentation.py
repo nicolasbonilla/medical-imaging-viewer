@@ -11,8 +11,9 @@ import numpy as np
 import io
 import struct
 
-from app.security import get_current_active_user
-from app.security.models import User
+from app.core.security.baseline_headers import PATIENT_DATA_CACHE_CONTROL  # RC-149
+from app.security import get_current_active_user, require_permission
+from app.security.models import User, Permission
 # CAPA-002 CA-2.1 (RC-029): object-level authorization for segmentations.
 from app.security.resource_access import (
     require_segmentation_access,
@@ -602,7 +603,8 @@ async def save_segmentation(
 async def delete_segmentation(
     segmentation_id: str,
     segmentation_service: SegmentationService = Depends(get_segmentation_service),
-    current_user: User = Depends(get_current_active_user),
+    # RC-146 (PRB-035 F3c): deleting a segmentation needs SEGMENTATION_DELETE (radiologist, administrator).
+    current_user: User = Depends(require_permission(Permission.SEGMENTATION_DELETE)),
     # CAPA-002 CA-2.1 RC-029 - object-level authorization.
     _authorized=Depends(require_segmentation_access),
 ):
@@ -666,8 +668,17 @@ async def update_labels(
         metadata.labels = labels
         metadata.modified_at = datetime.utcnow()
 
-        # Save changes
-        segmentation_service.persist(segmentation_id)
+        # RC-163 (PRB-037 item 12): the label table is metadata — stored as fields of the metadata document, never by
+        # uploading the unchanged mask again (that advanced its version and the clinician's next save got 409).
+        try:
+            storage = segmentation_service.persist_metadata_fields(segmentation_id, ("labels",))
+        except ConflictException as ce:
+            segmentation_service.discard_cached(segmentation_id)
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ce.message)
+        if storage is None or storage == "local":
+            segmentation_service.discard_cached(segmentation_id)   # the stored record stays what it was
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                                detail="The labels could not be saved; nothing was changed. Try again.")
 
         return {"success": True, "message": "Labels updated successfully"}
 
@@ -764,7 +775,18 @@ async def confirm_ai_review(
                            "reviewed_at": datetime.utcnow().isoformat() + "Z", "reviewed_mask_sha256": current})
         metadata.ai_provenance = provenance.model_copy(update=update)
         metadata.modified_at = datetime.utcnow()
-        segmentation_service.persist(segmentation_id)
+        # RC-163 (PRB-037 item 12): the confirmation is metadata — stored as fields, never by uploading the unchanged
+        # mask again (its version advanced and the clinician's next save got 409). Not stored → said so (503).
+        try:
+            storage = segmentation_service.persist_metadata_fields(
+                segmentation_id, ("ai_provenance", "ai_review_record"))
+        except ConflictException as ce:
+            segmentation_service.discard_cached(segmentation_id)
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=ce.message)
+        if storage is None or storage == "local":
+            segmentation_service.discard_cached(segmentation_id)   # the stored record stays unconfirmed
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                                detail="The confirmation could not be saved; the draft stays unreviewed. Try again.")
         lrr.store_record(segmentation_service, segmentation_id, record)      # after the confirmation is stored
         logger.info("Lesion review record", extra={"segmentation_id": segmentation_id,
                                                    "record_summary": update["review_record_summary"]})
@@ -1218,7 +1240,7 @@ async def get_segmentation_nifti(
         headers = {
             "Content-Disposition": f'inline; filename="{segmentation_id}_segmentation.nii.gz"',
             "Content-Length": str(len(nifti_data)),
-            "Cache-Control": "no-cache",  # Segmentation can change, don't cache
+            "Cache-Control": PATIENT_DATA_CACHE_CONTROL,  # RC-149: changes, and is patient data
             "Access-Control-Expose-Headers": "Content-Disposition, Content-Length, X-Mask-Alignment"
         }
         if alignment is not None:
@@ -1301,7 +1323,7 @@ async def get_binary_mask(
             "X-Mask-Depth": str(depth),
             "X-Mask-Height": str(height),
             "X-Mask-Width": str(width),
-            "Cache-Control": "no-cache",
+            "Cache-Control": PATIENT_DATA_CACHE_CONTROL,   # RC-149
         }
         if generation is not None:
             resp_headers["X-Mask-Generation"] = str(generation)

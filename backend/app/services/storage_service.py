@@ -31,6 +31,18 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
+def upload_condition_headers(max_size_bytes: Optional[int], forbid_overwrite: bool) -> Dict[str, str]:
+    """RC-148 (PRB-035 F5a): the signed conditions of an upload URL."""
+    headers: Dict[str, str] = {}
+    if max_size_bytes is not None:
+        if int(max_size_bytes) < 1:
+            raise ValueError("max_size_bytes must be positive")
+        headers["x-goog-content-length-range"] = f"0,{int(max_size_bytes)}"
+    if forbid_overwrite:
+        headers["x-goog-if-generation-match"] = "0"
+    return headers
+
+
 class GCSStorageService(IStorageService):
     """
     Google Cloud Storage service implementation.
@@ -433,7 +445,12 @@ class GCSStorageService(IStorageService):
         content_type: str,
         expiration: timedelta = timedelta(hours=1)
     ) -> SignedUrl:
-        """Generate signed URL for upload."""
+        """Generate signed URL for upload.
+
+        NOTE (PRB-035 F5): this definition is SHADOWED by the default-bucket `generate_signed_upload_url` further
+        down in this class (Python keeps the last definition); the upload flows use that one, which carries the
+        RC-148 conditions (size range, no overwrite).
+        """
         try:
             client = self._get_client()
             bucket = client.bucket(bucket_name)
@@ -711,14 +728,23 @@ class GCSStorageService(IStorageService):
         self,
         object_name: str,
         content_type: str,
-        expiration_minutes: int = 60
+        expiration_minutes: int = 60,
+        max_size_bytes: Optional[int] = None,
+        forbid_overwrite: bool = False,
     ) -> SignedUrl:
-        """Generate signed upload URL for default bucket."""
+        """Generate signed upload URL for default bucket.
+
+        RC-148 (REQ-SAFE-071, PRB-035 F5a): with `max_size_bytes` the URL only accepts a body of at most that size
+        (x-goog-content-length-range); with `forbid_overwrite` it only creates the object and can never replace it
+        (x-goog-if-generation-match: 0), so the file checked at completion cannot be swapped afterwards with the
+        same URL. Both are SIGNED headers: the client must send them (they are returned in `SignedUrl.headers`).
+        """
         client = self._get_client()
         bucket = client.bucket(settings.GCS_BUCKET_NAME)
         blob = bucket.blob(object_name)
 
         expiration = timedelta(minutes=expiration_minutes)
+        signed_headers = upload_condition_headers(max_size_bytes, forbid_overwrite)
 
         # For Cloud Run, we need to use service_account_email for IAM signing
         sign_kwargs = {
@@ -727,6 +753,8 @@ class GCSStorageService(IStorageService):
             "method": "PUT",
             "content_type": content_type,
         }
+        if signed_headers:
+            sign_kwargs["headers"] = signed_headers
         if self._service_account_email and self._credentials:
             # Refresh token if needed
             if hasattr(self._credentials, 'refresh') and hasattr(self._credentials, 'expired'):
@@ -747,8 +775,45 @@ class GCSStorageService(IStorageService):
         return SignedUrl(
             url=url,
             expires_at=expires_at,
-            method="PUT"
+            method="PUT",
+            headers=dict(signed_headers),
         )
+
+    # ---- RC-148 (PRB-035 F5b): what was really stored, read back at upload completion ----------------------
+
+    async def describe_object(self, object_name: str, bucket_name: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """Size, checksums and generation of a stored object as the storage reports them (None when absent)."""
+        client = self._get_client()
+        blob = await self._run_sync(client.bucket(bucket_name or settings.GCS_BUCKET_NAME).get_blob, object_name)
+        if blob is None:
+            return None
+        return {"size": blob.size, "crc32c": blob.crc32c, "md5_hash": blob.md5_hash, "generation": blob.generation}
+
+    async def read_object_head(self, object_name: str, length: int, generation: Optional[int] = None,
+                               bucket_name: Optional[str] = None) -> bytes:
+        """The first `length` bytes of one generation of an object."""
+        client = self._get_client()
+        blob = client.bucket(bucket_name or settings.GCS_BUCKET_NAME).blob(object_name, generation=generation)
+        return await self._run_sync(blob.download_as_bytes, start=0, end=max(0, length - 1))
+
+    async def sha256_of_object(self, object_name: str, generation: Optional[int] = None,
+                               bucket_name: Optional[str] = None, chunk_bytes: int = 4 * 1024 * 1024) -> str:
+        """SHA-256 of one generation of an object, computed by streaming it (never held whole in memory)."""
+        import hashlib
+        client = self._get_client()
+        blob = client.bucket(bucket_name or settings.GCS_BUCKET_NAME).blob(object_name, generation=generation)
+
+        def _digest() -> str:
+            h = hashlib.sha256()
+            with blob.open("rb", chunk_size=chunk_bytes) as fh:
+                while True:
+                    chunk = fh.read(chunk_bytes)
+                    if not chunk:
+                        break
+                    h.update(chunk)
+            return h.hexdigest()
+
+        return await self._run_sync(_digest)
 
     async def generate_signed_download_url(
         self,

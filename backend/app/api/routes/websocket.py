@@ -117,6 +117,20 @@ async def _authenticate_websocket(websocket: WebSocket) -> Optional[TokenData]:
     return token_data
 
 
+async def _stored_user_or_close(websocket: WebSocket, token_data: TokenData):
+    """RC-143 on the socket handshake: the stored account, or close with 1008 (same reason as any refusal)."""
+    from starlette.concurrency import run_in_threadpool
+    from app.security.account_state import get_account_state_cache, refusal_reason
+    try:
+        stored = await run_in_threadpool(get_account_state_cache().get, token_data.user_id)
+    except Exception:  # noqa: BLE001
+        stored = None
+    if refusal_reason(stored, token_data.role):
+        await websocket.close(code=WS_POLICY_VIOLATION, reason="Authentication required")
+        return None
+    return stored
+
+
 @router.websocket("/imaging")
 async def websocket_imaging_endpoint(
     websocket: WebSocket,
@@ -174,6 +188,12 @@ async def websocket_imaging_endpoint(
     if token_data is None:
         return
 
+    # RC-143 / RC-146 (PRB-035 F12): the stored account behind the token (refused when unknown, inactive, locked or
+    # of another role); every file request on this socket is then authorized for this user.
+    user = await _stored_user_or_close(websocket, token_data)
+    if user is None:
+        return
+
     # Parse compression type
     compression_type = CompressionType.NONE
 
@@ -194,6 +214,7 @@ async def websocket_imaging_endpoint(
         imaging_service=imaging_service,
         connection_manager=connection_manager,
         compression=compression_type,
+        user=user,
     )
 
     logger.info(

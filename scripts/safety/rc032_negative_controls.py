@@ -102,13 +102,14 @@ M = {  # name: (test target, [(file, old, new), ...], what the mutation restores
         "classify_from_zone_mask shape check removed"),
     "M_persisted_zone_map_reused": (T_RC, [(RTE, REUSE, REUSE_MUT)],
         "classify-regions reuses a persisted zone map again"),
-    "N_raw_gcs_overwrite": (T_RC, [(RTE, "        segmentation_service.persist(new_seg_id)\n\n        # CAPA-006: no raw GCS overwrite here.",
-                                    "        segmentation_service.persist(new_seg_id)\n        segmentation_service.gcs_bucket.blob(f\"segmentations/{new_seg_id}/masks.nii.gz\").upload_from_string(b\"x\")\n\n        # CAPA-006: no raw GCS overwrite here.")],
+    # PRB-036 (RC-151): the anchors follow the durable-save check added after persist() (same defects re-introduced).
+    "N_raw_gcs_overwrite": (T_RC, [(RTE, "        zone_durable = zone_storage == \"gcs\"\n\n        # CAPA-006: no raw GCS overwrite here.",
+                                    "        zone_durable = zone_storage == \"gcs\"\n        segmentation_service.gcs_bucket.blob(f\"segmentations/{new_seg_id}/masks.nii.gz\").upload_from_string(b\"x\")\n\n        # CAPA-006: no raw GCS overwrite here.")],
         "generate-zone-map overwrites the blob directly again"),
     "O_delete_before_validation": (T_RC, [(RTE, "        # --- Find parcellation ---\n", DELETE_LOOP + "        # --- Find parcellation ---\n")],
         "generate-zone-map deletes existing zone maps before validating"),
-    "W_delete_before_persist": (T_RC, [(RTE, "        # Save to GCS (metadata + masks via standard pipeline)\n",
-        "        for _ex in segmentation_service.list_segmentations(file_id=file_id):\n            if _ex.segmentation_id != new_seg_id:\n                segmentation_service.delete_segmentation(_ex.segmentation_id)\n        # Save to GCS (metadata + masks via standard pipeline)\n")],
+    "W_delete_before_persist": (T_RC, [(RTE, "        # Save to GCS (metadata + masks via standard pipeline). RC-151 (PRB-036 F6d): the tier is checked.\n",
+        "        for _ex in segmentation_service.list_segmentations(file_id=file_id):\n            if _ex.segmentation_id != new_seg_id:\n                segmentation_service.delete_segmentation(_ex.segmentation_id)\n        # Save to GCS (metadata + masks via standard pipeline). RC-151 (PRB-036 F6d): the tier is checked.\n")],
         "generate-zone-map deletes old zone maps before the new one is persisted"),
     # ---- parcellation identity
     "G_old_parcellation_autodetect": (T_RC, [(RTE, "                        if np.shape(cand_mask) == np.shape(lesion_mask) and looks_like_freesurfer_parcellation(\n",

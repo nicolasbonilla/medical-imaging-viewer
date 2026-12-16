@@ -25,6 +25,7 @@ import {
 /** PRB-031: a #RRGGBB colour of the shared palette as r, g, b. */
 const hexRgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
 import { maskDisplayLayout, transposeSlice } from '@/utils/maskDisplayLayout';
+import { brushCursorOutline } from '@/utils/brushFootprint';
 
 /** Methods exposed via ref for external control */
 export interface SegmentationCanvasLocalRef {
@@ -40,6 +41,9 @@ interface SegmentationCanvasLocalProps {
   /** Image dimensions */
   imageWidth: number;
   imageHeight: number;
+  /** RC-159: number of slices of the image shown (undefined when unknown). A mask, a zone map with another depth is
+   *  not drawn on it. */
+  imageDepth?: number;
   /** Container ref for size calculation */
   containerRef: React.RefObject<HTMLDivElement>;
   /** Callback when paint stroke is applied */
@@ -261,6 +265,7 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
   sliceIndex,
   imageWidth,
   imageHeight,
+  imageDepth,
   containerRef,
   onPaintStroke,
   selectedLabelId,
@@ -322,9 +327,15 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
   const longSubVol = useSegmentationStore((s) => s.longitudinalSubtractionVolume);
   const longSubDims = useSegmentationStore((s) => s.longitudinalSubtractionDims);
   const longSubVisible = useSegmentationStore((s) => s.longitudinalSubtractionVisible);
+  // RC-161: whether the visit-2 mask of the overlay is on visit 1's grid after registration (the server's own
+  // resampled mask). The overlay is built from the stored masks, which are NOT co-registered.
+  const longRegistered = useSegmentationStore((s) => s.longitudinalOverlayRegistered);
 
   // State
   const [isPainting, setIsPainting] = useState(false);
+  // RC-162 (PRB-037 item 14): the slice the current stroke's undo snapshot was taken of. The wheel changes the slice
+  // while the button is held: painting on the new slice first takes ITS snapshot, so undo restores every slice.
+  const strokeSliceRef = useRef<number | null>(null);
   const [cursorPosition, setCursorPosition] = useState<{ x: number; y: number } | null>(null);
   const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const [renderVersion, setRenderVersion] = useState(0);
@@ -415,6 +426,19 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
   // Cap at 4x to avoid excessive memory usage.
   const bufferScale = matplotlibBbox ? Math.min(Math.max(1, Math.ceil(zoomLevel)), 4) : 1;
 
+  // RC-159 (PRB-037 item 3): the mask is drawn and painted only on the image's own grid — the same columns and rows
+  // (or the two swapped: the RC-031 transposed layout) and the same number of slices. On any other image the overlay
+  // was drawn stretched and the brush wrote at the wrong voxels; now nothing is drawn, the brush is off and the view
+  // says why (as NiivueViewer2D does).
+  const maskGrid = segmentationMask.state.dimensions;
+  const knownDepth = typeof imageDepth === 'number' && Number.isFinite(imageDepth) && imageDepth > 0 ? imageDepth : null;
+  const maskOffGrid = !!maskGrid && segmentationMask.isLoaded && (
+    maskDisplayLayout(maskGrid, imageWidth, imageHeight) === 'other'
+    || (knownDepth !== null && maskGrid.depth !== knownDepth));
+  const zoneMapOnImageGrid = useCallback((w: number, h: number, depth: number) =>
+    w === imageWidth && h === imageHeight && (knownDepth === null || depth === knownDepth),
+  [imageWidth, imageHeight, knownDepth]);
+
   // Render base layer
   const renderBaseLayer = useCallback(() => {
     const canvas = baseCanvasRef.current;
@@ -496,15 +520,19 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
           zmRenderH = imageHeight;
         }
 
-        // Use MAGNIMS colors with user-controlled opacity for background visualization
-        const zmAlpha = Math.round(zoneMapOpacity * 255);
-        const zoneColors: Record<number, ParsedColor> = regionZoneRgba(zmAlpha); // PRB-010
-        renderMaskToCanvas(
-          ctx, zmSlice,
-          zmRenderW, zmRenderH,
-          canvasSize.width, canvasSize.height,
-          zoneColors,
-        );
+        // RC-159 (PRB-037 item 11): drawn only on the image's own grid — columns, rows and slices. A zone map of
+        // another matrix was stretched over the image (zones drawn on the wrong anatomy).
+        if (zoneMapOnImageGrid(zmRenderW, zmRenderH, zoneMapDims.depth)) {
+          // Use MAGNIMS colors with user-controlled opacity for background visualization
+          const zmAlpha = Math.round(zoneMapOpacity * 255);
+          const zoneColors: Record<number, ParsedColor> = regionZoneRgba(zmAlpha); // PRB-010
+          renderMaskToCanvas(
+            ctx, zmSlice,
+            zmRenderW, zmRenderH,
+            canvasSize.width, canvasSize.height,
+            zoneColors,
+          );
+        }
       }
     }
 
@@ -660,8 +688,8 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
       }
     }
 
-    // Draw mask from LOCAL MEMORY (instant!)
-    if (showOverlay && segmentationMask.isLoaded) {
+    // Draw mask from LOCAL MEMORY (instant!) — RC-159: never on an image of another grid
+    if (showOverlay && segmentationMask.isLoaded && !maskOffGrid) {
       const maskSlice = segmentationMask.getSliceMask(sliceIndex);
       if (maskSlice) {
         // Auto-fix axis mismatch: if mask dims are swapped relative to MRI display,
@@ -719,7 +747,7 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
                 zmW = imageWidth;
                 zmH = imageHeight;
               }
-              if (zmW === imageWidth && zmH === imageHeight && renderSlice.length === zmSlice.length) {
+              if (zoneMapOnImageGrid(zmW, zmH, zoneMapDims.depth) && renderSlice.length === zmSlice.length) {
                 sliceToRender = createZoneColorizedSlice(renderSlice, zmSlice, renderSlice.length);
                 // Apply lesionOpacity to zone-colorized lesion colors
                 const scaledZoneColors: Record<number, ParsedColor> = {};
@@ -782,7 +810,7 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
     // Draw selected lesion bounding box + centroid
     // Backend np.argwhere returns (z, y, x) in mask's (D, H, W) space.
     // Empirically confirmed: backend y maps to display X, backend x maps to display Y.
-    if (selectedLesion) {
+    if (selectedLesion && !maskOffGrid) {
       const bb = selectedLesion.bounding_box;
       const centroid = selectedLesion.centroid;
       const isSliceInRange = sliceIndex >= bb.z_min && sliceIndex <= bb.z_max;
@@ -845,28 +873,25 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
       }
     }
 
-    // Draw cursor — only in edit mode (isPaintMode), not view-only
-    if (cursorPosition && enabled && isPaintMode) {
-      const canvasX = (cursorPosition.x / imageWidth) * canvasSize.width;
-      const canvasY = (cursorPosition.y / imageHeight) * canvasSize.height;
-
+    // Draw cursor — only in edit mode (isPaintMode), not view-only; RC-159: not while painting is disabled
+    if (cursorPosition && enabled && isPaintMode && !maskOffGrid) {
       const pixelsPerVoxelX = canvasSize.width / imageWidth;
       const pixelsPerVoxelY = canvasSize.height / imageHeight;
 
       ctx.strokeStyle = eraseMode ? '#ff0000' : '#00ff00';
       ctx.lineWidth = 2;
 
-      if (brushShape === 'circle') {
-        const radiusX = (brushSize / 2) * pixelsPerVoxelX;
-        const radiusY = (brushSize / 2) * pixelsPerVoxelY;
+      // RC-162 (PRB-037 item 13): the outline of exactly the voxels the paint covers (utils/brushFootprint.ts) —
+      // the paint was a disc while the cursor showed a square of `brushSize` voxels.
+      const outline = brushCursorOutline(cursorPosition.x, cursorPosition.y, brushSize, brushShape);
+      if (outline.kind === 'circle') {
         ctx.beginPath();
-        ctx.ellipse(canvasX, canvasY, radiusX, radiusY, 0, 0, Math.PI * 2);
+        ctx.ellipse(outline.cx * pixelsPerVoxelX, outline.cy * pixelsPerVoxelY,
+          outline.radius * pixelsPerVoxelX, outline.radius * pixelsPerVoxelY, 0, 0, Math.PI * 2);
         ctx.stroke();
       } else {
-        const halfSize = Math.floor(brushSize / 2);
-        const x1 = canvasX - halfSize * pixelsPerVoxelX;
-        const y1 = canvasY - halfSize * pixelsPerVoxelY;
-        ctx.strokeRect(x1, y1, brushSize * pixelsPerVoxelX, brushSize * pixelsPerVoxelY);
+        ctx.strokeRect(outline.left * pixelsPerVoxelX, outline.top * pixelsPerVoxelY,
+          outline.width * pixelsPerVoxelX, outline.height * pixelsPerVoxelY);
       }
     }
 
@@ -880,7 +905,7 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
     aiClickPoints, heatmapMode,
     zoneMapMask, zoneMapDims, zoneMapVisible, zoneColorizeEnabled,
     conformalStatusMask, conformalDims, conformalVisible,
-    lesionOpacity, zoneMapOpacity, selectedLesion,
+    lesionOpacity, zoneMapOpacity, selectedLesion, maskOffGrid, zoneMapOnImageGrid,
     longTp1Mask, longTp1Dims, longTp2Mask, longTp2Dims, longVisible,
     longSubVol, longSubDims, longSubVisible,
   ]);
@@ -951,6 +976,12 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
 
   // Apply paint stroke (LOCAL - instant!)
   const applyPaintStroke = useCallback((pos: { x: number; y: number }) => {
+    if (maskOffGrid) return;   // RC-159: never paint a mask of another grid
+    // RC-162: the slice changed during the stroke (wheel) — take this slice's undo snapshot before painting on it
+    if (strokeSliceRef.current !== null && strokeSliceRef.current !== sliceIndex) {
+      segmentationMask.beginStroke(sliceIndex);
+      strokeSliceRef.current = sliceIndex;
+    }
     // When the mask dimensions are transposed relative to the display,
     // swap x/y so the paint goes to the correct position in the mask array
     const paintX = maskDimsTransposed ? pos.y : pos.x;
@@ -965,6 +996,7 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
       erase: eraseMode,
       drawOverMode,
       drawOverLabel: selectedLabelId,
+      brushShape,   // RC-162: the shape the cursor shows
     });
 
     renderOverlayLayer();
@@ -976,7 +1008,8 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
       brush_size: brushSize,
       erase: eraseMode,
     });
-  }, [segmentationMask, sliceIndex, brushSize, selectedLabelId, eraseMode, drawOverMode, onPaintStroke, renderOverlayLayer, maskDimsTransposed]);
+  }, [segmentationMask, sliceIndex, brushSize, selectedLabelId, eraseMode, drawOverMode, onPaintStroke, renderOverlayLayer,
+      maskDimsTransposed, maskOffGrid, brushShape]);
 
   // Mouse handlers — beginStroke/endStroke bracket each drag for undo
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -990,7 +1023,9 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
       return;
     }
 
+    if (maskOffGrid) return;   // RC-159
     segmentationMask.beginStroke(sliceIndex);
+    strokeSliceRef.current = sliceIndex;   // RC-162
     setIsPainting(true);
     const pos = getMousePos(e);
     applyPaintStroke(pos);
@@ -1006,11 +1041,13 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
 
   const handleMouseUp = () => {
     if (isPainting) segmentationMask.endStroke();
+    strokeSliceRef.current = null;
     setIsPainting(false);
   };
 
   const handleMouseLeave = () => {
     if (isPainting) segmentationMask.endStroke();
+    strokeSliceRef.current = null;
     setIsPainting(false);
     setCursorPosition(null);
   };
@@ -1021,7 +1058,7 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
 
   // Position style — pointerEvents only active when painting is enabled (isPaintMode).
   // In view-only mode (enabled but !isPaintMode), clicks pass through to pan/zoom handlers.
-  const canInteract = enabled && isPaintMode;
+  const canInteract = enabled && isPaintMode && !maskOffGrid;   // RC-159: the brush is off on another grid
   const positionStyle = matplotlibBbox ? {
     position: 'absolute' as const,
     left: matplotlibBbox.left,
@@ -1067,6 +1104,26 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
         className="absolute top-0 left-0"
         style={{ pointerEvents: 'none', width: canvasSize.width, height: canvasSize.height, imageRendering: 'pixelated' }}
       />
+
+      {/* RC-159: the mask is not drawn on an image of another grid — said so, with both grids */}
+      {maskOffGrid && maskGrid && (
+        <div data-testid="mask-grid-mismatch" role="status"
+             className="pointer-events-none absolute left-1/2 top-2 z-10 max-w-md -translate-x-1/2 rounded border border-amber-600/60 bg-amber-950/85 px-2 py-1 text-[11px] text-amber-100">
+          {t('viewer.maskOffGrid', {
+            defaultValue: 'The segmentation is not drawn on this image and cannot be painted: its grid ({{mask}}) is not this image\'s ({{image}}). Open the image it was drawn on.',
+            mask: `${maskGrid.width}×${maskGrid.height}×${maskGrid.depth}`,
+            image: `${imageWidth}×${imageHeight}×${knownDepth ?? '?'}`,
+          })}
+        </div>
+      )}
+      {/* RC-161 (PRB-037 item 9): the visit overlay is built from the stored masks — not co-registered */}
+      {longVisible && longTp1Mask && longTp2Mask && !longRegistered && (
+        <div data-testid="longitudinal-overlay-unregistered" role="status"
+             className="pointer-events-none absolute bottom-6 left-1 z-10 max-w-sm rounded bg-slate-950/80 px-1.5 py-0.5 text-[10px] text-sky-200">
+          {t('longitudinal.overlayNotRegistered',
+            'Visit overlay NOT co-registered: the two stored masks are laid voxel on voxel. A shift between the visits shows as "only at visit 1" / "only at visit 2" colour. The candidate list is computed separately.')}
+        </div>
+      )}
 
       {/* Loading indicator */}
       {segmentationMask.state.isLoading && (

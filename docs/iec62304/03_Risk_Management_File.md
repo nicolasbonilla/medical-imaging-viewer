@@ -66,8 +66,12 @@
 | 1.26 (draft) | 2026-11-21 | Development Team | Addendum G — a met DIS result qualified in its own sentence, the interpretation after every evaluated result: cause (m) (HAZ-008, HAZ-003), RC-136, from paper 2's experiment E5; SRS Addendum G (REQ-SAFE-062); branch `feat/report-dis-qualifier`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-21 (PR #87). |
 | 1.27 (draft) | 2026-11-25 | Development Team | Addendum H — statements about people without MS: causes (n), (o) (HAZ-008, HAZ-003), RC-137; RC-072 and RC-134 reworded; SRS Addendum H (REQ-SAFE-063); PRB-033; branch `fix/papers-record-and-notices`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-26 (PR #88). |
 | 1.28 (draft) | 2026-12-01 | Development Team | Addendum I — the 2024 McDonald rule for people older than 50 years or with vascular risk or migraine: cause (p) (HAZ-008), RC-138; SRS Addendum I (REQ-SAFE-064); branch `feat/mcdonald-2024-over-50`, not merged, not deployed. **N. G. Bonilla Vargas — approved 2026-12-02 (PR #91).** |
-| 1.29 (draft) | 2026-12-04 | Development Team | Addendum J — periventricular review zones and the Research page: HAZ-026 (new), RC-139; branch `feat/p1-zone-review-aid`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-04 (PR #92) |
-| 1.30 (draft) | 2026-12-12 | Development Team | Addendum K — paper 2 v4, changes F3 and F4: causes (s) and (t) (HAZ-008), RC-141, RC-142; SRS Addendum K (REQ-SAFE-066, REQ-SAFE-067); branch `feat/p2-f3-f4-region-qualifier`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). |
+| 1.29 (draft) | 2026-12-04 | Development Team | Addendum J — periventricular review zones and the Research page: HAZ-026 (new), RC-139; branch `feat/p1-zone-review-aid`, merged into `main` by PR #92 (`f506270`) and published (*corrected 2026-12-16, PRB-038: the row said "not merged, not deployed"; the acceptability of HAZ-026 stays proposed*). N. G. Bonilla Vargas — approved 2026-12-04 (PR #92) |
+| 1.30 (draft) | 2026-12-12 | Development Team | Addendum K — paper 2 v4, changes F3 and F4: causes (s) and (t) (HAZ-008), RC-141, RC-142; SRS Addendum K (REQ-SAFE-066, REQ-SAFE-067); branch `feat/p2-f3-f4-region-qualifier`, merged into `main` by PR #94 (`ff27a80`) and published — server image `ff27a80`, checked 2026-12-15 (*corrected 2026-12-16, PRB-038: the row said "not merged, not deployed"*). N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). |
+| 1.31 (draft) | 2026-12-15 | Development Team | Addendum L — server security review of 2026-12-15 (PRB-035): causes (u)–(ag) (HAZ-010, HAZ-009), HAZ-027 (new: disclosure of patient identifiers outside the intended users), RC-143..RC-149; SRS Addendum L (REQ-SAFE-068..072); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
+| 1.32 (draft) | 2026-12-16 | Development Team | Addendum M — clinical-chain review of 2026-12-15 (PRB-036): causes (ah)–(ar) (HAZ-011, HAZ-006, HAZ-014, HAZ-002, HAZ-007, HAZ-001, HAZ-004, HAZ-005, HAZ-009, HAZ-010, HAZ-027), HAZ-028 (new: integrity of the stored segmentation record and its analysis), RC-150..RC-156; SRS Addendum M (REQ-SAFE-073..077); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
+| 1.33 (draft) | 2026-12-16 | Development Team | Addendum N — viewer, segmentation and review findings of the 2026-12-15 review (PRB-037): causes (as)–(bf) (HAZ-028, HAZ-006, HAZ-005, HAZ-008, HAZ-003, HAZ-007, HAZ-009, HAZ-004), RC-157..RC-163; no new hazard (HAZ-029, HAZ-030 not used); SRS Addendum N (REQ-SAFE-078..082); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
+| 1.34 (draft) | 2026-12-16 | Development Team | Addendum O — release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038): causes (bg)–(bs) (HAZ-029 new: the running software is not the verified one; HAZ-027, HAZ-010, HAZ-001, HAZ-013, HAZ-012, HAZ-028), RC-164..RC-168; RC-139, RC-141 and RC-142 added to the test manifest with their real tests and negative controls; rows 1.29 and 1.30 corrected as a fact (PR #92 and PR #94 merged and published; the proposed acceptabilities of HAZ-020..HAZ-026 unchanged); SRS Addendum O (REQ-SAFE-083..086); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 
 ---
 
@@ -699,7 +703,7 @@ All identified risks have been evaluated and are either ACCEPTABLE or ALARP with
 | Account and registry exposure (PRB-020, PRB-021 — 2026-10-28, DRAFT) | Owner only (production was not contacted): (1) review every production account and deactivate self-registered or unknown ones (PRB-002 also wrote 62 test accounts); (2) establish from production access logs whether `GET /patients` or `/patients/search` were called by VIEWER or self-registered accounts, and decide on a GDPR art. 33 assessment; (3) approve the decision: self-registration off by default and never in production | **CRITICAL** | Before the next deployment |
 | Care-team backfill before deployment (PRB-021, PRB-023 — review of PR #70, DRAFT) | Owner only, BEFORE deploying the backend: run `scripts/owner/prb021_backfill_creator_care_team.py` (dry run, read the plan, then --apply with the word ASSIGN; keep the backup), then assign the remaining treating clinicians; otherwise clinicians see no patients after the deployment | **CRITICAL** | Before the next deployment |
 | Validation logs may hold typed passwords (PRB-020, review of PR #70) | Owner: if production logs are kept, check "Request validation failed" entries for password `input` values and restrict or delete them | HIGH | Before the next deployment |
-| Input-validation middleware (PRB-020 known issue, re-review of PR #70) | Before re-enabling it (today every path is bypassed): remove `value_sample` from the SQL/XSS/command validators or never validate password fields — otherwise passwords containing a listed keyword are written to the audit log | HIGH | Before re-enabling |
+| Input-validation middleware (PRB-020 known issue, re-review of PR #70) | Before re-enabling it (today every path is bypassed): remove `value_sample` from the SQL/XSS/command validators or never validate password fields — otherwise passwords containing a listed keyword are written to the audit log. *2026-12-15 (PRB-035 F2, RC-147, branch `fix/app-review-2026-12`, N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)): both done (`value_sample` removed; passwords, tokens and credential blobs never validated); the middleware now runs on every route in detection mode (logs, does not block); blocking waits for a false-positive study (PRB-035 D2) and PRB-032 C1–C5* | HIGH | Precondition met on branch; blocking open |
 | MRN conflict signal (PRB-027 B) | Owner decision on the proposed wording and audit of MRN conflicts | MEDIUM | Owner decision |
 | Account lifecycle (PRB-020 §7, PRB-024) | Role and active flag travel in the access token (a change takes effect at the next sign-in); no invitation or e-mail verification; no user-management page — proposed CAPA | HIGH | Owner decision |
 | Labelling claims (PRB-022 rows 10–15) | Verify the production TLS policy and correct the "TLS 1.3 enforced" and "JWT RS256" statements; decide the regulatory-status wording on the sign-in page; link or remove the Privacy / Terms / Cookie links and the social sign-in buttons | HIGH | Owner decision |
@@ -1517,6 +1521,192 @@ Residual risk and limits (proposed). (1) Post hoc rule: derived after seeing the
 | RC-142 | The confirmed report's region line says, in the same sentence, that the counts are a count of lesion locations, not the diagnostic criteria and not evidence of multiple sclerosis (en, es, de) | Information for safety | REQ-SAFE-067 | `verified_report.T[*]["reg_conf"]`; agent card `report-drafter` 2026-12-12.1 (change log) | UT-RC142 (3 languages); `test_rc102_verified_report_flow.py` |
 
 Residual risk and limits (proposed). (1) The study's numbers are provisional and come from research volunteers at 3 T; the effect of each change on the study's rates has not been measured yet (a re-run on the reserve people, never on the article's people, is planned). (2) RC-141 removes regions, not coordinates: the assistant still receives lesion centroids and volumes. (3) RC-142 is a sentence: a reader who confirms without reading is not stopped by it; it does not replace the review it qualifies.
+
+## Addendum L — Server security review of 2026-12-15 (N. G. Bonilla Vargas — approved 2026-12-16 (PR #95))
+
+*Proposed 2026-12-15 on branch `fix/app-review-2026-12`; not merged, not deployed. SRS Addendum L (REQ-SAFE-068 ..
+REQ-SAFE-072); problem report PRB-035 (twelve findings F1–F12, each confirmed in the code at `main` @ `ff27a80`).
+Nothing in this addendum is approved until the owner records it.*
+
+| Cause | Hazard | Evidence | Control |
+|---|---|---|---|
+| (u) A signed-in user raises their own role or re-activates their account through the own-profile route; a deactivated, locked, demoted or deleted account keeps working until its token expires (F1) | HAZ-010 | `PATCH /auth/me` accepted `role`, `is_active`; `get_current_user` never read the store | RC-143 |
+| (v) A logged-out token stays valid on the other server instances; token errors say why they failed (F9) | HAZ-010 | Revocation in a per-process set; detailed messages | RC-144 |
+| (w) A passkey signs in an inactive or locked account; passkeys of a deleted user survive (F7) | HAZ-010 | Passkey routes read the in-memory copy; deletion left `webauthn_credentials` | RC-145 |
+| (x) Sign-in answers reveal which accounts exist, are locked or inactive, or have passkeys (F10) | HAZ-010 | 403 with the state; different passkey answers | RC-145 |
+| (y) A user without the permission deletes or changes documents (also permanently), deletes segmentations, creates studies or uploads images (F3) | HAZ-010 | No permission dependency on these routes | RC-146 |
+| (z) A care-team assignment of another patient is revoked (F8) | HAZ-010 | `revoke` did not compare the patient | RC-146 |
+| (aa) A websocket message reads a file the user may not see (F12) | HAZ-010 | Connection authorized, messages not | RC-146 |
+| (ab) The rate limit and the input validation never run (every path exempt); the CAPTCHA answer is in its own response (F2) | HAZ-010 | `'/'` prefix match; `challenge_text` | RC-147 |
+| (ac) An upload larger than allowed, overwriting another object, of another type, or not the file declared, is stored and attached to a study (F5) | HAZ-009, HAZ-010 | Signed URL without conditions; completion trusted the client | RC-148 |
+| (ad) Record numbers and file names written to the logs; an unknown record number told apart; a token in a URL (F4) | **HAZ-027 (new)** | Request log wrote `request.url`; MRN in the creation log and in the 404 | RC-149 |
+| (ae) Any signed-in Firebase user reads and writes the database and the image bucket directly (F6) | HAZ-027, HAZ-010 | `firestore.rules`, `storage.rules` allowed `request.auth != null` | RC-149 (files changed; publication is an owner step) |
+| (af) Patient images kept by shared caches; frames and referrers not restricted on every answer (F11a, b) | HAZ-027 | `Cache-Control: public, max-age=3600` on two NIfTI routes; headers per route | RC-149 |
+| (ag) The full API description served in production (F11c) | HAZ-010, HAZ-027 | Docs always on | RC-149 |
+
+HAZ-027 — *Patient identifiers disclosed outside the intended users* (logs, shared caches, URLs, open client rules,
+the API description). No existing hazard covers it: HAZ-016 is specific to the external model provider and HAZ-022 to
+tracing. Severity **S3** (mapping of a confidentiality harm, as CAPA-014 D-2), probability before the controls **P4**
+(the client rules were open to any signed-in Firebase user and the request log wrote every concrete path): UNACCEPTABLE *(proposed)*. After RC-149: S3 / P2,
+ALARP *(proposed; the owner decides)* — the rules count only once published.
+
+| RC | Measure | Type | Requirement | Implementation | Verification |
+|---|---|---|---|---|---|
+| RC-143 | Own-profile model (e-mail, full name; extra fields refused); the stored account re-read on every authenticated request (cache 15 s, stale copy up to 5 min when the store fails, else 503); unknown, inactive, locked or other-role accounts refused with a generic 401 | Protective | REQ-SAFE-068 | `security/models.py` (`OwnProfileUpdate`), `security/account_state.py`, `security/auth.py` (`get_current_active_user`), `api/routes/auth.py` | UT-RC143 |
+| RC-144 | Shared revocation list `revoked_access_tokens/{jti}` with `expires_at` behind an interface (memory store in tests); negative cache 15 s; fails open with a logged event; one generic token error | Protective | REQ-SAFE-068 | `security/revocation_store.py`, `security/jwt_manager.py`, `security/auth.py` | UT-RC144 |
+| RC-145 | Passkey begin and complete read the stored account and refuse inactive or locked ones before verifying; passkeys deleted with the user; one answer for unknown, locked, inactive, no-passkey and wrong password | Protective | REQ-SAFE-068 | `api/routes/auth.py`, `api/routes/authentication.py`, `security/webauthn_service.py`, `security/passkey_cleanup.py`, `security/auth.py` | UT-RC145 |
+| RC-146 | Permission and object checks on data-changing routes (documents, segmentation delete, study, series, upload); care-team revoke bound to its patient; websocket messages authorized per file | Protective | REQ-SAFE-069 | `api/routes/documents.py`, `segmentation.py`, `studies.py`, `patients.py`, `services/care_team_service.py`, `services/websocket_service.py`, `api/routes/websocket.py` | UT-RC146 |
+| RC-147 | Exemptions by exact match; sign-in limited per address; validation on every route (detection mode by default), secrets never validated, no typed value logged; CAPTCHA as an image | Protective | REQ-SAFE-070 | `core/security/rate_limit_middleware.py`, `validation_middleware.py`, `validators.py`, `core/config.py`, `security/captcha.py`, `api/routes/authentication.py`, `LoginPage.tsx`, `SessionExpiredDialog.tsx` | UT-RC147 |
+| RC-148 | Extension allow-list; signed size range and no-overwrite; completion checks the stored size, header and SHA-256 and deletes a refused object | Protective | REQ-SAFE-071 | `services/storage_service.py`, `services/study_service_firestore.py`, `core/interfaces/storage_interface.py` | UT-RC148 |
+| RC-149 | Route templates in logs; no MRN in logs or 404; no query token on `/me`; baseline security headers; `private, no-store` on patient images and masks; no API description in production; deny-all client rules | Protective | REQ-SAFE-072 | `core/logging/middleware.py`, `core/exception_handlers.py`, `core/security/baseline_headers.py`, `main.py`, `imaging.py`, `studies.py`, `segmentation.py`, `conformal.py`, `patients.py`, `patient_service_firestore.py`, `firestore.rules`, `storage.rules` | UT-RC149 |
+
+Residual risk and limits (proposed). (1) A deactivation or a logout reaches other instances within 15 s; a revocation
+store that cannot be read lets a token through (logged). (2) Input validation detects and does not block (PRB-035
+D2; PRB-032 C1–C5 open). (3) The image CAPTCHA can be read by OCR; the account lock and the rate limit remain the
+brute-force controls. (4) A locked legitimate user is told "incorrect password" (PRB-035 D4). (5) The rules count only
+once published, and the signed upload conditions need the bucket CORS to allow their headers (owner actions). (6)
+Document uploads do not yet carry the signed conditions. (7) Sign-in is limited per address: a hospital behind one
+address shares the budget.
+
+## Addendum M — Clinical-chain review of 2026-12-15 (N. G. Bonilla Vargas — approved 2026-12-16 (PR #95))
+
+*Proposed 2026-12-16 on branch `fix/app-review-2026-12`; not merged, not deployed. SRS Addendum M (REQ-SAFE-073 ..
+REQ-SAFE-077); problem report PRB-036 (findings F1–F7, each checked in the code at `cdc4947`). Nothing in this addendum
+is approved until the owner records it.*
+
+| Cause | Hazard | Evidence | Control |
+|---|---|---|---|
+| (ah) A DICOM-SEG is written with a placeholder geometry (new UIDs, identity orientation, 1 mm pixels, positions [0, 0, k], rows and columns in NIfTI order): it lies elsewhere than the images in a PACS viewer; its colour is not CIELab and is negative for red or blue below 128, so writing fails for the default red (F1) | HAZ-011, HAZ-006 | `create_dicom_seg` built the geometry itself; `[L, r - 128, b - 128]` | RC-150 |
+| (ai) Opening the lesion analysis or the DIS assessment, recording readings or decisions, or propagating a zone map uploads the unchanged mask again: its version advances and the clinician's next save is refused with 409 — edits lost or saved over (F2) | **HAZ-028 (new)** | `persist()` in the analysis routes | RC-151 |
+| (aj) An instance analyses its own old copy of a mask another instance saved; the analysis of the old mask is stored as the record (F6f) | HAZ-028 | `get_loaded` served the in-memory copy | RC-151 |
+| (ak) The local backup is written under the image's name and read under the segmentation's: never read back (F6a) | HAZ-028 | `_save_as_nifti` vs `_load_segmentation_local` | RC-151 |
+| (al) The stored zone maps are deleted although the new one reached only local memory; a classified mask saved only locally gets a stored region record (F6d, F6e) | HAZ-028, HAZ-005 | No check of the storage tier | RC-151 |
+| (am) Brain volumes computed with the client's voxel spacing (the viewer always sent [1, 1, 1]) or an assumed 1 mm (F3) | HAZ-014, HAZ-002 | `request.voxel_spacing`; silent 1 mm fallback | RC-152 |
+| (an) A lesion that grew x4 in place (IoU 0.25) is reported as one new plus one resolved lesion; merged lesions give one match and a false "resolved" (F4) | HAZ-007 | One-to-one IoU >= 0.3 matching | RC-153 |
+| (ao) Two masks on different grids shown as "Dice 0.000, volume difference 0.0 %" (F5) | HAZ-001 | Zero figures next to an `error` field the screen did not read | RC-154 |
+| (ap) Brain anomaly detection answers an empty list ("nothing found") without any model or analysis (F6b) | HAZ-004 | `detect_anomalies` returned `anomalies=[]` | RC-155 |
+| (aq) LST-AI zones used before the image's parcellation, on another grid, voxel by voxel, with uncovered lesions put in Deep White Matter silently (F6c) | HAZ-005 | LST-AI block first, no grid check | RC-155 |
+| (ar) A document of any size, overwritable, not the file declared, becomes the patient's document; the duplicate record-number error repeats the record number (F7, pending items of PRB-035) | HAZ-009, HAZ-010, HAZ-027 | Document signed URL without conditions; MRN in message and details | RC-156 |
+
+HAZ-028 — *Integrity of the stored segmentation record and its analysis*: the stored mask, or the analysis stored with
+it, is not the one the clinician made and sees — an edit refused or lost after an analysis rewrote the mask, an
+analysis computed on an older copy stored as the record, a backup never read back, zone maps deleted without a durable
+replacement. No existing hazard covers it: HAZ-001 concerns the AI's delineation, HAZ-009 the image data of a patient,
+HAZ-011 the export to PACS. Severity **S4** *(proposed)*: lesion counts, regions and DIS of a mask other than the
+clinician's can change a diagnosis or treatment decision. Probability before the controls **P4** *(proposed)*: every
+lesion analysis opened before a save produced the 409 on a multi-instance deployment. UNACCEPTABLE *(proposed)*. After
+RC-151: S4 / P2, ALARP *(proposed; the owner decides)*. HAZ-029 was not used.
+
+| RC | Measure | Type | Requirement | Implementation | Verification |
+|---|---|---|---|---|---|
+| RC-150 | DICOM-SEG refused (501) with its reason while the source series geometry is not stored (`DicomSegGeometryUnavailableError`; the structure builder needs `allow_placeholder_geometry=True`, tests only); colour as DICOM CIELab or left out; the viewer shows the reason | Protective | REQ-SAFE-073 | `utils/dicom_utils.py` (Class C), `api/routes/segmentation_analysis.py`, `frontend/src/utils/serverError.ts`, `LesionDashboard.tsx` | UT-RC150 |
+| RC-151 | Analysis fields stored in the metadata only (`persist_analysis`, dotted-field update, refused when the stored mask changed); analysis routes read the stored version (`get_current`, one metadata query); readings and decisions not stored answer 503; zone maps replaced only after a durable save; classification reports `durable` and stores no record otherwise; local backup `{id}_seg.nii.gz` | Preventive | REQ-SAFE-074 | `services/segmentation_service.py`, `api/routes/segmentation_analysis.py`, `api/routes/segmentation_regions.py` | UT-RC151 |
+| RC-152 | Volumetry spacing read from the source image only; client value ignored; unreadable -> 422 `VOXEL_SPACING_UNAVAILABLE` | Preventive | REQ-SAFE-075 | `api/routes/ai_segmentation.py`, `BrainVolumetryPanel.tsx`, `types/ai.ts` | UT-RC152 |
+| RC-153 | Overlap matching (>= 0.5 of the smaller lesion), groups by union, classification by total volume, confluent / split flags, rule in the result; the RC-061 rate withheld while it is bound to the former rule | Preventive | REQ-SAFE-076 | `services/longitudinal_tracking_service.py`, `registration_service.py`, `longitudinal_candidate_safety.py` | UT-RC153 |
+| RC-154 | Pairs on different grids: null figures and reason; none comparable -> 422; the screen shows the reason | Protective | REQ-SAFE-075 | `api/routes/segmentation_analysis.py`, `SegmentationComparison.tsx`, `serverError.ts` | UT-RC154 |
+| RC-155 | Anomaly detection 501 (`AnomalyDetectionUnavailableError`); LST-AI after the parcellation, same grid or refused with the reason, per lesion, "no zone coverage" marked and counted | Protective | REQ-SAFE-075 | `services/ai_segmentation_service.py` (Class C), `api/routes/ai_segmentation.py`, `api/routes/segmentation_regions.py` | UT-RC155 |
+| RC-156 | Document upload size limit, signed size and create-only, stored size and SHA-256 read back (object deleted on mismatch); MRN not in the conflict error | Protective | REQ-SAFE-077 | `services/document_service_firestore.py`, `services/patient_service_firestore.py` | UT-RC156 |
+
+Residual risk and limits (proposed). (1) The label-change route and the AI-review confirmation still upload the mask
+again through `persist()` (same 409 after them); not changed here (PRB-036 §3). (2) `get_current` detects a newer
+MASK only; an analysis field changed by another instance is not seen until the copy is reloaded (fails safe: a
+decision is then stored over the same mask version). (3) The measured false-candidate rate (RC-061) is withheld until it
+is measured again on the new matching rule — the view says that no measured rate is available. (4) The 3 mm rule
+measured centre to centre (RC-133) is unchanged by the owner's decision: a lesion of 3 voxels at 1 mm measures 2 mm.
+(5) DICOM-SEG export stays unavailable until the source series geometry is stored. (6) Document uploads with the signed
+conditions need the bucket CORS to allow their headers (owner action, as RC-148).
+
+## Addendum N — Viewer, segmentation and review findings of the 2026-12-15 review (N. G. Bonilla Vargas — approved 2026-12-16 (PR #95))
+
+*Proposed 2026-12-16 on branch `fix/app-review-2026-12`; not merged, not deployed. SRS Addendum N (REQ-SAFE-078 ..
+REQ-SAFE-082); problem report PRB-037 (items 1–16, each checked in the code at `954f0df`). Nothing in this addendum is
+approved until the owner records it.*
+
+| Cause | Hazard | Evidence | Control |
+|---|---|---|---|
+| (as) Another image, the 3D view, several panels, or opening / closing / creating a segmentation drops unsaved strokes without a question (the mask lives in the 2D view that unmounts); the panel counted label edits only (items 1, 2) | HAZ-028 | `ImageViewer2D` holds `useSegmentationData`; `SegmentationPanel` read `isDirty` | RC-157 |
+| (at) A browser-only segmentation shown again without its mask: dead brush, and Save creates a 256 × 256 × 1 record (item 1) | HAZ-028 | `dims ?? {256, 256, 1}` in the create | RC-157 |
+| (au) Strokes painted during a save marked saved; a late mask answer replaces the mask opened since; a double Save creates two records; a retry creates a second record (items 4–6) | HAZ-028 | `isDirty: false` after any upload; no load identity; no save guard | RC-158 |
+| (av) A saved segmentation drawn and painted over the image that happens to be shown, of another grid (item 3) | HAZ-006, HAZ-028 | `handleOpenSegmentation` ignored `file_id`; the canvas drew any mask | RC-159 |
+| (aw) A zone map stretched over an image of another matrix (item 11) | HAZ-005 | Drawn at any size | RC-159 |
+| (ax) The lesion table looks current after a save and while strokes are unsaved (item 7) | HAZ-008, HAZ-028 | `modified_at` not updated in the client | RC-160 |
+| (ay) The report describes the stored mask while unsaved changes are on screen; lesion readings that cannot be read are dropped in silence (item 8) | HAZ-003, HAZ-008 | `.catch(() => null)` on both reads | RC-160 |
+| (az) A CVS / PRL reading the server refused stays shown as chosen (item 15) | HAZ-008 | `catch` only logged | RC-160 |
+| (ba) A longitudinal answer for a pair no longer selected is shown, with its overlay; the visit overlay of the raw masks is not marked as unregistered; merged / split groups not named (item 9) | HAZ-007 | No pair check; overlay fused voxel by voxel | RC-161 |
+| (bb) 3D: niivue instances never released; a replaced load still writes (item 10) | HAZ-009 | No cleanup; `cancelled` checked once | RC-162 |
+| (bc) The brush paints a disc while the cursor shows a square (item 13) | HAZ-028 | Two rules | RC-162 |
+| (bd) The wheel during a stroke paints slices undo cannot restore (item 14) | HAZ-028 | One snapshot per stroke | RC-162 |
+| (be) In-browser screening (Class C, off): logits inside [0, 1] read as probabilities; a score of an earlier slice shown for the current one (item 16) | HAZ-004 | Softmax by range; no request ids | RC-162 |
+| (bf) Changing labels or confirming the AI review uploads the unchanged mask again; the clinician's next save gets 409 (item 12; PRB-036 §4 item 4, residual (1) of Addendum M) | HAZ-028 | `persist()` in both routes | RC-163 |
+
+No new hazard: work lost or stored wrongly is HAZ-028 (Addendum M); a mask over another image is the misplacement of
+HAZ-006 (as PRB-030 L1); the zone map HAZ-005; outdated results HAZ-008 / HAZ-003; longitudinal HAZ-007; the 3D view
+HAZ-009 (CAPA-010 cause); the in-browser screening HAZ-004. **HAZ-029 and HAZ-030 were not used.** The estimates of
+these hazards are unchanged *(proposed)*; HAZ-028 after RC-151 and RC-157..RC-163: S4 / P2, ALARP *(proposed; the
+owner decides)*.
+
+| RC | Measure | Type | Requirement | Implementation | Verification |
+|---|---|---|---|---|---|
+| RC-157 | One question before any action that replaces or unmounts the mask with unsaved work (`utils/unsavedWork.ts`: image, 2D/3D, layout, back, open / close / create); the panel counts strokes and label edits (dot, Save, close: OK saves and closes only if saved); a browser-only segmentation without its mask closed with a notice; a create only at the size of the mask in memory | Preventive | REQ-SAFE-078 | `utils/unsavedWork.ts`, `ViewerApp.tsx`, `ControlPanel.tsx`, `SegmentationPanel.tsx`, `hooks/useSegmentationData.ts` | UT-RC157 |
+| RC-158 | Edit counter (saved only if no stroke during the upload); load numbers (late answers discarded); one save at a time (`isSaving`, buttons disabled); the record of a failed upload reused | Preventive | REQ-SAFE-078 | `hooks/useSegmentationMask.ts`, `hooks/useSegmentationData.ts`, `ImageViewer2D.tsx`, `store/useSegmentationStore.ts` | UT-RC158 |
+| RC-159 | A segmentation opens on its own image (`file_id`); mask and zone map drawn and painted only on their grid, otherwise nothing drawn, brush off and both grids named | Protective | REQ-SAFE-079 | `ViewerApp.tsx`, `SegmentationCanvasLocal.tsx`, `ImageViewer2D.tsx` | UT-RC159 |
+| RC-160 | Lesion table outdated after a save (`modified_at`) and with unsaved strokes; report refused with unsaved work and when a lesion reading cannot be read (named); a refused CVS / PRL reading said and reverted | Protective | REQ-SAFE-080 | `LesionDashboard.tsx`, `AIReportPanel.tsx`, `hooks/useSegmentationData.ts` | UT-RC160 |
+| RC-161 | Longitudinal answers of another pair discarded; the visit overlay labelled "NOT co-registered"; confluent / split badges | Protective | REQ-SAFE-079, REQ-SAFE-080 | `LongitudinalCompare.tsx`, `SegmentationCanvasLocal.tsx`, `LongitudinalResultPanel.tsx`, `store/useSegmentationStore.ts` | UT-RC161 |
+| RC-162 | One brush rule for paint and cursor (`utils/brushFootprint.ts`); undo snapshot of a slice reached mid-stroke; 3D instances released per load and on close; in-browser screening output read as declared, request ids, stale answers discarded | Preventive | REQ-SAFE-082 | `utils/brushFootprint.ts`, `hooks/useSegmentationMask.ts`, `SegmentationCanvasLocal.tsx`, `ImageViewer3D.tsx`, `workers/edgeAI.worker.ts` (Class C), `hooks/useEdgeAI.ts` | UT-RC162 |
+| RC-163 | Label definitions and the AI-review confirmation stored as metadata fields only (`persist_metadata_fields`; never the mask; 409 over a newer mask; 503 and discarded when not stored) | Preventive | REQ-SAFE-081 | `backend/app/services/segmentation_service.py`, `backend/app/api/routes/segmentation.py` | UT-RC163 |
+
+Residual risk and limits (proposed). (1) In-app navigation through the header breadcrumbs leaves the viewer without the
+question (closing the tab warns). (2) The visit overlay is still drawn from the stored masks (labelled); a registered
+overlay needs the server to send visit 2 resampled (PRB-037 D3). (3) The mask is not kept across a 3D look: the
+clinician is asked to save or discard (PRB-037 D1). (4) An in-browser screening model with another output name gives no
+score until renamed (feature off). Residual (1) of Addendum M is closed by RC-163.
+
+## Addendum O — Release, configuration, libraries, languages and texts of the 2026-12-15 review (N. G. Bonilla Vargas — approved 2026-12-16 (PR #95))
+
+*Proposed 2026-12-16 on branch `fix/app-review-2026-12`; not merged, not deployed. SRS Addendum O (REQ-SAFE-083 ..
+REQ-SAFE-086); problem report PRB-038 (findings 1–24, each checked in the code and configuration at `356b36e`). Nothing
+in this addendum is approved until the owner records it.*
+
+| Cause | Hazard | Evidence | Control |
+|---|---|---|---|
+| (bg) `index.html` and every other unversioned file are cached for one hour (the hosting default): after a release a browser can keep running the previous client — with a defect the release corrected — against the new server | **HAZ-029 (new)** | `firebase.json` had no rule for `index.html` routes reached by rewrite (`/login`, `/app/...` answered `max-age=3600`) | RC-164 |
+| (bh) No referrer policy: addresses holding patient and study identifiers can be sent to other origins | HAZ-027 | `firebase.json` headers | RC-164 |
+| (bi) No content security policy and no permissions policy: an injected script would run unrestricted, with camera / microphone / location available | HAZ-010 | `firebase.json` headers | RC-164 |
+| (bj) Passkeys bound to `brain-mri-476110.web.app` (server default) while users open `app.mstool-ai.com`: every passkey sign-in fails; no checklist entry | HAZ-029 | `config.py` defaults; `cloudbuild.yaml` did not set `WEBAUTHN_*` | RC-165 |
+| (bk) The server's SOUP pinned with `>=`: each image build takes the newest release, never tested (PyJWT, WebAuthn, nilearn, Google libraries); the SOUP list recorded WebAuthn 2.7.1, which cannot be installed with the pinned `cryptography`; PyJWT — the library that signs the tokens — was not recorded at all | HAZ-029, HAZ-010 | `requirements.txt`, SOUP-001, SBOM | RC-165 |
+| (bl) python-jose (3 published advisories) and passlib installed but imported by no module; pytest shipped in the server image | HAZ-029, HAZ-010 | AST scan of `app/`; `requirements.txt` | RC-165 |
+| (bm) The interface language fixed to English in the code (`lng: 'en'`): the user's choice and the browser language ignored; keys missing in English, Spanish or German; Spanish and German clinical texts without accents and umlauts | HAZ-001 | `i18n/config.ts`; key comparison of the three files | RC-166 |
+| (bn) The FLAMeS description carried performance figures and comparisons with other tools and a "Recommended" label; mindGlide "SOTA, 60 % better than SAMSEG" in the tool list, in the Class C service and in the API documentation; a short regulatory statement — over-trust in a research segmentation | HAZ-001 | locale files, `ClinicalToolsPanel.tsx`, `tool_runner_service.py`, `ai_segmentation_service.py`, `clinical_tools.py` | RC-166 |
+| (bo) Sign-in offered Google, Apple and GitHub buttons that only announced "coming soon"; passkey messages in English only | HAZ-001 | `LoginPage.tsx` | RC-166 |
+| (bp) The shared API client had no time limit: a request the server never answers leaves a spinner or "saving…" for ever | HAZ-013 | `apiClient.ts` | RC-167 |
+| (bq) A refused tool run showed "Request failed with status code 503"; a tool not offered read "Unavailable"; a task or PACS import whose progress could not be read was polled in silence or stopped without a word | HAZ-013, HAZ-012 | `ClinicalToolsPanel.tsx`, `PACSBrowserPage.tsx` | RC-167 |
+| (br) The CALM-MS panel was shown while its server routes are switched off (404); `studyAPI.search` called a route the server does not have | HAZ-013 | `SegmentationPanel.tsx`; `api/study.ts` | RC-167 |
+| (bs) The logo, Research and breadcrumb links of the page header and Profile / Sign out leave the viewer without the unsaved-work question (PRB-037 §4 item 2) | HAZ-028 | `AppHeader.tsx`, `UserMenu.tsx` | RC-168 |
+
+HAZ-029 — *The running software is not the verified software*: a client cached from before a release, server libraries
+resolved at build time to versions never tested, or a release configuration other than the documented one. No existing
+hazard covers it: HAZ-017 concerns the report model as SOUP only, HAZ-010 unauthorised access, and the functional
+hazards (HAZ-001 .. HAZ-009) assume the verified software runs. Severity **S4** *(proposed)*: a corrected safety
+defect (for example one of PRB-035 .. PRB-037) can keep acting on clinical results. Probability before the controls
+**P3** *(proposed)*: every image build and every release within an hour of a client load. UNACCEPTABLE *(proposed)*.
+After RC-164 and RC-165: S4 / P2, ALARP *(proposed; the owner decides)*. HAZ-030 was not used. The proposed
+acceptabilities of HAZ-020 .. HAZ-026 are not changed by this addendum.
+
+| RC | Measure | Type | Requirement | Implementation | Verification |
+|---|---|---|---|---|---|
+| RC-164 | Hosting headers: `no-cache` for every path outside `/assets/`, one year immutable for `/assets/` (two regular expressions that cannot both match); Referrer-Policy `strict-origin-when-cross-origin`; Permissions-Policy camera, microphone, geolocation, payment off; content security policy with the production API origin, storage, `'wasm-unsafe-eval'`, `blob:` / `data:` where needed, no framing — sent **report-only** until enforced by the owner (PRB-038 D1) | Protective | REQ-SAFE-083 | `firebase.json`, `scripts/safety/prb038_csp_headless_check.cjs`, `DEPLOYMENT_CHECKLIST.md` | UT-RC164; headless Edge on the production build with the policy enforced (`PRB-038_csp_headless_check_2026-12-16.json`) |
+| RC-165 | `WEBAUTHN_RP_ID=app.mstool-ai.com`, `WEBAUTHN_ORIGIN=https://app.mstool-ai.com` and `--session-affinity` in `cloudbuild.yaml` (cost settings unchanged), listed in the checklist; server SOUP pinned exactly (PyJWT 2.15.1, webauthn 2.2.0, nilearn 0.13.1, google-auth 2.47.0, Google API and storage libraries) and recorded in SOUP-001 v1.4 and the SBOM; python-jose and passlib removed; pytest only in `requirements-test.txt`, installed by every CI job that runs it | Preventive | REQ-SAFE-084 | `cloudbuild.yaml`, `backend/requirements.txt`, `backend/requirements-test.txt`, `.github/workflows/ci.yml`, `.github/workflows/negative-controls.yml`, SOUP-001, `SBOM_CycloneDX.json` | UT-RC165 |
+| RC-166 | Language from the user's choice or the browser (base language), never fixed; one key set in three languages; accents and umlauts; no figures, comparisons, "state of the art" or "Recommended" for research tools (interface, server tool list, Class C service text, API documentation); the full regulatory statement; "Not enabled on this installation"; only working sign-in methods, translated | Information for safety | REQ-SAFE-085 | `i18n/config.ts`, `i18n/locales/*.json`, `ClinicalToolsPanel.tsx`, `LoginPage.tsx`, `tool_runner_service.py`, `ai_segmentation_service.py` (Class C, text only), `api/routes/clinical_tools.py` | UT-RC166 |
+| RC-167 | 60 s default request limit, 300 s for analyses, none for large transfers (`services/requestTimeouts.ts`), a translated timeout message; the server's reason on a refused run; tracking failures end as failed with the reason (tools, PACS); CALM-MS shown only with `ENABLE_CALM_MS`; `studyAPI.search` and `useStudySearch` removed; the PACS import says it runs in the background | Protective | REQ-SAFE-086 | `services/apiClient.ts`, `services/requestTimeouts.ts`, API modules, `ClinicalToolsPanel.tsx`, `PACSBrowserPage.tsx`, `SegmentationPanel.tsx`, `config/features.ts`, `api/study.ts`, `hooks/useStudies.ts` | UT-RC167 |
+| RC-168 | The page header's links and the user menu's Profile / Sign out ask the RC-157 question (`confirmLeave` = `confirmDiscardUnsavedWork`) in the viewer | Preventive | REQ-SAFE-078 | `AppHeader.tsx`, `UserMenu.tsx`, `ViewerApp.tsx` | UT-RC168 |
+
+Residual risk and limits (proposed). (1) The content security policy is report-only until the owner enforces it: an
+injected script is reported, not blocked (PRB-038 D1); the in-browser model path that needs `new Function` (onnxruntime
+WebGPU) was not exercised in the headless check. (2) The client libraries keep the advisories listed in SOUP-001 §5c
+until `npm audit fix` is run with enough disk (PRB-038 §4); i18next stays on its major version (moderate advisory,
+reasoning in §5c). (3) `cryptography` 43.0.1 keeps 5 published advisories (pinned with google-cloud-aiplatform; SOUP-001
+BE-035). (4) Changing the passkey domain invalidates passkeys registered on `brain-mri-476110.web.app` (owner decision
+D2). (5) Session affinity is best effort: state stays in Firestore. Residual (1) of Addendum N is closed by RC-168.
 
 *End of Risk Management File*
 

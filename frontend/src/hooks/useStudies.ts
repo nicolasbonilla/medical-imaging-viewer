@@ -15,8 +15,6 @@ export const studyKeys = {
   lists: () => [...studyKeys.all, 'list'] as const,
   list: (params: { page?: number; pageSize?: number; status?: string }) =>
     [...studyKeys.lists(), params] as const,
-  search: (params: Record<string, unknown>) =>
-    [...studyKeys.all, 'search', params] as const,
   details: () => [...studyKeys.all, 'detail'] as const,
   detail: (id: string) => [...studyKeys.details(), id] as const,
   byAccession: (accession: string) =>
@@ -43,25 +41,6 @@ export function useStudyList(
   return useQuery<StudyListResponse>({
     queryKey: studyKeys.list({ page, pageSize, status }),
     queryFn: () => studyAPI.list(page, pageSize, status),
-  });
-}
-
-/**
- * Hook to search studies with filters
- */
-export function useStudySearch(params: {
-  patient_id?: string;
-  modality?: string;
-  status?: string;
-  date_from?: string;
-  date_to?: string;
-  page?: number;
-  page_size?: number;
-}) {
-  return useQuery<StudyListResponse>({
-    queryKey: studyKeys.search(params),
-    queryFn: () => studyAPI.search(params),
-    enabled: Object.keys(params).length > 0,
   });
 }
 

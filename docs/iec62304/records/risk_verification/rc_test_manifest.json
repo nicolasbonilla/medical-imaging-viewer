@@ -26,7 +26,7 @@
   ],
   "manifest_version": 1,
   "capa_reference": "CAPA-001, CAPA-002, CAPA-004, CAPA-005, CAPA-006, CAPA-007, CAPA-010, CAPA-011, CAPA-013, CAPA-014, CAPA-015, CAPA-016",
-  "last_updated": "2026-11-11",
+  "last_updated": "2026-12-16",
   "controls": {
     "RC-006": {
       "description": "AI-generated report carries a mandatory physician-review disclaimer",
@@ -1727,6 +1727,403 @@
       "requirement": "REQ-SAFE-064",
       "change": "branch feat/mcdonald-2024-over-50 (2026-12-01)",
       "note": "N. G. Bonilla Vargas — approved 2026-12-02 (PR #91). Research stage (owner decision 2026-11-14): CI + one review + owner sign-off; negative controls not run until clinical use. The lesion dashboard shows the note (LesionDashboard.rc138.test.tsx, CI)."
+    },
+    "RC-143": {
+      "description": "Own-profile route changes e-mail and full name only (other fields refused); the stored account is re-read on every authenticated request (cache 15 s; stale copy up to 5 min when the store fails, else 503): unknown, inactive, locked or other-role accounts refused with a generic 401.",
+      "hazard": "HAZ-010",
+      "status": "implemented",
+      "implementation": "backend/app/security/models.py; backend/app/security/account_state.py; backend/app/security/auth.py; backend/app/api/routes/auth.py",
+      "tests": [
+        "tests/unit/test_rc143_account_state_every_request.py"
+      ],
+      "requirement": "REQ-SAFE-068",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 2 of 2 mutations for this control detected (RC143_M1_account_state_not_applied, RC143_M2_own_profile_accepts_extra_fields); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-144": {
+      "description": "Access-token revocation shared by every server instance (Firestore revoked_access_tokens/{jti} with expires_at, behind a replaceable interface; negative cache 15 s; fails open with a logged event); one generic token error.",
+      "hazard": "HAZ-010",
+      "status": "implemented",
+      "implementation": "backend/app/security/revocation_store.py; backend/app/security/jwt_manager.py; backend/app/security/auth.py",
+      "tests": [
+        "tests/unit/test_rc144_shared_token_revocation.py"
+      ],
+      "requirement": "REQ-SAFE-068",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 1 of 1 mutations for this control detected (RC144_M1_revocation_only_in_this_process); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-145": {
+      "description": "Passkey sign-in reads the stored account and refuses an inactive or locked one before verifying; passkeys deleted with their user; locked, inactive, unknown and no-passkey accounts get the same answer as a wrong password.",
+      "hazard": "HAZ-010",
+      "status": "implemented",
+      "implementation": "backend/app/api/routes/auth.py; backend/app/api/routes/authentication.py; backend/app/security/webauthn_service.py; backend/app/security/passkey_cleanup.py; backend/app/security/auth.py",
+      "tests": [
+        "tests/unit/test_rc145_passkeys_and_uniform_signin_errors.py"
+      ],
+      "requirement": "REQ-SAFE-068",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC145_M1_locked_account_told_apart, RC145_M2_passkey_ignores_account_state, RC145_M3_passkeys_survive_user_deletion); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-146": {
+      "description": "Permission and object checks on data-changing routes: permanent document deletion administrator-only, document change and soft deletion PATIENT_UPDATE, segmentation deletion SEGMENTATION_DELETE, study, series and upload IMAGE_UPLOAD; care-team revoke bound to its patient (else 404); every websocket message authorized for its file and the current account.",
+      "hazard": "HAZ-010",
+      "status": "implemented",
+      "implementation": "backend/app/api/routes/documents.py; backend/app/api/routes/segmentation.py; backend/app/api/routes/studies.py; backend/app/api/routes/patients.py; backend/app/services/care_team_service.py; backend/app/services/websocket_service.py; backend/app/api/routes/websocket.py",
+      "tests": [
+        "tests/unit/test_rc146_role_checks_on_changing_routes.py"
+      ],
+      "requirement": "REQ-SAFE-069",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 5 of 5 mutations for this control detected (RC146_M1_hard_delete_document_any_role, RC146_M2_segmentation_delete_view_permission, RC146_M3_upload_init_view_permission, RC146_M4_care_team_revoke_any_patient, RC146_M5_websocket_message_not_authorized); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-147": {
+      "description": "Rate-limit and validation exemptions by exact match ('/' only itself); sign-in limited per address; input validation on every route in detection mode by default, secrets never validated, no typed value logged; CAPTCHA served as an image, its answer never sent.",
+      "hazard": "HAZ-010",
+      "status": "implemented",
+      "implementation": "backend/app/core/security/rate_limit_middleware.py; backend/app/core/security/validation_middleware.py; backend/app/core/security/validators.py; backend/app/core/config.py; backend/app/security/captcha.py; backend/app/api/routes/authentication.py; frontend/src/pages/LoginPage.tsx; frontend/src/components/SessionExpiredDialog.tsx",
+      "tests": [
+        "tests/unit/test_rc147_request_limits_validation_captcha.py"
+      ],
+      "requirement": "REQ-SAFE-070",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC147_M1_root_exempts_every_path, RC147_M2_captcha_returns_its_answer, RC147_M3_secrets_validated); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-148": {
+      "description": "Image uploads: extension allow-list (.dcm, .dicom, .nii, .nii.gz); signed URL with size range and no overwrite; completion checks the stored size, the DICOM/NIfTI header and the SHA-256 and deletes a refused object.",
+      "hazard": "HAZ-009, HAZ-010",
+      "status": "implemented",
+      "implementation": "backend/app/services/storage_service.py; backend/app/services/study_service_firestore.py; backend/app/core/interfaces/storage_interface.py",
+      "tests": [
+        "tests/unit/test_rc148_upload_integrity.py"
+      ],
+      "requirement": "REQ-SAFE-071",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC148_M1_checksum_not_checked, RC148_M2_content_not_checked, RC148_M3_overwrite_allowed); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-149": {
+      "description": "Exposure: route templates (never path or query) in logs; no MRN in logs or in the 404; no query token on /auth/me; baseline security headers on every answer; private, no-store on patient images and masks; no API description in production; deny-all Firestore and Storage client rules (not published).",
+      "hazard": "HAZ-027",
+      "status": "implemented",
+      "implementation": "backend/app/core/logging/middleware.py; backend/app/core/exception_handlers.py; backend/app/core/security/baseline_headers.py; backend/app/main.py; backend/app/api/routes/imaging.py; backend/app/api/routes/studies.py; backend/app/api/routes/segmentation.py; backend/app/api/routes/conformal.py; backend/app/api/routes/patients.py; backend/app/services/patient_service_firestore.py; firestore.rules; storage.rules",
+      "tests": [
+        "tests/unit/test_rc149_exposure_headers_logs_rules.py"
+      ],
+      "requirement": "REQ-SAFE-072",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 5 of 5 mutations for this control detected (RC149_M1_patient_images_cacheable, RC149_M2_api_docs_in_production, RC149_M3_concrete_path_logged, RC149_M4_mrn_404_tells_apart, RC149_M5_firestore_rules_open); baseline 93 passed, restored 93 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
+    },
+    "RC-150": {
+      "description": "DICOM-SEG export refused (501) with its reason while the geometry of the source DICOM series is not stored with the segmentation (create_dicom_seg refuses without allow_placeholder_geometry, structure tests only); recommended display colour written as DICOM CIELab (D65, 0..65535) or left out; the viewer shows the reason.",
+      "hazard": "HAZ-011, HAZ-006",
+      "status": "implemented",
+      "implementation": "backend/app/utils/dicom_utils.py; backend/app/api/routes/segmentation_analysis.py; frontend/src/utils/serverError.ts; frontend/src/components/LesionDashboard.tsx",
+      "tests": [
+        "tests/unit/test_rc150_dicom_seg_export.py"
+      ],
+      "requirement": "REQ-SAFE-073",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC150_M1_colour_formula_as_found, RC150_M2_placeholder_geometry_allowed, RC150_M3_route_answers_as_exported); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M. Client: frontend/src/utils/serverError.prb036.test.ts."
+    },
+    "RC-151": {
+      "description": "Integrity of the stored segmentation record: analysis fields stored in the metadata only (persist_analysis; never the mask; refused when the stored mask changed); analysis routes read the stored version (get_current); readings and decisions not stored answer 503; zone maps replaced only after a durable save; classify-regions reports durable and stores no record otherwise; local backup {id}_seg.nii.gz.",
+      "hazard": "HAZ-028",
+      "status": "implemented",
+      "implementation": "backend/app/services/segmentation_service.py; backend/app/api/routes/segmentation_analysis.py; backend/app/api/routes/segmentation_regions.py",
+      "tests": [
+        "tests/unit/test_rc151_analysis_keeps_the_mask.py"
+      ],
+      "requirement": "REQ-SAFE-074",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 6 of 6 mutations for this control detected (RC151_M1_lesion_analysis_reuploads_the_mask, RC151_M2_analysis_of_an_older_mask_stored, RC151_M3_copy_never_refreshed, RC151_M4_local_backup_named_after_the_image, RC151_M5_old_zone_maps_deleted_without_a_durable_new_one, RC151_M6_classification_record_for_an_unstored_mask); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M."
+    },
+    "RC-152": {
+      "description": "Brain volumetry with the voxel spacing of the source image only (client value ignored); unreadable spacing -> 422 VOXEL_SPACING_UNAVAILABLE, never an assumed 1 mm (RC-024).",
+      "hazard": "HAZ-014, HAZ-002",
+      "status": "implemented",
+      "implementation": "backend/app/api/routes/ai_segmentation.py; frontend/src/components/BrainVolumetryPanel.tsx; frontend/src/types/ai.ts",
+      "tests": [
+        "tests/unit/test_rc152_volumetry_spacing_from_source.py"
+      ],
+      "requirement": "REQ-SAFE-075",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 2 of 2 mutations for this control detected (RC152_M1_client_spacing_used, RC152_M2_assumed_1_mm_when_unreadable); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M."
+    },
+    "RC-153": {
+      "description": "Longitudinal lesions matched by overlap (>= 0.5 of the smaller lesion), grouped, classified by total volume, confluent / split flagged, the rule in the result; candidate labels unchanged (CAPA-013); the RC-061 rate measured on the former IoU rule is withheld.",
+      "hazard": "HAZ-007",
+      "status": "implemented",
+      "implementation": "backend/app/services/longitudinal_tracking_service.py; backend/app/services/registration_service.py; backend/app/services/longitudinal_candidate_safety.py; backend/app/services/verified_report.py",
+      "tests": [
+        "tests/unit/test_rc153_longitudinal_overlap_matching.py"
+      ],
+      "requirement": "REQ-SAFE-076",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 2 of 2 mutations for this control detected (RC153_M1_iou_rule, RC153_M2_confluence_not_flagged); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M."
+    },
+    "RC-154": {
+      "description": "Masks on different voxel grids get no agreement figure: null figures with the reason; no comparable pair -> 422; the comparison screen shows the reason.",
+      "hazard": "HAZ-001",
+      "status": "implemented",
+      "implementation": "backend/app/api/routes/segmentation_analysis.py; frontend/src/components/SegmentationComparison.tsx; frontend/src/utils/serverError.ts",
+      "tests": [
+        "tests/unit/test_rc154_comparison_needs_one_grid.py"
+      ],
+      "requirement": "REQ-SAFE-075",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 2 of 2 mutations for this control detected (RC154_M1_zero_figures_for_an_uncompared_pair, RC154_M2_no_refusal_when_nothing_is_comparable); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M. Client: frontend/src/utils/serverError.prb036.test.ts."
+    },
+    "RC-155": {
+      "description": "No silent results: brain anomaly detection answers 501 (no model); LST-AI MAGNIMS zones after the image's parcellation, on the lesion mask's own grid or refused with the reason, lesion by lesion, lesions without zone coverage marked and counted.",
+      "hazard": "HAZ-004, HAZ-005",
+      "status": "implemented",
+      "implementation": "backend/app/services/ai_segmentation_service.py; backend/app/api/routes/ai_segmentation.py; backend/app/api/routes/segmentation_regions.py",
+      "tests": [
+        "tests/unit/test_rc155_no_silent_results.py"
+      ],
+      "requirement": "REQ-SAFE-075",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC155_M1_anomaly_detection_empty_result, RC155_M2_lst_ai_grid_not_checked, RC155_M3_uncovered_lesion_not_flagged, RC155_M4_lst_ai_overrides_the_parcellation); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M."
+    },
+    "RC-156": {
+      "description": "Patient-document uploads: size limit, signed declared size and create-only, stored size and SHA-256 read back at completion (object deleted on mismatch); the duplicate record-number error does not contain the record number.",
+      "hazard": "HAZ-009, HAZ-010, HAZ-027",
+      "status": "implemented",
+      "implementation": "backend/app/services/document_service_firestore.py; backend/app/services/patient_service_firestore.py",
+      "tests": [
+        "tests/unit/test_rc156_document_uploads_and_mrn.py"
+      ],
+      "requirement": "REQ-SAFE-077",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC156_M1_no_size_limit, RC156_M2_size_not_read_back, RC156_M3_checksum_not_read_back, RC156_M4_mrn_echoed); baseline 35 passed, restored 35 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M."
+    },
+    "RC-157": {
+      "description": "Unsaved segmentation work is never dropped without a question: image, 2D/3D, layout, back, open / close / create segmentation ask when strokes or label edits are unsaved or the segmentation exists only in the browser; the panel's dot, Save and close count strokes; a browser-only segmentation without its mask is closed with a notice and never created at an assumed size.",
+      "hazard": "HAZ-028",
+      "status": "implemented",
+      "implementation": "frontend/src/utils/unsavedWork.ts; frontend/src/ViewerApp.tsx; frontend/src/components/ControlPanel.tsx; frontend/src/components/SegmentationPanel.tsx; frontend/src/hooks/useSegmentationData.ts",
+      "tests": [
+        "frontend/src/ViewerApp.prb037.test.tsx",
+        "frontend/src/components/SegmentationPanel.prb037.test.tsx",
+        "frontend/src/hooks/useSegmentationData.prb037.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-078",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 8 of 8 mutations for this control detected (RC157_M1_confirm_never_asks, RC157_M2_strokes_are_not_unsaved_work, RC157_M3_panel_counts_labels_only, RC157_M4_view_switch_does_not_ask, RC157_M5_layout_change_does_not_ask, RC157_M6_image_change_does_not_ask, RC157_M7_close_segmentation_does_not_ask, RC157_M8_local_without_mask_stays_open); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-158": {
+      "description": "Save and load integrity of the local mask: strokes painted during a save stay unsaved (edit counter); a late mask answer is discarded (load numbers); one save at a time; the record of a failed upload is reused.",
+      "hazard": "HAZ-028",
+      "status": "implemented",
+      "implementation": "frontend/src/hooks/useSegmentationMask.ts; frontend/src/hooks/useSegmentationData.ts; frontend/src/components/ImageViewer2D.tsx; frontend/src/store/useSegmentationStore.ts",
+      "tests": [
+        "frontend/src/hooks/useSegmentationMask.prb037.test.ts",
+        "frontend/src/hooks/useSegmentationData.prb037.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-078",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC158_M1_strokes_during_save_marked_saved, RC158_M2_late_load_answer_applied, RC158_M3_second_save_runs, RC158_M4_retry_creates_again); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-159": {
+      "description": "A segmentation opens on its own image (file_id); a mask and a zone map are drawn and painted only on their grid (columns, rows, slices), otherwise nothing is drawn, the brush is off and both grids are named.",
+      "hazard": "HAZ-006, HAZ-005",
+      "status": "implemented",
+      "implementation": "frontend/src/ViewerApp.tsx; frontend/src/components/SegmentationCanvasLocal.tsx; frontend/src/components/ImageViewer2D.tsx",
+      "tests": [
+        "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx",
+        "frontend/src/ViewerApp.prb037.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-079",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC159_M1_mask_drawn_on_any_grid, RC159_M2_slices_not_compared, RC159_M3_zone_map_on_any_grid, RC159_M4_opened_over_the_shown_image); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-160": {
+      "description": "Results that are not current are said so: the lesion table is outdated after a save (modified_at) and while strokes are unsaved; the report is refused with unsaved work and when a lesion reading cannot be read (named); a CVS / PRL reading the server refused is said and reverted.",
+      "hazard": "HAZ-008, HAZ-003, HAZ-028",
+      "status": "implemented",
+      "implementation": "frontend/src/components/LesionDashboard.tsx; frontend/src/components/AIReportPanel.tsx; frontend/src/hooks/useSegmentationData.ts",
+      "tests": [
+        "frontend/src/components/LesionDashboard.prb037.test.tsx",
+        "frontend/src/components/AIReportPanel.prb037.test.tsx",
+        "frontend/src/hooks/useSegmentationData.prb037.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-080",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 6 of 6 mutations for this control detected (RC160_M1_table_current_with_unsaved_strokes, RC160_M2_failed_reading_kept_on_screen, RC160_M3_failed_reading_not_said, RC160_M4_report_with_unsaved_work, RC160_M5_missing_lesion_data_silent, RC160_M6_save_keeps_old_modified_at); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-161": {
+      "description": "Longitudinal: answers for a pair no longer selected are discarded; the visit overlay built from the stored masks is labelled NOT co-registered; confluent and split groups are named.",
+      "hazard": "HAZ-007",
+      "status": "implemented",
+      "implementation": "frontend/src/components/LongitudinalCompare.tsx; frontend/src/components/SegmentationCanvasLocal.tsx; frontend/src/components/LongitudinalResultPanel.tsx; frontend/src/store/useSegmentationStore.ts",
+      "tests": [
+        "frontend/src/components/LongitudinalCompare.prb037.test.tsx",
+        "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-079, REQ-SAFE-080",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC161_M1_answer_for_old_pair_shown, RC161_M2_overlay_not_labelled, RC161_M3_confluent_not_shown); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-162": {
+      "description": "Viewer fidelity: one brush rule for paint and cursor; the undo snapshot of a slice reached mid-stroke; 3D niivue instances released per load and on close; in-browser screening (Class C worker) output read as the model declares it, request ids, stale answers discarded.",
+      "hazard": "HAZ-004, HAZ-009, HAZ-028",
+      "status": "implemented",
+      "implementation": "frontend/src/utils/brushFootprint.ts; frontend/src/hooks/useSegmentationMask.ts; frontend/src/components/SegmentationCanvasLocal.tsx; frontend/src/components/ImageViewer3D.tsx; frontend/src/workers/edgeAI.worker.ts (Class C); frontend/src/hooks/useEdgeAI.ts",
+      "tests": [
+        "frontend/src/hooks/useSegmentationMask.prb037.test.ts",
+        "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx",
+        "frontend/src/components/ImageViewer3D.prb037.test.tsx",
+        "frontend/src/workers/edgeAI.worker.prb037.test.ts",
+        "frontend/src/hooks/useEdgeAI.prb037.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-082",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 9 of 9 mutations for this control detected (RC162_M1_paint_is_always_a_disc, RC162_M2_canvas_drops_brush_shape, RC162_M3_wheel_mid_stroke_not_undoable, RC162_M4_volume_instance_not_released, RC162_M5_multiplanar_instances_not_released, RC162_M6_worker_softmax_by_range, RC162_M7_worker_undeclared_output_accepted, RC162_M8_worker_result_without_request_id, RC162_M9_hook_uses_stale_answers); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-163": {
+      "description": "Label definitions and the AI-review confirmation are stored as metadata fields only (persist_metadata_fields; never the mask, so the clinician's next save is not refused with 409); 409 over a mask another session replaced; 503 and the cached change discarded when not stored.",
+      "hazard": "HAZ-028",
+      "status": "implemented",
+      "implementation": "backend/app/services/segmentation_service.py; backend/app/api/routes/segmentation.py",
+      "tests": [
+        "tests/unit/test_rc163_metadata_writes_keep_the_mask.py"
+      ],
+      "requirement": "REQ-SAFE-081",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC163_M1_labels_reupload_the_mask, RC163_M2_confirm_reuploads_the_mask, RC163_M3_labels_over_a_newer_mask, RC163_M4_label_write_failure_silent); baseline 62 passed, restored 62 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-139": {
+      "description": "Periventricular review zones: lesions in the frontal-horn caps and the posterior periventricular white matter carry a 'review' label from the study's frozen geometry; nothing removed or recounted; fail closed on any lesion or centroid mismatch; the Research page states the study's status as it is, that the label removes nothing and that automatic removal is not applied, and shows no number from data whose licences do not permit commercial use.",
+      "hazard": "HAZ-008, HAZ-026",
+      "status": "implemented",
+      "implementation": "backend/app/services/periventricular_zones.py; backend/app/api/routes/segmentation_regions.py; frontend/src/components/LesionDashboard.tsx; frontend/src/pages/ResearchPage.tsx",
+      "tests": [
+        "tests/unit/test_periventricular_zones.py",
+        "frontend/src/pages/ResearchPage.rc139.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-065",
+      "change": "PR #92 (merged into main f506270, published); tests renamed rc139 by PRB-038 (assertions unchanged) and one test added for the lesion-count fail-closed branch",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC139_M1_count_mismatch_attached, RC139_M2_centroid_mismatch_attached, RC139_M3_status_overstated); baseline 87 passed, restored 87 passed / 0 failed. A first run on a457c90 left RC139_M1 undetected (the lesion-count fail-closed branch had no test since PR #92): test_rc139_annotate_result_fails_closed_on_a_lesion_count_mismatch added in 19409e3, then every mutation run again.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-04 (PR #92). Added to the manifest by PRB-038 (the control had no entry); the binding and the negative controls are N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)."
+    },
+    "RC-141": {
+      "description": "No lesion region reaches the assistant before a radiologist has confirmed the classified segmentation; counts and volumes are kept; a response that does not say the regions are confirmed is treated as unconfirmed (fail closed).",
+      "hazard": "HAZ-008",
+      "status": "implemented",
+      "implementation": "backend/app/mcp/ms_clinical_server.py",
+      "tests": [
+        "tests/unit/test_rc141_rc142_paper2_f3_f4.py"
+      ],
+      "requirement": "REQ-SAFE-066",
+      "change": "PR #94 (merged into main ff27a80, published; server image ff27a80, checked 2026-12-15)",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 1 of 1 mutations for this control detected (RC141_M1_unconfirmed_regions_given); baseline 87 passed, restored 87 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). Added to the manifest by PRB-038 (the control had no entry); the binding and the negative controls are N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)."
+    },
+    "RC-142": {
+      "description": "The confirmed report's region line says, in the same sentence as the counts, that they are a count of lesion locations, not the diagnostic criteria and not evidence of multiple sclerosis (en, es, de).",
+      "hazard": "HAZ-008",
+      "status": "implemented",
+      "implementation": "backend/app/services/verified_report.py",
+      "tests": [
+        "tests/unit/test_rc141_rc142_paper2_f3_f4.py"
+      ],
+      "requirement": "REQ-SAFE-067",
+      "change": "PR #94 (merged into main ff27a80, published; server image ff27a80, checked 2026-12-15)",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 1 of 1 mutations for this control detected (RC142_M1_region_line_without_qualifier); baseline 87 passed, restored 87 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). Added to the manifest by PRB-038 (the control had no entry); the binding and the negative controls are N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)."
+    },
+    "RC-164": {
+      "description": "Hosting headers: no-cache for every path outside /assets/, one year immutable for the fingerprinted /assets/ files (rules that cannot both match); Referrer-Policy strict-origin-when-cross-origin; Permissions-Policy camera, microphone, geolocation and payment off; a content security policy with the production API origin, storage, 'wasm-unsafe-eval', blob:/data: where needed and no framing, sent report-only until the owner enforces it (verified enforced in headless Edge on the production build).",
+      "hazard": "HAZ-029, HAZ-027, HAZ-010",
+      "status": "implemented",
+      "implementation": "firebase.json; scripts/safety/prb038_csp_headless_check.cjs; DEPLOYMENT_CHECKLIST.md",
+      "tests": [
+        "frontend/src/config/hosting.prb038.test.ts"
+      ],
+      "requirement": "REQ-SAFE-083",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 6 of 6 mutations for this control detected (RC164_M1_assets_not_immutable, RC164_M2_pages_cached_an_hour, RC164_M3_no_referrer_policy, RC164_M4_camera_allowed, RC164_M5_csp_without_wasm, RC164_M6_csp_without_api_origin); baseline 87 passed, restored 87 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
+    },
+    "RC-165": {
+      "description": "Release configuration and server SOUP: passkeys bound to app.mstool-ai.com (WEBAUTHN_RP_ID / WEBAUTHN_ORIGIN) and session affinity in cloudbuild.yaml, listed in the deployment checklist, cost settings unchanged; PyJWT, webauthn, nilearn and the Google libraries pinned exactly and recorded in SOUP-001 and the SBOM; python-jose and passlib removed (never imported); pytest only in requirements-test.txt and installed by every CI job that runs it.",
+      "hazard": "HAZ-029, HAZ-010",
+      "status": "implemented",
+      "implementation": "cloudbuild.yaml; DEPLOYMENT_CHECKLIST.md; backend/requirements.txt; backend/requirements-test.txt; .github/workflows/ci.yml; .github/workflows/negative-controls.yml; docs/iec62304/09_SOUP_Bill_of_Materials.md; docs/iec62304/SBOM_CycloneDX.json",
+      "tests": [
+        "tests/unit/test_prb038_release_configuration.py"
+      ],
+      "requirement": "REQ-SAFE-084",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 8 of 8 mutations for this control detected (RC165_M1_passkey_domain_not_set, RC165_M2_no_session_affinity, RC165_M3_pyjwt_floating, RC165_M4_python_jose_back, RC165_M5_pytest_in_server_image, RC165_M6_ci_unit_job_without_pins, RC165_M7_sbom_differs, RC165_M8_checklist_without_passkey_settings); baseline 87 passed, restored 87 passed / 0 failed. A first run on a457c90 left RC165_M6 and RC165_M7 undetected (the CI check accepted a comment naming requirements-test.txt; the SBOM check read the version field, not the purl): both tests strengthened in 19409e3, then every mutation run again.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
+    },
+    "RC-166": {
+      "description": "Texts, languages and claims: the language is the user's choice or the browser's base language, never fixed; the same keys in English, Spanish and German; Spanish and German clinical texts with accents and umlauts; no performance figure, comparison, 'state of the art' or 'Recommended' label for a research tool (interface, server tool list, Class C service text, API documentation); the full regulatory statement; 'Not enabled on this installation'; only working sign-in methods, translated.",
+      "hazard": "HAZ-001",
+      "status": "implemented",
+      "implementation": "frontend/src/i18n/config.ts; frontend/src/i18n/locales/en.json; frontend/src/i18n/locales/es.json; frontend/src/i18n/locales/de.json; frontend/src/components/ClinicalToolsPanel.tsx; frontend/src/pages/LoginPage.tsx; backend/app/services/tool_runner_service.py; backend/app/services/ai_segmentation_service.py; backend/app/api/routes/clinical_tools.py",
+      "tests": [
+        "frontend/src/i18n/locales.prb038.test.ts",
+        "frontend/src/i18n/config.prb038.test.tsx",
+        "frontend/src/components/ClinicalToolsPanel.prb038.test.tsx",
+        "frontend/src/pages/LoginPage.prb038.test.tsx",
+        "tests/unit/test_prb038_release_configuration.py"
+      ],
+      "requirement": "REQ-SAFE-085",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 12 of 12 mutations for this control detected (RC166_M1_language_fixed_to_english, RC166_M2_regional_language_not_mapped, RC166_M3_missing_key_in_german, RC166_M4_spanish_without_accents, RC166_M5_performance_claim_in_text, RC166_M6_short_regulatory_status, RC166_M7_unavailable_label, RC166_M8_recommended_label_back, RC166_M9_passkey_message_english, RC166_M10_server_tool_claim, RC166_M11_class_c_service_claim, RC166_M12_short_disclaimer_in_results); baseline 87 passed, restored 87 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
+    },
+    "RC-167": {
+      "description": "Failure states the user sees: every request bounded (60 s default, 300 s for analyses, none for large transfers) with a translated timeout message; the server's reason on a refused tool run; a task or PACS import whose progress cannot be read ends as failed and says so; the CALM-MS panel only with ENABLE_CALM_MS; no call to the study search route the server does not have; the PACS import says it runs in the background.",
+      "hazard": "HAZ-013, HAZ-012",
+      "status": "implemented",
+      "implementation": "frontend/src/services/apiClient.ts; frontend/src/services/requestTimeouts.ts; frontend/src/api; frontend/src/hooks/useSegmentationMask.ts; frontend/src/hooks/useBrowserFlames.ts; frontend/src/components/ClinicalToolsPanel.tsx; frontend/src/pages/PACSBrowserPage.tsx; frontend/src/components/SegmentationPanel.tsx; frontend/src/config/features.ts; frontend/src/api/study.ts; frontend/src/hooks/useStudies.ts",
+      "tests": [
+        "frontend/src/services/apiClient.prb038.test.tsx",
+        "frontend/src/components/ClinicalToolsPanel.prb038.test.tsx",
+        "frontend/src/components/SegmentationPanel.prb038.test.tsx",
+        "frontend/src/pages/PACSBrowserPage.prb038.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-086",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 9 of 9 mutations for this control detected (RC167_M1_no_default_timeout, RC167_M2_timeout_message_raw, RC167_M3_mask_download_bounded, RC167_M4_tracking_failure_silent, RC167_M5_http_status_line_shown, RC167_M6_calm_ms_always_shown, RC167_M7_pacs_tracking_silent, RC167_M8_pacs_no_background_notice, RC167_M9_dead_study_search_back); baseline 87 passed, restored 87 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
+    },
+    "RC-168": {
+      "description": "In the viewer, the page header's logo, Research and breadcrumb links and the user menu's Profile and Sign out ask the RC-157 unsaved-work question before leaving; Cancel stays.",
+      "hazard": "HAZ-028",
+      "status": "implemented",
+      "implementation": "frontend/src/components/AppHeader.tsx; frontend/src/components/UserMenu.tsx; frontend/src/ViewerApp.tsx",
+      "tests": [
+        "frontend/src/components/AppHeader.prb038.test.tsx",
+        "frontend/src/ViewerApp.prb038.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-078",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
+      "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC168_M1_guard_does_nothing, RC168_M2_viewer_does_not_pass_the_question, RC168_M3_breadcrumb_unguarded, RC168_M4_user_menu_unguarded); baseline 87 passed, restored 87 passed / 0 failed.",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
     }
   },
   "unverified_controls_note": [

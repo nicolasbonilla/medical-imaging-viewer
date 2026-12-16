@@ -20,25 +20,25 @@ SPACING = (1.0, 1.0, 1.0)
 
 
 def _comp(cid, coords):
-    """A synthetic component dict for _match_components (id + voxel indices)."""
-    return {"id": cid, "mask_indices": np.array(coords, dtype=int)}
+    """A synthetic component dict for _match_components (id, voxel indices, voxel count)."""
+    idx = np.array(coords, dtype=int)
+    return {"id": cid, "mask_indices": idx, "voxel_count": int(len(idx))}
 
 
-def test_mutual_best_matches_highest_iou_pair_regardless_of_order():
-    """Two TP1 lesions overlap one TP2 lesion; L1 overlaps more. Mutual-best matches
-    L1↔M (the reciprocal best) and reports L2 resolved — even when L2 is listed first
-    (the order that would trip a greedy first-come matcher)."""
+def test_two_lesions_overlapping_one_are_a_confluent_group_regardless_of_order():
+    """PRB-036 F4 (RC-153) — this test's former expectation was the defect. Two TP1 lesions each covered at >= 50 %
+    by one TP2 lesion: the mutual-best IoU rule matched L1 and reported L2 "resolved" (a lesion that merged into
+    another one is not resolved). Now both form ONE confluent group with M, whatever the input order."""
     L1 = _comp(1, [(0, 0, x) for x in range(10)])          # 10 voxels
     L2 = _comp(2, [(0, 1, x) for x in range(10)])          # 10 voxels
-    M = _comp(9, [(0, 0, x) for x in range(6)] +           # 6 shared with L1
-                 [(0, 1, x) for x in range(5)])            # 5 shared with L2  (11 total)
-    # IoU(L1,M)=6/15=0.40 ; IoU(L2,M)=5/16≈0.31 -> M's reciprocal best is L1
-    matched, resolved, new = _match_components([L2, L1], [M], iou_threshold=0.3)
-
-    assert len(matched) == 1
-    assert matched[0][0]["id"] == 1                        # L1 matched (higher IoU), not L2
-    assert {c["id"] for c in resolved} == {2}              # L2 resolved
-    assert new == []
+    M = _comp(9, [(0, 0, x) for x in range(6)] +           # 6 shared with L1 (60 % of L1)
+                 [(0, 1, x) for x in range(5)])            # 5 shared with L2 (50 % of L2)  (11 total)
+    for order in ([L2, L1], [L1, L2]):
+        groups, resolved, new = _match_components(order, [M], (1, 2, 10))
+        assert len(groups) == 1
+        assert {c["id"] for c in groups[0][0]} == {1, 2} and [c["id"] for c in groups[0][1]] == [9]
+        assert groups[0][2] == 11                          # voxels in common
+        assert resolved == [] and new == []
 
 
 def _mask_with_blobs(shape, blobs):

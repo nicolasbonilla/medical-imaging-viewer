@@ -1,4 +1,5 @@
 import { apiClient } from '../services/apiClient';
+import { LONG_OPERATION_TIMEOUT_MS, TRANSFER_TIMEOUT } from '../services/requestTimeouts';   // RC-167
 import type {
   ImageSeriesResponse,
   ImageSlice,
@@ -103,6 +104,7 @@ export const imagingAPI = {
   ): Promise<VolumeData> => {
     const { data } = await apiClient.get(`/api/v1/imaging/volume/${fileId}`, {
       params: { orientation },
+      timeout: TRANSFER_TIMEOUT,
     });
     return data;
   },
@@ -119,6 +121,7 @@ export const imagingAPI = {
         end_slice: endSlice,
         angle,
       },
+      timeout: LONG_OPERATION_TIMEOUT_MS,
     });
     return data;
   },

@@ -28,6 +28,32 @@ Two optional variables; neither is needed for the default behaviour, so the list
 The previous default, `claude-sonnet-4-5-20250929`, retires on 2026-11-30: without this change the AI report stops
 working on 2026-12-01 (production does not set `CLAUDE_MODEL`).
 
+**Passkeys and instance affinity (PRB-038, RC-165, REQ-SAFE-084 — Pending owner approval).** Set by
+`cloudbuild.yaml` on every deploy (no manual step):
+
+| Setting | Value | Why |
+|---|---|---|
+| `WEBAUTHN_RP_ID` | `app.mstool-ai.com` | Passkeys are bound to the domain the users open. Without it the server used its default `brain-mri-476110.web.app` and every passkey sign-in on app.mstool-ai.com failed. |
+| `WEBAUTHN_ORIGIN` | `https://app.mstool-ai.com` | The origin the browser reports during a passkey ceremony. |
+| `--session-affinity` | on | Requests of one browser go to the same instance while it lives (no cost). Helps the PACS import progress, still kept in one instance's memory. It is **best effort and does not replace keeping that state in Firestore**: an instance can stop or be replaced at any time. |
+
+Consequence: a passkey registered on `brain-mri-476110.web.app` does not work on `app.mstool-ai.com` (and the
+reverse); its owner registers a new one after signing in with the password. `--cpu-throttling` and
+`--min-instances` are cost decisions of the owner and are not changed by PRB-038.
+
+**Hosting headers (PRB-038, RC-164).** `firebase.json` sends `no-cache` for every page and every file that is not a
+fingerprinted build file (`/assets/…`), `public, max-age=31536000, immutable` for `/assets/…`, and
+`Referrer-Policy`, `Permissions-Policy` and `Content-Security-Policy-Report-Only` on every response. After a hosting
+deploy check with:
+
+```bash
+curl -sI https://app.mstool-ai.com/login | grep -i -E "cache-control|referrer-policy|permissions-policy|content-security"
+```
+
+Expected: `cache-control: no-cache`. The CSP is in report-only mode: open the viewer and run the in-browser AI with
+the browser console open; any line "[Report Only] Refused to …" names a source the policy must allow before it is
+enforced (owner decision, PRB-038 D2).
+
 ## Verify after deploy
 
 ```bash
@@ -189,6 +215,8 @@ Changing either changes which images are in the set: set them once, before the s
 | CORS blocked in browser | `CORS_ORIGINS` uses `;` instead of `,` | Re-set with comma separator |
 | Login works via curl but not browser | CORS + different URL aliases | Add ALL Cloud Run URLs to CORS_ORIGINS |
 | 500 on all endpoints | Missing required env var | Check the 9-var list above |
+| Passkey sign-in fails on app.mstool-ai.com ("origin" / "RP ID" mismatch) | `WEBAUTHN_RP_ID` / `WEBAUTHN_ORIGIN` not set (default web.app) | Deploy with the current `cloudbuild.yaml` (PRB-038) |
+| Blank page after a hosting deploy until the browser is refreshed | HTML cached for an hour, asking for JS files that no longer exist | `firebase.json` from PRB-038 (no-cache for pages); one refresh fixes affected browsers |
 | Users asked to sign in again every 15 min; no `__session` cookie | Hosting deployed without the `/api/v1/auth/**` rewrite, or backend older than the rewrite | Deploy backend, then hosting (CAPA-015) |
 | Many users refused at sign-in at once (429), or audit records through the app all show the same proxy address | Firebase Hosting's egress address is not in the trusted list (CAPA-015 re-review N1) | Set `TRUSTED_PROXY_CIDRS` (Cloud Run settings update, no rebuild) — step 1b |
 | Backend refuses to start locally: refresh idle limit vs access lifetime | Old `JWT_ACCESS_TOKEN_EXPIRE_MINUTES=60` in `backend/.env` | Set 15 / 30 / 12 (see "Developers" above) |

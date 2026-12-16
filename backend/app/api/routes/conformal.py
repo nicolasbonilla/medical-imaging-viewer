@@ -24,6 +24,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
+from app.core.security.baseline_headers import PATIENT_DATA_CACHE_CONTROL  # RC-149
 from app.core.config import get_settings
 from app.core.container import get_storage_service
 from app.core.logging import get_logger
@@ -115,7 +116,7 @@ async def conformal_status_mask(
         return Response(content=body, media_type="application/octet-stream", headers={
             "X-Mask-Depth": str(d), "X-Mask-Height": str(h), "X-Mask-Width": str(w),
             "X-Conformal-Preset": request.preset, "X-Conformal-Fdr-Target": str(review.fdr_target),
-            "Cache-Control": "no-cache",
+            "Cache-Control": PATIENT_DATA_CACHE_CONTROL,   # RC-149
             "Access-Control-Expose-Headers": "X-Mask-Depth, X-Mask-Height, X-Mask-Width, X-Conformal-Preset, X-Conformal-Fdr-Target",
         })
     except ProvenanceMismatch as e:

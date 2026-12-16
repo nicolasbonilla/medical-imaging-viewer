@@ -15,8 +15,10 @@
 
 # Core Testing Framework
 # ------------------------------------------------------------------------------
-pytest>=8.0.0                          # Modern testing framework
-pytest-asyncio>=0.23.0                 # Async test support
+# PRB-038: exact, moved here from requirements.txt (they were installed in the server image). CI jobs that install
+# only requirements.txt install these two lines from this file.
+pytest==8.3.3                          # Modern testing framework
+pytest-asyncio==0.24.0                 # Async test support
 pytest-cov>=4.1.0                      # Code coverage plugin
 pytest-xdist>=3.5.0                    # Parallel test execution
 pytest-timeout>=2.2.0                  # Test timeout enforcement

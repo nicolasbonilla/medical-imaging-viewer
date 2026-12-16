@@ -314,6 +314,7 @@ DETAIL_KEYS = frozenset({
     "llm_reason",
     # (eleventh review of PR #78, C2: a regeneration the time budget no longer allowed — a flag, not an attempt)
     "retry_skipped_budget",
+    "passkeys_removed",        # RC-145 (PRB-035 F7b): count of passkeys removed with a deleted account, or "failed"
 })
 
 # K7 (fourteenth review of PR #81): the CLOSED registry of audit reasons. A reason is persisted — in full, however long

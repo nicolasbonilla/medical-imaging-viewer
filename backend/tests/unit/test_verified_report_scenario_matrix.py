@@ -24,6 +24,7 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
+from tests.unit.rc061_asset_on_rule_in_force import evidence_on_rule_in_force  # noqa: F401,E402  (fixture; PRB-036)
 
 from app.core.logging.audit_sink import DurableAuditSink, set_durable_audit_sink
 from app.services import brain_report_service as BRS
@@ -637,7 +638,7 @@ def test_rc106_a_slow_record_and_word_list_never_exceed_the_request_budget(monke
 
 
 # ── finding 7: the versioned evidence is read once, not on every record
-def test_rc102_the_false_candidate_evidence_is_read_once(monkeypatch):
+def test_rc102_the_false_candidate_evidence_is_read_once(monkeypatch, evidence_on_rule_in_force):
     from app.services import longitudinal_candidate_safety as lcs
     reads = []
     real = lcs.json.loads

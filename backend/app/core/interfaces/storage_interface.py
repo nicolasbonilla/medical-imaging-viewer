@@ -31,6 +31,9 @@ class SignedUrl:
     url: str
     expires_at: Union[str, datetime]
     method: str  # GET or PUT
+    # RC-148 (PRB-035 F5a): headers that are part of the signature and MUST be sent with the upload
+    # (x-goog-content-length-range, x-goog-if-generation-match); empty when none were signed.
+    headers: Optional[Dict[str, str]] = None
 
 
 class IStorageService(ABC):

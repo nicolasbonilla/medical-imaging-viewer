@@ -477,6 +477,52 @@ def extract_dicom_metadata(ds: FileDataset) -> Dict[str, Any]:
 SEGMENTATION_STORAGE_UID = '1.2.840.10008.5.1.4.1.1.66.4'
 
 
+class DicomSegGeometryUnavailableError(ValueError):
+    """RC-150 (REQ-SAFE-073, PRB-036 F1): no DICOM-SEG is built without the geometry of its source DICOM series.
+
+    The segmentation grid of this application is the source image's NIfTI grid; the source DICOM series (its Study,
+    Series and Frame of Reference UIDs, ImagePositionPatient per slice, ImageOrientationPatient, PixelSpacing and the
+    patient identity) is not kept with it. A DICOM-SEG written without that geometry (new UIDs, identity orientation,
+    1 mm pixels, positions [0, 0, k], an empty PatientID, rows and columns in NIfTI order) lies in another place than
+    the images in a PACS viewer (HAZ-011, HAZ-006)."""
+
+
+def dicom_cielab_from_hex(color_hex: str) -> list:
+    """RC-150 (PRB-036 F1): an sRGB colour '#RRGGBB' as the DICOM RecommendedDisplayCIELabValue (US, 3 values).
+
+    PS3.3 C.10.7.1.1: CIELab with the D65 illuminant, scaled to unsigned 16 bits — L* 0..100 -> 0..0xFFFF and a*, b*
+    -128..127 -> 0..0xFFFF (0x8080 is a*/b* = 0). The former code wrote [L, r - 128, b - 128]: not CIELab and
+    negative for any colour with red or blue below 128 (the default red included), so writing the file failed.
+    Raises ValueError for anything that is not '#RRGGBB'."""
+    s = (color_hex or "").strip()
+    if len(s) != 7 or s[0] != "#":
+        raise ValueError(f"not a #RRGGBB colour: {color_hex!r}")
+    rgb = [int(s[i:i + 2], 16) / 255.0 for i in (1, 3, 5)]   # int(.., 16) raises on a non-hex digit
+
+    def linear(c: float) -> float:            # sRGB companding (IEC 61966-2-1)
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (linear(c) for c in rgb)
+    x = 0.4124564 * r + 0.3575761 * g + 0.1804375 * b
+    y = 0.2126729 * r + 0.7151522 * g + 0.0721750 * b
+    z = 0.0193339 * r + 0.1191920 * g + 0.9503041 * b
+    xn, yn, zn = 0.95047, 1.0, 1.08883      # D65 reference white
+
+    def f(t: float) -> float:
+        d = 6.0 / 29.0
+        return t ** (1.0 / 3.0) if t > d ** 3 else t / (3 * d * d) + 4.0 / 29.0
+
+    fx, fy, fz = f(x / xn), f(y / yn), f(z / zn)
+    lab = (116.0 * fy - 16.0, 500.0 * (fx - fy), 200.0 * (fy - fz))
+
+    def clamp(v: float) -> int:
+        return int(min(65535, max(0, round(v))))
+
+    return [clamp(lab[0] * 65535.0 / 100.0),
+            clamp((lab[1] + 128.0) * 65535.0 / 255.0),
+            clamp((lab[2] + 128.0) * 65535.0 / 255.0)]
+
+
 def create_dicom_seg(
     mask_3d: np.ndarray,
     labels: list,
@@ -488,6 +534,8 @@ def create_dicom_seg(
     series_description: str = 'Segmentation',
     rows: Optional[int] = None,
     columns: Optional[int] = None,
+    *,
+    allow_placeholder_geometry: bool = False,
 ) -> FileDataset:
     """
     Create a DICOM Segmentation (DICOM-SEG) object from a 3D mask.
@@ -495,6 +543,10 @@ def create_dicom_seg(
     Encodes the segmentation as a multi-frame DICOM-SEG with BINARY
     segmentation type. Each label becomes a separate segment with its
     own color and description.
+
+    RC-150 (REQ-SAFE-073, PRB-036 F1): the geometry written here is a PLACEHOLDER — new UIDs, identity orientation,
+    1 mm pixels, positions [0, 0, k] — not the source series'. Without `allow_placeholder_geometry=True` (structure
+    tests only) the function refuses with DicomSegGeometryUnavailableError; the export route answers 501.
 
     Args:
         mask_3d: Segmentation mask, shape (D, H, W), dtype uint8.
@@ -512,8 +564,13 @@ def create_dicom_seg(
     Returns:
         pydicom FileDataset ready for save_dicom() or direct streaming.
     """
-    import io
     from pydicom.sequence import Sequence
+
+    if not allow_placeholder_geometry:
+        raise DicomSegGeometryUnavailableError(
+            "DICOM-SEG export is not available: the geometry of the source DICOM series (UIDs, position, orientation "
+            "and pixel spacing of each slice) is not stored with the segmentation, and a file without it would be "
+            "placed wrongly in a PACS viewer.")
 
     depth, height, width = mask_3d.shape
     if rows is None:
@@ -613,18 +670,11 @@ def create_dicom_seg(
         prop.CodeMeaning = 'Morphologically Abnormal Structure'
         seg_item.SegmentedPropertyTypeCodeSequence = Sequence([prop])
 
-        # Recommended Display Color (from label hex color)
-        color_hex = label.get('color', '#FF0000')
+        # Recommended Display Color (from label hex color). RC-150: real DICOM CIELab (0..65535); an unreadable
+        # colour leaves the optional attribute out rather than writing a wrong one.
         try:
-            r = int(color_hex[1:3], 16)
-            g = int(color_hex[3:5], 16)
-            b = int(color_hex[5:7], 16)
-            seg_item.RecommendedDisplayCIELabValue = [
-                int(r * 100 / 255),  # Approximate L*
-                int((r - 128)),       # Approximate a*
-                int((b - 128)),       # Approximate b*
-            ]
-        except (ValueError, IndexError):
+            seg_item.RecommendedDisplayCIELabValue = dicom_cielab_from_hex(label.get('color', '#FF0000'))
+        except (ValueError, TypeError):
             pass
 
         segment_sequence.append(seg_item)

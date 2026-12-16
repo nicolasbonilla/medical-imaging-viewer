@@ -11,7 +11,8 @@ from typing import Optional, List
 from uuid import UUID
 import math
 
-from app.security import get_current_active_user
+from app.security import get_current_active_user, require_permission
+from app.security.models import Permission, UserRole
 from app.security.resource_access import (
     require_document_access, require_document_list_scope, require_study_access,
     require_version_access, authorize_patient_id, authorize_study_id, authorize_document_id,
@@ -166,7 +167,8 @@ async def update_document(
     document_id: UUID,
     data: DocumentUpdate,
     document_service: IDocumentService = Depends(get_document_service),
-    current_user: User = Depends(get_current_active_user),
+    # RC-146 (PRB-035 F3b): changing a document (its status included) is a change of the patient record.
+    current_user: User = Depends(require_permission(Permission.PATIENT_UPDATE)),
     # CAPA-002 CA-2.1 RC-028 - object-level authorization.
     _authorized=Depends(require_document_access),
 ):
@@ -184,14 +186,17 @@ async def delete_document(
     document_id: UUID,
     hard_delete: bool = Query(False, description="Permanently delete from storage"),
     document_service: IDocumentService = Depends(get_document_service),
-    current_user: User = Depends(get_current_active_user),
+    # RC-146 (PRB-035 F3a): marking a document entered-in-error is a change of the patient record (PATIENT_UPDATE)
+    current_user: User = Depends(require_permission(Permission.PATIENT_UPDATE)),
     # CAPA-002 CA-2.1 RC-028 - object-level authorization.
     _authorized=Depends(require_document_access),
 ):
     """
     Delete a document. By default, marks as entered-in-error.
-    Use hard_delete=true to permanently remove from storage.
+    Use hard_delete=true to permanently remove from storage (administrators only, RC-146).
     """
+    if hard_delete and current_user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Permanent deletion requires an administrator")
     try:
         await document_service.delete_document(document_id, hard_delete=hard_delete)
         return {"status": "deleted", "document_id": str(document_id)}

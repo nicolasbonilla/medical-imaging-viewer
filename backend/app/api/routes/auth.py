@@ -34,6 +34,7 @@ from app.security.models import (
     User,
     UserCreate,
     UserUpdate,
+    OwnProfileUpdate,
     LoginRequest,
     LoginResponse,
     Token,
@@ -225,7 +226,7 @@ async def logout(
     },
 )
 async def update_current_user(
-    user_update: UserUpdate,
+    user_update: OwnProfileUpdate,
     current_user: User = Depends(get_current_active_user),
 ) -> User:
     """
@@ -250,13 +251,8 @@ async def update_current_user(
         }
     """
     try:
-        # Users cannot change their own role
-        if user_update.role is not None and user_update.role != current_user.role:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Cannot change your own role. Contact administrator."
-            )
-
+        # RC-143 (PRB-035 F1): OwnProfileUpdate holds only email and full_name and refuses any other field (422), so
+        # neither the role nor the active/locked state can be changed through this route.
         logger.info(
             f"User update: {current_user.username}",
             extra={
@@ -877,6 +873,16 @@ def _get_webauthn_service():
     return _get_webauthn_service._instance
 
 
+def _passkey_account_refused(user) -> Optional[str]:
+    """RC-145: the audit reason why a stored account may not sign in with a passkey (None when it may)."""
+    from datetime import datetime as _dt
+    if not user.is_active:
+        return "account_inactive"
+    if user.is_locked and (user.locked_until is None or _dt.utcnow() < user.locked_until):
+        return "account_locked"
+    return None
+
+
 @router.post("/webauthn/register/begin")
 async def webauthn_register_begin(
     request: Request,
@@ -927,9 +933,10 @@ async def webauthn_login_begin(request: Request):
         if not username:
             raise HTTPException(status_code=400, detail="Username is required")
 
-        # Find user
-        user = auth_service._find_user_by_username_or_email(username)
-        if not user:
+        # RC-145 (PRB-035 F7a/F10): the account from the persistent store; unknown, inactive, locked or without a
+        # passkey all get the same answer as a wrong credential.
+        user = await run_in_threadpool(auth_service.find_stored_user, username)
+        if not user or _passkey_account_refused(user):
             raise HTTPException(status_code=400, detail="Invalid credentials")
 
         wa = _get_webauthn_service()
@@ -937,8 +944,8 @@ async def webauthn_login_begin(request: Request):
         return {"options": options}
     except HTTPException:
         raise
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid credentials")
     except Exception as e:
         logger.error("WebAuthn login begin failed", extra={"error": str(e)})
         raise HTTPException(status_code=400, detail="Invalid credentials")
@@ -966,17 +973,17 @@ async def webauthn_login_complete(
         username = body.get('username', '')
         credential = body.get('credential', {})
 
-        user = auth_service._find_user_by_username_or_email(username)
+        # RC-145 (PRB-035 F7a): read from the persistent store and checked BEFORE the passkey is verified; the
+        # refusal reason is audited but the caller always reads the generic answer (F10).
+        user = await run_in_threadpool(auth_service.find_stored_user, username)
         if not user:
             audit_failure("passkey_user_not_found", username=username)
             raise HTTPException(status_code=401, detail="Invalid credentials")
 
-        if not user.is_active:
-            audit_failure("account_inactive", user)
-            raise HTTPException(status_code=403, detail="Account is disabled")
-        if user.is_locked:
-            audit_failure("account_locked", user)
-            raise HTTPException(status_code=403, detail="Account is locked")
+        refused = _passkey_account_refused(user)
+        if refused:
+            audit_failure(refused, user)
+            raise HTTPException(status_code=401, detail="Invalid credentials")
 
         wa = _get_webauthn_service()
         wa.verify_authentication(user_id=user.id, credential_json=credential)
@@ -1034,13 +1041,13 @@ async def webauthn_login_complete(
         }
     except HTTPException:
         raise
-    except ValueError as e:
+    except ValueError:
         audit_failure("passkey_invalid", user, username)
-        raise HTTPException(status_code=401, detail=str(e))
+        raise HTTPException(status_code=401, detail="Invalid credentials")   # RC-145: never the reason
     except Exception as e:
-        logger.error("WebAuthn login complete failed", extra={"error": str(e)})
+        logger.error("WebAuthn login complete failed", extra={"error_type": type(e).__name__})
         audit_failure("passkey_error", user, username)
-        raise HTTPException(status_code=401, detail="Authentication failed")
+        raise HTTPException(status_code=401, detail="Invalid credentials")
 
 
 @router.get("/webauthn/credentials")

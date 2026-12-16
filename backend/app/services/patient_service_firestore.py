@@ -278,10 +278,12 @@ class PatientServiceFirestore(IPatientService):
         ).limit(1).get()
 
         if list(existing):
+            # RC-156 (REQ-SAFE-077, HAZ-027; PRB-036 F7b): the record number is never echoed in the answer (it was in
+            # the message and the details) — the caller typed it and knows it; answers end up in logs and proxies.
             raise ConflictException(
-                message=f"Patient with MRN '{data.mrn}' already exists",
+                message="A patient with this record number already exists",
                 error_code="PATIENT_MRN_EXISTS",
-                details={"mrn": data.mrn}
+                details={}
             )
 
         # Generate new patient ID
@@ -325,9 +327,8 @@ class PatientServiceFirestore(IPatientService):
 
         logger.info(
             "Patient created",
-            extra={
+            extra={   # RC-149 (PRB-035 F4b): no medical record number in the log; the patient id identifies it
                 "patient_id": patient_id,
-                "mrn": data.mrn,
                 "created_by": str(created_by) if created_by else None
             }
         )

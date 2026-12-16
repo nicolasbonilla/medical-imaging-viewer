@@ -23,6 +23,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+from tests.unit.rc061_asset_on_rule_in_force import evidence_on_rule_in_force  # noqa: F401,E402  (fixture; PRB-036)
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -89,6 +90,19 @@ class _SegSvc:
     def get_mask(self, sid):
         e = self.entries.get(sid)
         return e["masks_3d"] if e else None
+
+    # PRB-036 (RC-151): the analysis routes read the stored version and store analysis fields only
+    def get_current(self, sid):
+        return self.get_loaded(sid)
+
+    def get_current_mask(self, sid):
+        e = self.get_loaded(sid)
+        return e["masks_3d"] if e else None
+
+    def persist_analysis(self, sid, keys, include_modified_at=False):
+        if hasattr(self, "persist"):
+            self.persist(sid)
+        return "firestore"
 
     def get_loaded(self, sid):
         return self.entries.get(sid)
@@ -480,7 +494,8 @@ def report_client(monkeypatch):
 @pytest.mark.parametrize("lang,phrase", [("en", "unconfirmed change candidate"),
                                          ("es", "candidatos de cambio sin confirmar"),
                                          ("de", "unbestätigte Veränderungskandidaten")])
-def test_rc060_report_draft_carries_the_unconfirmed_candidate_notice(env, report_client, lang, phrase):
+def test_rc060_report_draft_carries_the_unconfirmed_candidate_notice(env, report_client, lang, phrase,
+                                                                    evidence_on_rule_in_force):
     client, *_ = env
     longitudinal = _compare(client)
     r = report_client.post("/api/v1/ai/report/generate",
@@ -553,11 +568,17 @@ def _asset():
 
 
 @pytest.mark.unit
-def test_rc061_evidence_asset_is_versioned_bound_to_the_rule_and_to_its_source():
+def test_rc061_evidence_asset_is_versioned_bound_to_the_rule_and_to_its_source(evidence_on_rule_in_force):
+    """PRB-036 (RC-153): the asset is bound to the rule it was MEASURED on (IoU >= 0.3). The matching rule in force is
+    now the overlap rule, so the real rate is withheld (it was asserted served here before) until it is measured
+    again — owner decision. The same figures re-bound to the rule in force are served unchanged."""
     from app.services import longitudinal_candidate_safety as lcs
     asset = _asset()
     assert re.fullmatch(r"\d+\.\d+\.\d+", asset["version"])
-    assert asset["applies_to_rule"] == lcs.current_rule_parameters()
+    assert asset["applies_to_rule"]["match_iou_threshold"] == 0.3
+    assert asset["applies_to_rule"] != lcs.current_rule_parameters()
+    real = ROOT / "backend/app/services/assets/longitudinal_false_candidate_evidence.json"
+    assert lcs.load_false_candidate_evidence(real) is None                    # withheld: measured on another rule
     m = asset["measurement"]
     # Paper C pilot, arm A4 (record arms.A4.fixed.B_all / B_app_sub, research/paper-c-pilot @ 0501bd1)
     assert (m["patients"], m["stable_patients"], m["patients_with_false_candidate"]) == (20, 0, 20)
@@ -581,14 +602,15 @@ def test_rc061_the_rate_is_withheld_when_the_rule_is_no_longer_the_measured_one(
 
 
 @pytest.mark.unit
-def test_rc061_comparison_serves_the_rate_from_the_asset_not_from_code(env, tmp_path, monkeypatch):
+def test_rc061_comparison_serves_the_rate_from_the_asset_not_from_code(env, tmp_path, monkeypatch,
+                                                                       evidence_on_rule_in_force):
     from app.services import longitudinal_candidate_safety as lcs
     client, *_ = env
     res = _compare(client)
     ev = res["false_candidate_evidence"]
     assert (ev["false_candidates_per_patient"], ev["patients"]) == (8.9, 20)
     assert "8.9" in res["caveat"]
-    altered = _asset()
+    altered = json.loads(evidence_on_rule_in_force.read_text(encoding="utf-8"))   # PRB-036: on the rule in force
     altered["measurement"]["false_candidates_per_patient"] = 3.3
     path = tmp_path / "evidence.json"
     path.write_text(json.dumps(altered), encoding="utf-8")
@@ -620,7 +642,7 @@ def test_rc061_assistant_reads_subtraction_as_a_signal_not_a_confirmation():
 
 
 @pytest.mark.unit
-def test_rc061_assistant_rate_is_read_from_the_asset():
+def test_rc061_assistant_rate_is_read_from_the_asset(evidence_on_rule_in_force):
     """Review of PR #63: the assistant's text hard-coded 'about 9'."""
     from app.services import longitudinal_candidate_safety as lcs
     text = (ROOT / "backend/app/mcp/ms_clinical_server.py").read_text(encoding="utf-8")
@@ -632,7 +654,7 @@ def test_rc061_assistant_rate_is_read_from_the_asset():
 
 
 @pytest.mark.unit
-def test_rc061_false_share_is_stated_precisely(env, report_client):
+def test_rc061_false_share_is_stated_precisely(env, report_client, evidence_on_rule_in_force):
     """Review of PR #63: 'most candidates may be false' overstated it — 178 of 390 candidates were
     false in the source record (46 %)."""
     from app.services import longitudinal_candidate_safety as lcs

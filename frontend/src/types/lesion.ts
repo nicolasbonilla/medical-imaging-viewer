@@ -308,6 +308,10 @@ export interface LesionChange {
   /** Why the subtraction verdict is what it is: 'assessed' | 'border' | 'unmatched' |
    *  'outside-domain' | 'no-centroid'. 'border' = at brain/FOV edge → verdict withheld. */
   subtraction_note?: string;
+  /** RC-153 (PRB-036): several visit-1 lesions are one region at visit 2 (merged). */
+  confluent?: boolean;
+  /** RC-153 (PRB-036): one visit-1 lesion is several at visit 2. */
+  split?: boolean;
 }
 
 /** A single Slowly-Expanding Lesion candidate (Jacobian expanding-fraction). */

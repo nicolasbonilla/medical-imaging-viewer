@@ -15,6 +15,7 @@ import type { StudySummary, ImageOrientation } from '@/types';
 import { formatDate as formatLocalizedDate } from '@/utils/formatDate';
 import { LongitudinalCompare } from './LongitudinalCompare';
 import { SegmentationComparison } from './SegmentationComparison';
+import { confirmDiscardUnsavedWork } from '@/utils/unsavedWork';
 
 export default function ControlPanel() {
   const { t } = useTranslation();
@@ -155,7 +156,8 @@ export default function ControlPanel() {
               {(['2d', '3d'] as const).map((mode) => (
                 <button
                   key={mode}
-                  onClick={() => setViewMode(mode)}
+                  // RC-157: leaving the 2D view unmounts the mask being edited — asked first when it has unsaved work
+                  onClick={() => { if (mode !== viewMode && !confirmDiscardUnsavedWork()) return; setViewMode(mode); }}
                   className={`flex items-center justify-center h-7 text-xs font-medium transition-colors ${
                     viewMode === mode
                       ? 'bg-gray-700 text-white border border-gray-600'

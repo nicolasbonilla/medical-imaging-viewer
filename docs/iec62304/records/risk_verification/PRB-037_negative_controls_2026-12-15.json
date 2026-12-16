@@ -1,0 +1,704 @@
+{
+  "executed": "2026-12-16T01:23:16",
+  "tree": "a7f00b54c325ea0ad1ae11d6051fcb3fe70fed06",
+  "method": "one mutation at a time; each anchor asserted to occur exactly once (LF text); the bound test files of the mutated control run (frontend vitest, threads pool; backend pytest offline per PRB-002); original bytes restored after each mutation, on exit and on signals, and verified at the end; the baseline must pass first",
+  "hash_basis": "sha256 of the UTF-8 text with LF line endings",
+  "class_c_files_mutated": [
+    "frontend/src/workers/edgeAI.worker.ts"
+  ],
+  "source_sha256": {
+    "backend/app/api/routes/segmentation.py": "b7f1edb1f3fb2b75657dd2ee81ef57e2d01e33f914b674565e11ad79ae12f8ed",
+    "backend/app/services/segmentation_service.py": "6c5eb911467075e35b816fb1d2cd2da537a41adf569553416db454943b2af61a",
+    "frontend/src/ViewerApp.tsx": "27320bc84bac95058f0b3c0ae424525e6e5710f8b752070f36d3857a8dcc2112",
+    "frontend/src/components/AIReportPanel.tsx": "3737890151583e5104f1c8e7ca1699722961708a5831a157e35f29fdd673a57b",
+    "frontend/src/components/ControlPanel.tsx": "6df8b365cfb2a29c261ce181adf2efef972278ff19749a08ee0d7c66784a2b3a",
+    "frontend/src/components/ImageViewer3D.tsx": "f33a84a46ed883d2b301aecc921e99c13095ceba052019e4f494a6691bc8d95e",
+    "frontend/src/components/LesionDashboard.tsx": "b5721d6348c0d7b9d48692a756ad76f85027cbbea6e1134394ea54f7d076e312",
+    "frontend/src/components/LongitudinalCompare.tsx": "72ac66e6de4173cdca6279bea2e1ac7b712af60551fddfabb4625cb02b66b4ee",
+    "frontend/src/components/LongitudinalResultPanel.tsx": "67aed977ef611b2533c2c431e9e732a0a90faf85feded69c2ee5a9312e5fce42",
+    "frontend/src/components/SegmentationCanvasLocal.tsx": "28fe4df9e8f0d75379e8b0925cead1dd499af847ad7f3ec3138d511455918b18",
+    "frontend/src/components/SegmentationPanel.tsx": "f3c3502e99573363a5235196092eb3b213a7b894652a1262d0babbbaad23a85a",
+    "frontend/src/hooks/useEdgeAI.ts": "54fb757ab1b137377cec6fd6795ed7bec68bf15f60cb41f1e9545844e38c7709",
+    "frontend/src/hooks/useSegmentationData.ts": "3739dc26691f0bdf9e6913efe785a1293864210a13fc346a377079978ccb2709",
+    "frontend/src/hooks/useSegmentationMask.ts": "b75caa7d30a2c7db76f28ae99a5913110ce098de29308c9ff8ad9e52341834bf",
+    "frontend/src/utils/unsavedWork.ts": "1e6e0b1836792b1e37265655ed6523243af9bfdfc7fdba792b67f9ca26dcf627",
+    "frontend/src/workers/edgeAI.worker.ts": "8282a1a359eaee3ba0fe32b098c1c12e6210422f713b378ce8d8626607cd018c"
+  },
+  "test_sha256": {
+    "backend/tests/unit/test_rc163_metadata_writes_keep_the_mask.py": "92fc149029e3972781023d36273b72ed7b062367bf6fd12cbd9967f6123dcb8a",
+    "frontend/src/ViewerApp.prb037.test.tsx": "76cf0f16736be22b97f10b4320ec4d979433f640cf5d783f5f32b3522209fad3",
+    "frontend/src/components/AIReportPanel.prb037.test.tsx": "1bdb7eb0c1b988f5fd40b8512c0f9f0aae5aaf871b04f2f0a36bfa5d81791658",
+    "frontend/src/components/ImageViewer3D.prb037.test.tsx": "1cb827176620c3ff7f2be4ae32ceb12d2c95955eb5522d34c733d9413dd95dda",
+    "frontend/src/components/LesionDashboard.prb037.test.tsx": "65690ce007df2feb05078629ae73dc9e05ca430a9ec56dc3976bdc76bb1b1c53",
+    "frontend/src/components/LongitudinalCompare.prb037.test.tsx": "bf313f2b7436ec21ccf491a8e62601c042647b805e234441819bfdf374dfa06a",
+    "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx": "533beb2236bee9520008e280f458ff67818b889b78660b8916a552cff3b04366",
+    "frontend/src/components/SegmentationPanel.prb037.test.tsx": "22d4ce0c88b22d8e5749a261ab00cbc87719c0bbe5cebd424147087e4017e381",
+    "frontend/src/hooks/useEdgeAI.prb037.test.tsx": "42985bee26f13c8e19b54afcb6e4cd08457f5d1b9613bad85c32cce8a12fa6ef",
+    "frontend/src/hooks/useSegmentationData.prb037.test.tsx": "dcbbb95850036a2346e0dcfc344ef7ae8c6bd25c590eff5914010229f959ed64",
+    "frontend/src/hooks/useSegmentationMask.prb037.test.ts": "736329571fce1885785ed9763b7699bfb9024e6bbd83a80928f1e5a2a00d0c0c",
+    "frontend/src/workers/edgeAI.worker.prb037.test.ts": "a103f637b15c7f2fa3a2811c00fb5b84a978885c4afe6e83068dcafdc1dd3a5f"
+  },
+  "tests": [
+    "backend/tests/unit/test_rc163_metadata_writes_keep_the_mask.py",
+    "frontend/src/ViewerApp.prb037.test.tsx",
+    "frontend/src/components/AIReportPanel.prb037.test.tsx",
+    "frontend/src/components/ImageViewer3D.prb037.test.tsx",
+    "frontend/src/components/LesionDashboard.prb037.test.tsx",
+    "frontend/src/components/LongitudinalCompare.prb037.test.tsx",
+    "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx",
+    "frontend/src/components/SegmentationPanel.prb037.test.tsx",
+    "frontend/src/hooks/useEdgeAI.prb037.test.tsx",
+    "frontend/src/hooks/useSegmentationData.prb037.test.tsx",
+    "frontend/src/hooks/useSegmentationMask.prb037.test.ts",
+    "frontend/src/workers/edgeAI.worker.prb037.test.ts"
+  ],
+  "baseline": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 62,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "mutations": {
+    "RC157_M1_confirm_never_asks": {
+      "exit": 1,
+      "failed": 4,
+      "passed": 7,
+      "errors": 0,
+      "failing_tests": [
+        "rc157 another image with unsaved strokes: asked; Cancel keeps the image and the segmentation",
+        "rc157 another panel layout with unsaved strokes: asked; Cancel keeps one panel, OK changes it",
+        "rc157 closing the open segmentation with unsaved strokes: asked; Cancel keeps it open",
+        "rc157 3D with strokes not saved: asked; Cancel stays in 2D"
+      ],
+      "reintroduces": "changing image / layout / segmentation never asks, whatever is unsaved",
+      "tests": [
+        "frontend/src/ViewerApp.prb037.test.tsx",
+        "frontend/src/components/SegmentationPanel.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:23:37",
+      "detected": true
+    },
+    "RC157_M2_strokes_are_not_unsaved_work": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "rc157 another image with unsaved strokes: asked; Cancel keeps the image and the segmentation",
+        "rc157 another panel layout with unsaved strokes: asked; Cancel keeps one panel, OK changes it",
+        "rc157 closing the open segmentation with unsaved strokes: asked; Cancel keeps it open"
+      ],
+      "reintroduces": "brush strokes not saved do not count as unsaved work (only label edits did)",
+      "tests": [
+        "frontend/src/ViewerApp.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:23:43",
+      "detected": true
+    },
+    "RC157_M3_panel_counts_labels_only": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "rc157 strokes only: the unsaved dot shows and Save is enabled",
+        "rc157 closing with strokes not saved asks; Cancel twice keeps the segmentation open",
+        "rc157 closing with strokes not saved: OK saves first, and a failed save keeps it open"
+      ],
+      "reintroduces": "the panel's dot, Save and close count label edits only (the store's isDirty)",
+      "tests": [
+        "frontend/src/components/SegmentationPanel.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:23:50",
+      "detected": true
+    },
+    "RC157_M4_view_switch_does_not_ask": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "rc157 3D with strokes not saved: asked; Cancel stays in 2D"
+      ],
+      "reintroduces": "the 2D / 3D switch unmounts the mask being edited without asking",
+      "tests": [
+        "frontend/src/components/SegmentationPanel.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:23:55",
+      "detected": true
+    },
+    "RC157_M5_layout_change_does_not_ask": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc157 another panel layout with unsaved strokes: asked; Cancel keeps one panel, OK changes it"
+      ],
+      "reintroduces": "the panel layout change unmounts the mask being edited without asking",
+      "tests": [
+        "frontend/src/ViewerApp.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:24:01",
+      "detected": true
+    },
+    "RC157_M6_image_change_does_not_ask": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc157 another image with unsaved strokes: asked; Cancel keeps the image and the segmentation"
+      ],
+      "reintroduces": "selecting another image unmounts the mask being edited without asking",
+      "tests": [
+        "frontend/src/ViewerApp.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:24:07",
+      "detected": true
+    },
+    "RC157_M7_close_segmentation_does_not_ask": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc157 closing the open segmentation with unsaved strokes: asked; Cancel keeps it open"
+      ],
+      "reintroduces": "closing / opening a segmentation from the list drops unsaved work without asking",
+      "tests": [
+        "frontend/src/ViewerApp.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:24:13",
+      "detected": true
+    },
+    "RC157_M8_local_without_mask_stays_open": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc157 mounted again without the mask in memory, it is closed with a notice and nothing is created"
+      ],
+      "reintroduces": "a browser-only segmentation without its mask stays open (dead brush; a save would create a record)",
+      "tests": [
+        "frontend/src/hooks/useSegmentationData.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:24:17",
+      "detected": true
+    },
+    "RC158_M1_strokes_during_save_marked_saved": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 11,
+      "errors": 0,
+      "failing_tests": [
+        "rc158 a stroke painted while the save runs stays not saved"
+      ],
+      "reintroduces": "strokes painted while a save runs are marked saved",
+      "tests": [
+        "frontend/src/hooks/useSegmentationMask.prb037.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:24:20",
+      "detected": true
+    },
+    "RC158_M2_late_load_answer_applied": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "rc158 the answer of an earlier load arriving late is discarded",
+        "rc158 a load still running when a new segmentation is started does not replace it"
+      ],
+      "reintroduces": "the answer of an earlier load replaces the mask opened since",
+      "tests": [
+        "frontend/src/hooks/useSegmentationMask.prb037.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:24:24",
+      "detected": true
+    },
+    "RC158_M3_second_save_runs": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc158 a second click on Save while the first runs creates no second record"
+      ],
+      "reintroduces": "a second click on Save while the first runs creates a second record",
+      "tests": [
+        "frontend/src/hooks/useSegmentationData.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:24:28",
+      "detected": true
+    },
+    "RC158_M4_retry_creates_again": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc158 a retry after a failed upload uploads to the record already created"
+      ],
+      "reintroduces": "a retry after a failed upload creates a new record instead of using the one created",
+      "tests": [
+        "frontend/src/hooks/useSegmentationData.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:24:32",
+      "detected": true
+    },
+    "RC159_M1_mask_drawn_on_any_grid": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 6,
+      "errors": 0,
+      "failing_tests": [
+        "rc159 a mask of another depth is not drawn, cannot be painted and the view says why",
+        "rc159 a mask of another matrix is not drawn over the image"
+      ],
+      "reintroduces": "the mask is drawn and painted on an image of another grid",
+      "tests": [
+        "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:24:38",
+      "detected": true
+    },
+    "RC159_M2_slices_not_compared": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 7,
+      "errors": 0,
+      "failing_tests": [
+        "rc159 a mask of another depth is not drawn, cannot be painted and the view says why"
+      ],
+      "reintroduces": "a mask with another number of slices is drawn and painted on the image",
+      "tests": [
+        "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:24:43",
+      "detected": true
+    },
+    "RC159_M3_zone_map_on_any_grid": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 7,
+      "errors": 0,
+      "failing_tests": [
+        "rc159 a zone map of another depth is not drawn as the background"
+      ],
+      "reintroduces": "the zone map is stretched over an image of another matrix",
+      "tests": [
+        "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:24:47",
+      "detected": true
+    },
+    "RC159_M4_opened_over_the_shown_image": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "rc159 opening a segmentation drawn on the FLAIR while the T1 is shown switches to the FLAIR",
+        "rc157 another image with unsaved strokes: asked; Cancel keeps the image and the segmentation"
+      ],
+      "reintroduces": "a saved segmentation opens over whatever image is shown, not its own",
+      "tests": [
+        "frontend/src/ViewerApp.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:24:54",
+      "detected": true
+    },
+    "RC160_M1_table_current_with_unsaved_strokes": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "rc160 strokes not saved on the open mask: the table is marked outdated"
+      ],
+      "reintroduces": "the lesion table looks current while the open mask has strokes not saved",
+      "tests": [
+        "frontend/src/components/LesionDashboard.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:00",
+      "detected": true
+    },
+    "RC160_M2_failed_reading_kept_on_screen": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "rc160 the server refuses: the error is shown and the stored value comes back"
+      ],
+      "reintroduces": "a CVS / PRL reading the server did not store stays shown as chosen",
+      "tests": [
+        "frontend/src/components/LesionDashboard.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:05",
+      "detected": true
+    },
+    "RC160_M3_failed_reading_not_said": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "rc160 the server refuses: the error is shown and the stored value comes back"
+      ],
+      "reintroduces": "a CVS / PRL reading that was not stored is not said",
+      "tests": [
+        "frontend/src/components/LesionDashboard.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:11",
+      "detected": true
+    },
+    "RC160_M4_report_with_unsaved_work": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "rc160 strokes not saved: the report is not requested and the panel says to save first"
+      ],
+      "reintroduces": "the report panel does not see unsaved work: no notice, the button enabled, the report requested",
+      "tests": [
+        "frontend/src/components/AIReportPanel.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:14",
+      "detected": true
+    },
+    "RC160_M5_missing_lesion_data_silent": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "rc160 a lesion analysis that cannot be read is named and no report is requested"
+      ],
+      "reintroduces": "a lesion reading that cannot be read is left out of the report in silence",
+      "tests": [
+        "frontend/src/components/AIReportPanel.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:19",
+      "detected": true
+    },
+    "RC160_M6_save_keeps_old_modified_at": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc160 after a save the open segmentation carries a new modification time"
+      ],
+      "reintroduces": "a save does not move the time the lesion table compares with (never outdated after a save)",
+      "tests": [
+        "frontend/src/hooks/useSegmentationData.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:23",
+      "detected": true
+    },
+    "RC161_M1_answer_for_old_pair_shown": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "rc161 the reader picks another visit-2 segmentation while the comparison runs: its result is not shown"
+      ],
+      "reintroduces": "a comparison answered after another pair was chosen is shown under the new pair",
+      "tests": [
+        "frontend/src/components/LongitudinalCompare.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:28",
+      "detected": true
+    },
+    "RC161_M2_overlay_not_labelled": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 7,
+      "errors": 0,
+      "failing_tests": [
+        "rc161 the overlay of the stored masks carries the not-co-registered notice"
+      ],
+      "reintroduces": "the visit overlay of the stored masks is not labelled as not co-registered",
+      "tests": [
+        "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:32",
+      "detected": true
+    },
+    "RC161_M3_confluent_not_shown": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "rc161 a confluent and a split change carry their badges"
+      ],
+      "reintroduces": "a confluent change (lesions that merged) is not named in the table",
+      "tests": [
+        "frontend/src/components/LongitudinalCompare.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:37",
+      "detected": true
+    },
+    "RC162_M1_paint_is_always_a_disc": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "rc162 square size 3: the painted voxels are exactly the cursor footprint",
+        "rc162 square size 5: the painted voxels are exactly the cursor footprint",
+        "rc162 square size 6: the painted voxels are exactly the cursor footprint"
+      ],
+      "reintroduces": "the brush paints a disc while the cursor shows a square",
+      "tests": [
+        "frontend/src/hooks/useSegmentationMask.prb037.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:41",
+      "detected": true
+    },
+    "RC162_M2_canvas_drops_brush_shape": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 7,
+      "errors": 0,
+      "failing_tests": [
+        "rc162 the paint call carries the brush shape the cursor is drawn with"
+      ],
+      "reintroduces": "the canvas does not pass the cursor's brush shape to the paint",
+      "tests": [
+        "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:45",
+      "detected": true
+    },
+    "RC162_M3_wheel_mid_stroke_not_undoable": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 7,
+      "errors": 0,
+      "failing_tests": [
+        "rc162 a slice change during a stroke takes the new slice's undo snapshot before painting it"
+      ],
+      "reintroduces": "a slice reached with the wheel during a stroke is painted without its undo snapshot",
+      "tests": [
+        "frontend/src/components/SegmentationCanvasLocal.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:48",
+      "detected": true
+    },
+    "RC162_M4_volume_instance_not_released": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "rc162 volume: a new image releases the instances of the previous one",
+        "rc162 volume: unmounting releases every instance it created",
+        "rc162 an instance created by a load that is still running when the view is unmounted is released"
+      ],
+      "reintroduces": "the 3D volume view never releases its niivue instance (WebGL contexts pile up)",
+      "tests": [
+        "frontend/src/components/ImageViewer3D.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:53",
+      "detected": true
+    },
+    "RC162_M5_multiplanar_instances_not_released": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "rc162 multiplanar: a new image releases the instances of the previous one",
+        "rc162 multiplanar: unmounting releases every instance it created"
+      ],
+      "reintroduces": "the multiplanar view never releases its niivue instances",
+      "tests": [
+        "frontend/src/components/ImageViewer3D.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:25:57",
+      "detected": true
+    },
+    "RC162_M6_worker_softmax_by_range": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "rc162 logits inside [0, 1] are still passed through softmax (they were taken as probabilities)",
+        "rc162 declared probabilities are used as given, and refused when they are not two probabilities",
+        "rc162 a result carries the classify request id and the softmax of the declared logits"
+      ],
+      "reintroduces": "Class C worker: softmax only when a value lies outside [0, 1] (logits inside it taken as probabilities)",
+      "tests": [
+        "frontend/src/workers/edgeAI.worker.prb037.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:26:01",
+      "detected": true
+    },
+    "RC162_M7_worker_undeclared_output_accepted": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc162 an output that does not say what it is, or of the wrong size, gives no result"
+      ],
+      "reintroduces": "Class C worker: an output that does not declare its kind is still scored",
+      "tests": [
+        "frontend/src/workers/edgeAI.worker.prb037.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:26:04",
+      "detected": true
+    },
+    "RC162_M8_worker_result_without_request_id": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc162 a result carries the classify request id and the softmax of the declared logits"
+      ],
+      "reintroduces": "Class C worker: a result does not name the request it answers",
+      "tests": [
+        "frontend/src/workers/edgeAI.worker.prb037.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:26:08",
+      "detected": true
+    },
+    "RC162_M9_hook_uses_stale_answers": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 0,
+      "errors": 0,
+      "failing_tests": [
+        "rc162 the score of an earlier slice arriving after a newer request is discarded",
+        "rc162 an answer without a request id is discarded"
+      ],
+      "reintroduces": "the screening hook shows the score of an earlier slice for the slice on screen",
+      "tests": [
+        "frontend/src/hooks/useEdgeAI.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:26:11",
+      "detected": true
+    },
+    "RC163_M1_labels_reupload_the_mask": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc163_a_label_change_that_was_not_stored_is_reported_and_not_kept",
+        "test_rc163_changing_labels_keeps_the_mask_and_the_next_save_succeeds"
+      ],
+      "reintroduces": "changing the labels uploads the mask again (the next save is refused with 409)",
+      "tests": [
+        "backend/tests/unit/test_rc163_metadata_writes_keep_the_mask.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:26:17",
+      "detected": true
+    },
+    "RC163_M2_confirm_reuploads_the_mask": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc163_confirming_an_ai_draft_keeps_the_mask_and_the_next_save_succeeds"
+      ],
+      "reintroduces": "confirming the AI review uploads the mask again (the next save is refused with 409)",
+      "tests": [
+        "backend/tests/unit/test_rc163_metadata_writes_keep_the_mask.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:26:23",
+      "detected": true
+    },
+    "RC163_M3_labels_over_a_newer_mask": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc163_labels_over_a_mask_another_session_replaced_are_refused"
+      ],
+      "reintroduces": "labels are written over a mask another session replaced",
+      "tests": [
+        "backend/tests/unit/test_rc163_metadata_writes_keep_the_mask.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:26:29",
+      "detected": true
+    },
+    "RC163_M4_label_write_failure_silent": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc163_a_label_change_that_was_not_stored_is_reported_and_not_kept"
+      ],
+      "reintroduces": "a label change that was not stored is reported as saved",
+      "tests": [
+        "backend/tests/unit/test_rc163_metadata_writes_keep_the_mask.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-16T01:26:36",
+      "detected": true
+    }
+  },
+  "restored": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 62,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "summary": {
+    "mutations": 38,
+    "detected": 38,
+    "undetected": []
+  }
+}

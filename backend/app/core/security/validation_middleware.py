@@ -11,6 +11,7 @@ injection attacks and malicious input.
 import json
 from typing import Callable, Dict, Any, Optional
 from fastapi import Request, Response, HTTPException, status
+from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp
 
@@ -27,6 +28,20 @@ from app.core.logging.audit import AuditEventType, AuditSeverity
 
 logger = get_logger(__name__)
 audit_logger = get_audit_logger()
+
+def _template(request) -> str:
+    from app.core.logging.middleware import route_template
+    return route_template(request)
+
+
+MAX_VALIDATED_BODY_BYTES = 1024 * 1024
+
+
+# RC-147: JSON keys whose value (and everything under it) is never validated: secrets and credential blobs.
+UNVALIDATED_FIELDS = frozenset({
+    "password", "new_password", "current_password", "old_password", "confirm_password", "password_confirmation",
+    "token", "access_token", "refresh_token", "id_token", "credential", "captcha_response",
+})
 
 
 class InputValidationMiddleware(BaseHTTPMiddleware):
@@ -157,51 +172,31 @@ class InputValidationMiddleware(BaseHTTPMiddleware):
         # Get validation rules for this path
         rules = self._get_rules_for_path(request.url.path)
 
+        # RC-147 (PRB-035 F2a): validate FIRST, then run the route ONCE, outside this try. Before, the route ran
+        # inside the try: an error of the route itself was caught here and, in lenient mode, the route was run a
+        # second time (a save done twice); in strict mode an HTTPException raised in a middleware became a 500.
         try:
-            # Validate query parameters
             await self._validate_query_params(request, rules)
-
-            # Validate path parameters
             await self._validate_path_params(request, rules)
-
-            # Validate request body (for POST/PUT/PATCH)
             if request.method in ['POST', 'PUT', 'PATCH']:
                 await self._validate_body(request, rules)
-
-            # Validate headers
             await self._validate_headers(request, rules)
-
-            # Process request
-            response = await call_next(request)
-
-            return response
-
         except ValidationError as e:
-            # Handle validation errors
-            return self._handle_validation_error(e, request)
-
-        except Exception as e:
-            # Log unexpected errors
+            refused = self._handle_validation_error(e, request)
+            if refused is not None:
+                return refused
+        except Exception as e:  # noqa: BLE001 — a fault of the validator never blocks nor repeats a request
             logger.error(
-                f"Unexpected error in input validation: {e}",
-                extra={
-                    "path": request.url.path,
-                    "method": request.method
-                },
-                exc_info=True
+                "Unexpected error in input validation",
+                extra={"path": request.url.path, "method": request.method, "error_type": type(e).__name__},
             )
 
-            if self.strict_mode:
-                raise HTTPException(
-                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail="Input validation error"
-                )
-            else:
-                return await call_next(request)
+        return await call_next(request)
 
     def _should_bypass(self, path: str) -> bool:
-        """Check if path should bypass validation."""
-        return any(path.startswith(bypass) for bypass in self.bypass_paths)
+        """Check if path should bypass validation (RC-147: '/' only by equality, PRB-035 F2a)."""
+        from app.core.security.rate_limit_middleware import should_bypass
+        return should_bypass(path, self.bypass_paths)
 
     def _get_rules_for_path(self, path: str) -> Dict[str, bool]:
         """Get validation rules for path."""
@@ -286,6 +281,11 @@ class InputValidationMiddleware(BaseHTTPMiddleware):
 
             if not body_bytes:
                 return
+            if len(body_bytes) > MAX_VALIDATED_BODY_BYTES:
+                # RC-147: large JSON bodies are not scanned (the pattern rules are not linear in practice on
+                # megabytes of data); they are recorded so the gap is visible.
+                logger.info("Input validation skipped: body too large", extra={"size_bytes": len(body_bytes)})
+                return
 
             # Parse JSON
             body = json.loads(body_bytes)
@@ -296,8 +296,12 @@ class InputValidationMiddleware(BaseHTTPMiddleware):
         except json.JSONDecodeError:
             # Invalid JSON will be handled by FastAPI
             pass
+        except ValidationError:
+            # RC-147 (PRB-032 D, PRB-035 F2a): a detection in the body was swallowed here, so it never reached the
+            # handler (never refused in strict mode, never recorded by the middleware). It is now passed on.
+            raise
         except Exception as e:
-            logger.warning(f"Error validating request body: {e}")
+            logger.warning("Error validating request body", extra={"error_type": type(e).__name__})
 
     def _validate_dict_recursive(
         self,
@@ -305,6 +309,8 @@ class InputValidationMiddleware(BaseHTTPMiddleware):
         rules: Dict[str, bool],
         path: str = ""
     ) -> None:
+        if not isinstance(data, dict):
+            return
         """
         Recursively validate all string values in dictionary.
 
@@ -320,6 +326,12 @@ class InputValidationMiddleware(BaseHTTPMiddleware):
 
         for key, value in data.items():
             field_path = f"{path}.{key}" if path else key
+
+            # RC-147 (RMF open item "Input-validation middleware"): secrets and opaque credential blobs are never
+            # validated — a password is hashed, never interpreted, and may hold any character; a passkey assertion
+            # is base64url (it can contain "--"). Validating them would refuse valid sign-ins.
+            if str(key).lower() in UNVALIDATED_FIELDS:
+                continue
 
             if isinstance(value, str):
                 # Validate string value
@@ -385,7 +397,7 @@ class InputValidationMiddleware(BaseHTTPMiddleware):
                         f"Suspicious header value detected: {header}",
                         extra={
                             "header": header,
-                            "value": value[:100]
+                            "value_length": len(value)
                         }
                     )
 
@@ -435,7 +447,7 @@ class InputValidationMiddleware(BaseHTTPMiddleware):
             metadata={
                 'error_type': error_type,
                 'error_message': str(error),
-                'path': request.url.path,
+                'path': _template(request),   # RC-149: the route template, never a concrete path
                 'method': request.method,
                 'client_ip': client_ip,
                 'user_agent': request.headers.get('User-Agent')
@@ -444,29 +456,19 @@ class InputValidationMiddleware(BaseHTTPMiddleware):
 
         # Return appropriate response
         if self.strict_mode:
-            # Strict mode: block request
-            raise HTTPException(
+            # Strict mode: refuse (a JSON 400; an HTTPException raised in a middleware would become a 500)
+            return JSONResponse(
                 status_code=status_code,
-                detail={
-                    'error': error_type,
-                    'message': 'Invalid input detected',
-                    'details': str(error)
-                }
+                content={'detail': {'error': error_type, 'message': 'Invalid input detected', 'details': str(error)}},
             )
-        else:
-            # Lenient mode: log and continue
-            logger.warning(
-                f"Input validation failed (lenient mode): {error}",
-                extra={
-                    'path': request.url.path,
-                    'error_type': error_type
-                }
-            )
-            # This won't be reached in strict mode, but keeping for clarity
-            return Response(
-                status_code=status.HTTP_200_OK,
-                content="Request processed with validation warnings"
-            )
+        # Detection mode (RC-147 default, PRB-035): recorded above, and the request goes on to its route. The
+        # lenient branch used to answer 200 "Request processed with validation warnings" WITHOUT running the route:
+        # the client believed a save had happened.
+        logger.warning(
+            "Input validation detection (not blocking)",
+            extra={'path': _template(request), 'error_type': error_type},
+        )
+        return None
 
     def _get_client_ip(self, request: Request) -> str:
         """Get client IP address from request."""

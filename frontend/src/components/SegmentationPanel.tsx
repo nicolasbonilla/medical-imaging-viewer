@@ -20,6 +20,7 @@ import { useViewerStore } from '@/store/useViewerStore';
 import { segmentationAPI } from '@/api/segmentation';
 import { ClinicalToolsPanel } from './ClinicalToolsPanel';
 import { ConformalPanel } from './ConformalPanel';
+import { FEATURES } from '@/config/features';
 import { AiDraftBanner, aiStatusText } from './AiDraftBanner';
 import { UnaidedReadingCard } from './LesionReviewRecord';
 import { AutomaticMarkingNotice, isLesionDetectionSource } from './AutomaticMarkingNotice';
@@ -301,6 +302,9 @@ export const SegmentationPanel: React.FC<SegmentationPanelProps> = ({
 
   // RC-047: the review can only be confirmed on the saved mask (no unsaved corrections).
   const hasUnsavedMaskChanges = useSegmentationStore((s) => s.hasUnsavedMaskChanges);
+  // RC-157 (PRB-037 item 2): the store's `isDirty` changes only with label edits — brush strokes are in
+  // `hasUnsavedMaskChanges`. Save, the unsaved dot and the close question use both.
+  const hasUnsavedWork = isDirty || hasUnsavedMaskChanges;
   // PRB-003 (RC-072): the stored origin of the open segmentation ('automatic' for server-tool output too) and the
   // tool that produced it — the notice is for lesion-detection tools, not structure parcellations.
   const openSegmentationType = useSegmentationStore((s) => s.currentSegmentation?.metadata?.segmentation_type);
@@ -403,23 +407,27 @@ export const SegmentationPanel: React.FC<SegmentationPanelProps> = ({
     queryClient.invalidateQueries({ queryKey: ['segmentations', 'study', currentStudyId] });
   }, [setCurrentSegmentation, queryClient, currentStudyId]);
 
-  const handleSaveSegmentation = useCallback(async () => {
-    if (!saveCallback) return;
+  const handleSaveSegmentation = useCallback(async (): Promise<boolean> => {
+    if (!saveCallback) return false;
     try {
-      await saveCallback();
+      return (await saveCallback()) !== false;
     } catch (error) {
       console.error('Failed to save segmentation:', error);
+      return false;
     }
   }, [saveCallback]);
 
   const handleCloseSegmentation = useCallback(async () => {
     if (!activeSegmentation) return;
 
-    // Warn about unsaved changes
-    if (isDirty) {
-      const shouldSave = window.confirm(t('segmentation.unsavedChanges'));
-      if (shouldSave) {
-        await handleSaveSegmentation();
+    // RC-157: warn about unsaved changes — brush strokes too. OK saves (and closes only if the save succeeded);
+    // Cancel asks whether to close without saving (Cancel there keeps the segmentation open).
+    if (hasUnsavedWork) {
+      if (window.confirm(t('segmentation.unsavedChanges'))) {
+        if (!(await handleSaveSegmentation())) return;
+      } else if (!window.confirm(t('segmentation.closeWithoutSaving',
+        'Close without saving? The changes not saved are lost.'))) {
+        return;
       }
     }
 
@@ -427,7 +435,7 @@ export const SegmentationPanel: React.FC<SegmentationPanelProps> = ({
     setCurrentSegmentation(null);
     reset();
     setActiveSegmentation(null);
-  }, [activeSegmentation, isDirty, handleSaveSegmentation, setCurrentSegmentation, reset, setActiveSegmentation, t]);
+  }, [activeSegmentation, hasUnsavedWork, handleSaveSegmentation, setCurrentSegmentation, reset, setActiveSegmentation, t]);
 
   // Keep the active tab valid as the mask comes and goes. When a mask becomes active,
   // move off the Open/New tabs (which hide) to the Paint (edit) tab; when it closes, move
@@ -587,9 +595,12 @@ export const SegmentationPanel: React.FC<SegmentationPanelProps> = ({
                 {activeTab === 'tools' && (
                   <div className="space-y-3">
                     <ClinicalToolsPanel fileId={fileId} />
-                    <div className="border-t border-gray-700 pt-2">
-                      <ConformalPanel />
-                    </div>
+                    {/* RC-167 (PRB-038): shown only where the server's CALM-MS routes are switched on (else 404). */}
+                    {FEATURES.CALM_MS && (
+                      <div className="border-t border-gray-700 pt-2" data-testid="conformal-panel-section">
+                        <ConformalPanel />
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -608,8 +619,9 @@ export const SegmentationPanel: React.FC<SegmentationPanelProps> = ({
                       <p className="text-xs font-medium text-white truncate">
                         {activeSegmentation.name}
                       </p>
-                      {isDirty && (
-                        <span className="text-xs text-yellow-400" title={t('segmentation.unsavedChanges')}>
+                      {hasUnsavedWork && (
+                        <span className="text-xs text-yellow-400" data-testid="segmentation-unsaved-dot"
+                              title={t('segmentation.unsavedChanges')}>
                           •
                         </span>
                       )}
@@ -716,8 +728,9 @@ export const SegmentationPanel: React.FC<SegmentationPanelProps> = ({
               {/* Save Button — 2D only */}
               {!is3D && (
               <button
-                onClick={handleSaveSegmentation}
-                disabled={isSaving || !isDirty}
+                onClick={() => { void handleSaveSegmentation(); }}
+                data-testid="segmentation-save-button"
+                disabled={isSaving || !hasUnsavedWork}
                 className="w-full px-3 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded text-sm font-medium transition-colors flex items-center justify-center gap-2"
               >
                 {isSaving ? (

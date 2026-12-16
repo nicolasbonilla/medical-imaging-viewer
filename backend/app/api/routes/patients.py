@@ -9,7 +9,7 @@ HL7 FHIR-aligned REST API endpoints for patient management.
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Path, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Path, status
 
 from app.core.container import get_patient_service
 from app.core.logging import get_logger
@@ -237,15 +237,11 @@ async def get_patient_by_mrn(
 
     Returns 404 if not found.
     """
-    from app.core.exceptions import NotFoundException
-
     patient = await service.get_patient_by_mrn(mrn)
     if not patient:
-        raise NotFoundException(
-            message=f"Patient with MRN '{mrn}' not found",
-            error_code="PATIENT_NOT_FOUND",
-            details={"mrn": mrn}
-        )
+        # RC-149 (PRB-035 F4c): exactly the answer of a refused authorization (below), without the MRN, so an
+        # unknown record number cannot be told from one the caller may not see.
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found")
     # CAPA-009 (RC-036): an MRN lookup must not bypass the care-team check. MRNs are often
     # sequential, so without it any PATIENT_VIEW user could enumerate every patient.
     from app.security.resource_access import authorize_patient_id
@@ -544,5 +540,6 @@ async def revoke_care_team_member(
     current_user: User = Depends(require_permission(Permission.PATIENT_UPDATE)),
     _authorized_patient=Depends(require_patient_access),
 ):
-    care_team.revoke(assignment_id=assignment_id, revoked_by=str(current_user.id))
+    # RC-146 (PRB-035 F8): only an assignment of THIS (authorized) patient; any other answers 404.
+    care_team.revoke(assignment_id=assignment_id, revoked_by=str(current_user.id), patient_id=str(patient_id))
     return {"revoked": assignment_id}

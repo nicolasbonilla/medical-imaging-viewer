@@ -49,13 +49,13 @@ def test_detection_is_audited_then_raised_with_the_real_enum(monkeypatch, check,
     assert recorder.log_security_event.call_args.kwargs["event_type"] is event
 
 
-def test_input_validation_middleware_is_still_bypassed_for_every_path():
-    """Pins the recorded state (RMF open item 'Input-validation middleware', PRB-020): every path is bypassed.
-
-    If this fails, someone re-enabled the middleware. The RMF precondition must be met first: the SQL/XSS/command
-    validators must stop writing the typed value to the audit log (passwords containing a listed keyword would be
-    logged), and a false-positive check on real queries (for example a surname with an apostrophe) is needed.
+def test_input_validation_middleware_no_longer_bypasses_every_path():
+    """Pins the state after PRB-035 F2 (RC-147): the middleware no longer bypasses every path ('/' is exempt only by
+    exact match). It was the recorded RMF open item 'Input-validation middleware' (PRB-020, PRB-032 D); its
+    precondition is met: the validators write no typed value to the audit log and secrets are never validated
+    (UT-RC147). Detections are logged, not blocked, unless INPUT_VALIDATION_STRICT is set (PRB-035 D2).
     """
     mw = InputValidationMiddleware(app=MagicMock())
     for path in ("/api/v1/patients", "/api/v1/auth/login", "/api/v1/imaging/upload"):
-        assert mw._should_bypass(path), f"{path} is validated: check the RMF precondition before re-enabling"
+        assert not mw._should_bypass(path), f"{path} is not validated: '/' must be exempt by exact match only"
+    assert mw._should_bypass("/")
