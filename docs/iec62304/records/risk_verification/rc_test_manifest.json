@@ -2011,6 +2011,119 @@
       "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-037",
       "negative_control": "Executed 2026-12-16 by scripts/safety/prb037_negative_controls.py on a7f00b5 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-037_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC163_M1_labels_reupload_the_mask, RC163_M2_confirm_reuploads_the_mask, RC163_M3_labels_over_a_newer_mask, RC163_M4_label_write_failure_silent); baseline 62 passed, restored 62 passed / 0 failed.",
       "note": "Pending owner approval. Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037); SRS/RMF Addendum N; traceability Annex N."
+    },
+    "RC-139": {
+      "description": "Periventricular review zones: lesions in the frontal-horn caps and the posterior periventricular white matter carry a 'review' label from the study's frozen geometry; nothing removed or recounted; fail closed on any lesion or centroid mismatch; the Research page states the study's status as it is, that the label removes nothing and that automatic removal is not applied, and shows no number from data whose licences do not permit commercial use.",
+      "hazard": "HAZ-008, HAZ-026",
+      "status": "implemented",
+      "implementation": "backend/app/services/periventricular_zones.py; backend/app/api/routes/segmentation_regions.py; frontend/src/components/LesionDashboard.tsx; frontend/src/pages/ResearchPage.tsx",
+      "tests": [
+        "tests/unit/test_periventricular_zones.py",
+        "frontend/src/pages/ResearchPage.rc139.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-065",
+      "change": "PR #92 (merged into main f506270, published); tests renamed rc139 by PRB-038 (assertions unchanged)",
+      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-04 (PR #92). Added to the manifest by PRB-038 (the control had no entry); the binding and the negative controls are Pending owner approval."
+    },
+    "RC-141": {
+      "description": "No lesion region reaches the assistant before a radiologist has confirmed the classified segmentation; counts and volumes are kept; a response that does not say the regions are confirmed is treated as unconfirmed (fail closed).",
+      "hazard": "HAZ-008",
+      "status": "implemented",
+      "implementation": "backend/app/mcp/ms_clinical_server.py",
+      "tests": [
+        "tests/unit/test_rc141_rc142_paper2_f3_f4.py"
+      ],
+      "requirement": "REQ-SAFE-066",
+      "change": "PR #94 (merged into main ff27a80, published; server image ff27a80, checked 2026-12-15)",
+      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). Added to the manifest by PRB-038 (the control had no entry); the binding and the negative controls are Pending owner approval."
+    },
+    "RC-142": {
+      "description": "The confirmed report's region line says, in the same sentence as the counts, that they are a count of lesion locations, not the diagnostic criteria and not evidence of multiple sclerosis (en, es, de).",
+      "hazard": "HAZ-008",
+      "status": "implemented",
+      "implementation": "backend/app/services/verified_report.py",
+      "tests": [
+        "tests/unit/test_rc141_rc142_paper2_f3_f4.py"
+      ],
+      "requirement": "REQ-SAFE-067",
+      "change": "PR #94 (merged into main ff27a80, published; server image ff27a80, checked 2026-12-15)",
+      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "note": "N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). Added to the manifest by PRB-038 (the control had no entry); the binding and the negative controls are Pending owner approval."
+    },
+    "RC-164": {
+      "description": "Hosting headers: no-cache for every path outside /assets/, one year immutable for the fingerprinted /assets/ files (rules that cannot both match); Referrer-Policy strict-origin-when-cross-origin; Permissions-Policy camera, microphone, geolocation and payment off; a content security policy with the production API origin, storage, 'wasm-unsafe-eval', blob:/data: where needed and no framing, sent report-only until the owner enforces it (verified enforced in headless Edge on the production build).",
+      "hazard": "HAZ-029, HAZ-027, HAZ-010",
+      "status": "implemented",
+      "implementation": "firebase.json; scripts/safety/prb038_csp_headless_check.cjs; DEPLOYMENT_CHECKLIST.md",
+      "tests": [
+        "frontend/src/config/hosting.prb038.test.ts"
+      ],
+      "requirement": "REQ-SAFE-083",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
+      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "note": "Pending owner approval. Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
+    },
+    "RC-165": {
+      "description": "Release configuration and server SOUP: passkeys bound to app.mstool-ai.com (WEBAUTHN_RP_ID / WEBAUTHN_ORIGIN) and session affinity in cloudbuild.yaml, listed in the deployment checklist, cost settings unchanged; PyJWT, webauthn, nilearn and the Google libraries pinned exactly and recorded in SOUP-001 and the SBOM; python-jose and passlib removed (never imported); pytest only in requirements-test.txt and installed by every CI job that runs it.",
+      "hazard": "HAZ-029, HAZ-010",
+      "status": "implemented",
+      "implementation": "cloudbuild.yaml; DEPLOYMENT_CHECKLIST.md; backend/requirements.txt; backend/requirements-test.txt; .github/workflows/ci.yml; .github/workflows/negative-controls.yml; docs/iec62304/09_SOUP_Bill_of_Materials.md; docs/iec62304/SBOM_CycloneDX.json",
+      "tests": [
+        "tests/unit/test_prb038_release_configuration.py"
+      ],
+      "requirement": "REQ-SAFE-084",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
+      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "note": "Pending owner approval. Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
+    },
+    "RC-166": {
+      "description": "Texts, languages and claims: the language is the user's choice or the browser's base language, never fixed; the same keys in English, Spanish and German; Spanish and German clinical texts with accents and umlauts; no performance figure, comparison, 'state of the art' or 'Recommended' label for a research tool (interface, server tool list, Class C service text, API documentation); the full regulatory statement; 'Not enabled on this installation'; only working sign-in methods, translated.",
+      "hazard": "HAZ-001",
+      "status": "implemented",
+      "implementation": "frontend/src/i18n/config.ts; frontend/src/i18n/locales/en.json; frontend/src/i18n/locales/es.json; frontend/src/i18n/locales/de.json; frontend/src/components/ClinicalToolsPanel.tsx; frontend/src/pages/LoginPage.tsx; backend/app/services/tool_runner_service.py; backend/app/services/ai_segmentation_service.py; backend/app/api/routes/clinical_tools.py",
+      "tests": [
+        "frontend/src/i18n/locales.prb038.test.ts",
+        "frontend/src/i18n/config.prb038.test.tsx",
+        "frontend/src/components/ClinicalToolsPanel.prb038.test.tsx",
+        "frontend/src/pages/LoginPage.prb038.test.tsx",
+        "tests/unit/test_prb038_release_configuration.py"
+      ],
+      "requirement": "REQ-SAFE-085",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
+      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "note": "Pending owner approval. Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
+    },
+    "RC-167": {
+      "description": "Failure states the user sees: every request bounded (60 s default, 300 s for analyses, none for large transfers) with a translated timeout message; the server's reason on a refused tool run; a task or PACS import whose progress cannot be read ends as failed and says so; the CALM-MS panel only with ENABLE_CALM_MS; no call to the study search route the server does not have; the PACS import says it runs in the background.",
+      "hazard": "HAZ-013, HAZ-012",
+      "status": "implemented",
+      "implementation": "frontend/src/services/apiClient.ts; frontend/src/services/requestTimeouts.ts; frontend/src/api; frontend/src/hooks/useSegmentationMask.ts; frontend/src/hooks/useBrowserFlames.ts; frontend/src/components/ClinicalToolsPanel.tsx; frontend/src/pages/PACSBrowserPage.tsx; frontend/src/components/SegmentationPanel.tsx; frontend/src/config/features.ts; frontend/src/api/study.ts; frontend/src/hooks/useStudies.ts",
+      "tests": [
+        "frontend/src/services/apiClient.prb038.test.tsx",
+        "frontend/src/components/ClinicalToolsPanel.prb038.test.tsx",
+        "frontend/src/components/SegmentationPanel.prb038.test.tsx",
+        "frontend/src/pages/PACSBrowserPage.prb038.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-086",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
+      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "note": "Pending owner approval. Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
+    },
+    "RC-168": {
+      "description": "In the viewer, the page header's logo, Research and breadcrumb links and the user menu's Profile and Sign out ask the RC-157 unsaved-work question before leaving; Cancel stays.",
+      "hazard": "HAZ-028",
+      "status": "implemented",
+      "implementation": "frontend/src/components/AppHeader.tsx; frontend/src/components/UserMenu.tsx; frontend/src/ViewerApp.tsx",
+      "tests": [
+        "frontend/src/components/AppHeader.prb038.test.tsx",
+        "frontend/src/ViewerApp.prb038.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-078",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
+      "negative_control": "Pending: scripts/safety/prb038_negative_controls.py (record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json).",
+      "note": "Pending owner approval. Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
     }
   },
   "unverified_controls_note": [

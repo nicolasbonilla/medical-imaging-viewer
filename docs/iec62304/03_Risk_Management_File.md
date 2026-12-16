@@ -66,11 +66,12 @@
 | 1.26 (draft) | 2026-11-21 | Development Team | Addendum G — a met DIS result qualified in its own sentence, the interpretation after every evaluated result: cause (m) (HAZ-008, HAZ-003), RC-136, from paper 2's experiment E5; SRS Addendum G (REQ-SAFE-062); branch `feat/report-dis-qualifier`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-21 (PR #87). |
 | 1.27 (draft) | 2026-11-25 | Development Team | Addendum H — statements about people without MS: causes (n), (o) (HAZ-008, HAZ-003), RC-137; RC-072 and RC-134 reworded; SRS Addendum H (REQ-SAFE-063); PRB-033; branch `fix/papers-record-and-notices`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-11-26 (PR #88). |
 | 1.28 (draft) | 2026-12-01 | Development Team | Addendum I — the 2024 McDonald rule for people older than 50 years or with vascular risk or migraine: cause (p) (HAZ-008), RC-138; SRS Addendum I (REQ-SAFE-064); branch `feat/mcdonald-2024-over-50`, not merged, not deployed. **N. G. Bonilla Vargas — approved 2026-12-02 (PR #91).** |
-| 1.29 (draft) | 2026-12-04 | Development Team | Addendum J — periventricular review zones and the Research page: HAZ-026 (new), RC-139; branch `feat/p1-zone-review-aid`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-04 (PR #92) |
-| 1.30 (draft) | 2026-12-12 | Development Team | Addendum K — paper 2 v4, changes F3 and F4: causes (s) and (t) (HAZ-008), RC-141, RC-142; SRS Addendum K (REQ-SAFE-066, REQ-SAFE-067); branch `feat/p2-f3-f4-region-qualifier`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). |
+| 1.29 (draft) | 2026-12-04 | Development Team | Addendum J — periventricular review zones and the Research page: HAZ-026 (new), RC-139; branch `feat/p1-zone-review-aid`, merged into `main` by PR #92 (`f506270`) and published (*corrected 2026-12-16, PRB-038: the row said "not merged, not deployed"; the acceptability of HAZ-026 stays proposed*). N. G. Bonilla Vargas — approved 2026-12-04 (PR #92) |
+| 1.30 (draft) | 2026-12-12 | Development Team | Addendum K — paper 2 v4, changes F3 and F4: causes (s) and (t) (HAZ-008), RC-141, RC-142; SRS Addendum K (REQ-SAFE-066, REQ-SAFE-067); branch `feat/p2-f3-f4-region-qualifier`, merged into `main` by PR #94 (`ff27a80`) and published — server image `ff27a80`, checked 2026-12-15 (*corrected 2026-12-16, PRB-038: the row said "not merged, not deployed"*). N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). |
 | 1.31 (draft) | 2026-12-15 | Development Team | Addendum L — server security review of 2026-12-15 (PRB-035): causes (u)–(ag) (HAZ-010, HAZ-009), HAZ-027 (new: disclosure of patient identifiers outside the intended users), RC-143..RC-149; SRS Addendum L (REQ-SAFE-068..072); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
 | 1.32 (draft) | 2026-12-16 | Development Team | Addendum M — clinical-chain review of 2026-12-15 (PRB-036): causes (ah)–(ar) (HAZ-011, HAZ-006, HAZ-014, HAZ-002, HAZ-007, HAZ-001, HAZ-004, HAZ-005, HAZ-009, HAZ-010, HAZ-027), HAZ-028 (new: integrity of the stored segmentation record and its analysis), RC-150..RC-156; SRS Addendum M (REQ-SAFE-073..077); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
 | 1.33 (draft) | 2026-12-16 | Development Team | Addendum N — viewer, segmentation and review findings of the 2026-12-15 review (PRB-037): causes (as)–(bf) (HAZ-028, HAZ-006, HAZ-005, HAZ-008, HAZ-003, HAZ-007, HAZ-009, HAZ-004), RC-157..RC-163; no new hazard (HAZ-029, HAZ-030 not used); SRS Addendum N (REQ-SAFE-078..082); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
+| 1.34 (draft) | 2026-12-16 | Development Team | Addendum O — release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038): causes (bg)–(bs) (HAZ-029 new: the running software is not the verified one; HAZ-027, HAZ-010, HAZ-001, HAZ-013, HAZ-012, HAZ-028), RC-164..RC-168; RC-139, RC-141 and RC-142 added to the test manifest with their real tests and negative controls; rows 1.29 and 1.30 corrected as a fact (PR #92 and PR #94 merged and published; the proposed acceptabilities of HAZ-020..HAZ-026 unchanged); SRS Addendum O (REQ-SAFE-083..086); branch `fix/app-review-2026-12`, not merged, not deployed. Pending owner approval. |
 
 ---
 
@@ -1659,6 +1660,53 @@ question (closing the tab warns). (2) The visit overlay is still drawn from the 
 overlay needs the server to send visit 2 resampled (PRB-037 D3). (3) The mask is not kept across a 3D look: the
 clinician is asked to save or discard (PRB-037 D1). (4) An in-browser screening model with another output name gives no
 score until renamed (feature off). Residual (1) of Addendum M is closed by RC-163.
+
+## Addendum O — Release, configuration, libraries, languages and texts of the 2026-12-15 review (Pending owner approval)
+
+*Proposed 2026-12-16 on branch `fix/app-review-2026-12`; not merged, not deployed. SRS Addendum O (REQ-SAFE-083 ..
+REQ-SAFE-086); problem report PRB-038 (findings 1–24, each checked in the code and configuration at `356b36e`). Nothing
+in this addendum is approved until the owner records it.*
+
+| Cause | Hazard | Evidence | Control |
+|---|---|---|---|
+| (bg) `index.html` and every other unversioned file are cached for one hour (the hosting default): after a release a browser can keep running the previous client — with a defect the release corrected — against the new server | **HAZ-029 (new)** | `firebase.json` had no rule for `index.html` routes reached by rewrite (`/login`, `/app/...` answered `max-age=3600`) | RC-164 |
+| (bh) No referrer policy: addresses holding patient and study identifiers can be sent to other origins | HAZ-027 | `firebase.json` headers | RC-164 |
+| (bi) No content security policy and no permissions policy: an injected script would run unrestricted, with camera / microphone / location available | HAZ-010 | `firebase.json` headers | RC-164 |
+| (bj) Passkeys bound to `brain-mri-476110.web.app` (server default) while users open `app.mstool-ai.com`: every passkey sign-in fails; no checklist entry | HAZ-029 | `config.py` defaults; `cloudbuild.yaml` did not set `WEBAUTHN_*` | RC-165 |
+| (bk) The server's SOUP pinned with `>=`: each image build takes the newest release, never tested (PyJWT, WebAuthn, nilearn, Google libraries); the SOUP list recorded WebAuthn 2.7.1, which cannot be installed with the pinned `cryptography`; PyJWT — the library that signs the tokens — was not recorded at all | HAZ-029, HAZ-010 | `requirements.txt`, SOUP-001, SBOM | RC-165 |
+| (bl) python-jose (3 published advisories) and passlib installed but imported by no module; pytest shipped in the server image | HAZ-029, HAZ-010 | AST scan of `app/`; `requirements.txt` | RC-165 |
+| (bm) The interface language fixed to English in the code (`lng: 'en'`): the user's choice and the browser language ignored; keys missing in English, Spanish or German; Spanish and German clinical texts without accents and umlauts | HAZ-001 | `i18n/config.ts`; key comparison of the three files | RC-166 |
+| (bn) The FLAMeS description carried performance figures and comparisons with other tools and a "Recommended" label; mindGlide "SOTA, 60 % better than SAMSEG" in the tool list, in the Class C service and in the API documentation; a short regulatory statement — over-trust in a research segmentation | HAZ-001 | locale files, `ClinicalToolsPanel.tsx`, `tool_runner_service.py`, `ai_segmentation_service.py`, `clinical_tools.py` | RC-166 |
+| (bo) Sign-in offered Google, Apple and GitHub buttons that only announced "coming soon"; passkey messages in English only | HAZ-001 | `LoginPage.tsx` | RC-166 |
+| (bp) The shared API client had no time limit: a request the server never answers leaves a spinner or "saving…" for ever | HAZ-013 | `apiClient.ts` | RC-167 |
+| (bq) A refused tool run showed "Request failed with status code 503"; a tool not offered read "Unavailable"; a task or PACS import whose progress could not be read was polled in silence or stopped without a word | HAZ-013, HAZ-012 | `ClinicalToolsPanel.tsx`, `PACSBrowserPage.tsx` | RC-167 |
+| (br) The CALM-MS panel was shown while its server routes are switched off (404); `studyAPI.search` called a route the server does not have | HAZ-013 | `SegmentationPanel.tsx`; `api/study.ts` | RC-167 |
+| (bs) The logo, Research and breadcrumb links of the page header and Profile / Sign out leave the viewer without the unsaved-work question (PRB-037 §4 item 2) | HAZ-028 | `AppHeader.tsx`, `UserMenu.tsx` | RC-168 |
+
+HAZ-029 — *The running software is not the verified software*: a client cached from before a release, server libraries
+resolved at build time to versions never tested, or a release configuration other than the documented one. No existing
+hazard covers it: HAZ-017 concerns the report model as SOUP only, HAZ-010 unauthorised access, and the functional
+hazards (HAZ-001 .. HAZ-009) assume the verified software runs. Severity **S4** *(proposed)*: a corrected safety
+defect (for example one of PRB-035 .. PRB-037) can keep acting on clinical results. Probability before the controls
+**P3** *(proposed)*: every image build and every release within an hour of a client load. UNACCEPTABLE *(proposed)*.
+After RC-164 and RC-165: S4 / P2, ALARP *(proposed; the owner decides)*. HAZ-030 was not used. The proposed
+acceptabilities of HAZ-020 .. HAZ-026 are not changed by this addendum.
+
+| RC | Measure | Type | Requirement | Implementation | Verification |
+|---|---|---|---|---|---|
+| RC-164 | Hosting headers: `no-cache` for every path outside `/assets/`, one year immutable for `/assets/` (two regular expressions that cannot both match); Referrer-Policy `strict-origin-when-cross-origin`; Permissions-Policy camera, microphone, geolocation, payment off; content security policy with the production API origin, storage, `'wasm-unsafe-eval'`, `blob:` / `data:` where needed, no framing — sent **report-only** until enforced by the owner (PRB-038 D1) | Protective | REQ-SAFE-083 | `firebase.json`, `scripts/safety/prb038_csp_headless_check.cjs`, `DEPLOYMENT_CHECKLIST.md` | UT-RC164; headless Edge on the production build with the policy enforced (`PRB-038_csp_headless_check_2026-12-16.json`) |
+| RC-165 | `WEBAUTHN_RP_ID=app.mstool-ai.com`, `WEBAUTHN_ORIGIN=https://app.mstool-ai.com` and `--session-affinity` in `cloudbuild.yaml` (cost settings unchanged), listed in the checklist; server SOUP pinned exactly (PyJWT 2.15.1, webauthn 2.2.0, nilearn 0.14.1, google-auth 2.47.0, Google API and storage libraries) and recorded in SOUP-001 v1.4 and the SBOM; python-jose and passlib removed; pytest only in `requirements-test.txt`, installed by every CI job that runs it | Preventive | REQ-SAFE-084 | `cloudbuild.yaml`, `backend/requirements.txt`, `backend/requirements-test.txt`, `.github/workflows/ci.yml`, `.github/workflows/negative-controls.yml`, SOUP-001, `SBOM_CycloneDX.json` | UT-RC165 |
+| RC-166 | Language from the user's choice or the browser (base language), never fixed; one key set in three languages; accents and umlauts; no figures, comparisons, "state of the art" or "Recommended" for research tools (interface, server tool list, Class C service text, API documentation); the full regulatory statement; "Not enabled on this installation"; only working sign-in methods, translated | Information for safety | REQ-SAFE-085 | `i18n/config.ts`, `i18n/locales/*.json`, `ClinicalToolsPanel.tsx`, `LoginPage.tsx`, `tool_runner_service.py`, `ai_segmentation_service.py` (Class C, text only), `api/routes/clinical_tools.py` | UT-RC166 |
+| RC-167 | 60 s default request limit, 300 s for analyses, none for large transfers (`services/requestTimeouts.ts`), a translated timeout message; the server's reason on a refused run; tracking failures end as failed with the reason (tools, PACS); CALM-MS shown only with `ENABLE_CALM_MS`; `studyAPI.search` and `useStudySearch` removed; the PACS import says it runs in the background | Protective | REQ-SAFE-086 | `services/apiClient.ts`, `services/requestTimeouts.ts`, API modules, `ClinicalToolsPanel.tsx`, `PACSBrowserPage.tsx`, `SegmentationPanel.tsx`, `config/features.ts`, `api/study.ts`, `hooks/useStudies.ts` | UT-RC167 |
+| RC-168 | The page header's links and the user menu's Profile / Sign out ask the RC-157 question (`confirmLeave` = `confirmDiscardUnsavedWork`) in the viewer | Preventive | REQ-SAFE-078 | `AppHeader.tsx`, `UserMenu.tsx`, `ViewerApp.tsx` | UT-RC168 |
+
+Residual risk and limits (proposed). (1) The content security policy is report-only until the owner enforces it: an
+injected script is reported, not blocked (PRB-038 D1); the in-browser model path that needs `new Function` (onnxruntime
+WebGPU) was not exercised in the headless check. (2) The client libraries keep the advisories listed in SOUP-001 §5c
+until `npm audit fix` is run with enough disk (PRB-038 §4); i18next stays on its major version (moderate advisory,
+reasoning in §5c). (3) `cryptography` 43.0.1 keeps 5 published advisories (pinned with google-cloud-aiplatform; SOUP-001
+BE-035). (4) Changing the passkey domain invalidates passkeys registered on `brain-mri-476110.web.app` (owner decision
+D2). (5) Session affinity is best effort: state stays in Firestore. Residual (1) of Addendum N is closed by RC-168.
 
 *End of Risk Management File*
 
