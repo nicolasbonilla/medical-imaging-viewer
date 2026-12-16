@@ -8,6 +8,7 @@
  * target and a population-scope string.
  */
 import apiClient from './apiClient';
+import { LONG, LONG_OPERATION_TIMEOUT_MS } from './requestTimeouts';   // RC-167
 import type { ConformalSummary } from '../store/useSegmentationStore';
 
 export type ConformalPreset = 'high_sensitivity' | 'balanced' | 'high_precision';
@@ -25,7 +26,7 @@ export async function runConformalSelect(
   const { data } = await apiClient.post<ConformalSummary>('/api/v1/conformal/select', {
     prob_file_id: probFileId,
     preset,
-  });
+  }, LONG);
   return data;
 }
 
@@ -38,7 +39,7 @@ export async function fetchConformalStatusMask(
   try {
     res = await apiClient.post('/api/v1/conformal/status-mask',
       { prob_file_id: probFileId, preset },
-      { responseType: 'arraybuffer' });
+      { responseType: 'arraybuffer', timeout: LONG_OPERATION_TIMEOUT_MS });
   } catch (e: unknown) {
     // responseType:'arraybuffer' also decodes 4xx/5xx bodies as ArrayBuffer, so the
     // JSON `detail` is unreadable unless we decode it — re-attach it for the caller.

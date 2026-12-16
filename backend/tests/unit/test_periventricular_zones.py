@@ -20,7 +20,7 @@ def blob(shape, centre, r=2):
     return (sum((g[i] - centre[i]) ** 2 for i in range(3)) <= r * r)
 
 
-def test_cap_posterior_and_body():
+def test_rc139_cap_posterior_and_body():
     labels, A = phantom()
     vent = Z.ventricles_from_labels(labels, A)
     assert set(vent) == {4, 43}
@@ -34,11 +34,11 @@ def test_cap_posterior_and_body():
     assert Z.zone_of_points(far_front, A, vent)["zone"] is None
 
 
-def test_limits_are_the_study_limits():
+def test_rc139_limits_are_the_study_limits():
     assert (Z.CAP_POSITION, Z.CAP_DISTANCE_MM, Z.POSTERIOR_POSITION, Z.POSTERIOR_DISTANCE_MM) == (0.85, 5.0, 0.30, 12.0)
 
 
-def test_orientation_follows_the_affine():
+def test_rc139_orientation_follows_the_affine():
     """A posterior-anterior flip in the affine (LPS-like) must flip the zones: geometry is read in world y."""
     labels, A = phantom()
     flipped = A.copy(); flipped[1, 1] = -1.0; flipped[1, 3] = 99.0
@@ -47,14 +47,14 @@ def test_orientation_follows_the_affine():
     assert Z.zone_of_points(cap_index, flipped, vent)["zone"] == Z.POSTERIOR
 
 
-def test_no_ventricles_gives_no_label_and_a_reason():
+def test_rc139_no_ventricles_gives_no_label_and_a_reason():
     labels, A = phantom()
     labels[:] = 0
     out = Z.zone_of_points(np.argwhere(blob(labels.shape, (22, 82, 20))), A, Z.ventricles_from_labels(labels, A))
     assert out["zone"] is None and out["reason"]
 
 
-def test_zones_for_mask_never_changes_inputs():
+def test_rc139_zones_for_mask_never_changes_inputs():
     labels, A = phantom()
     lesions = blob(labels.shape, (22, 82, 20)) | blob(labels.shape, (22, 15, 20)) | blob(labels.shape, (17, 50, 20))
     comp, n = ndimage.label(lesions)
@@ -65,7 +65,7 @@ def test_zones_for_mask_never_changes_inputs():
     assert sorted(str(v["zone"]) for v in out.values()) == sorted([Z.CAP, Z.POSTERIOR, "None"])
 
 
-def test_internal_order_affine():
+def test_rc139_internal_order_affine():
     """Internal mask (k, a0, a1) = native (a0, a1, k) transposed (2, 0, 1) (RC-031)."""
     native = np.diag([2.0, 3.0, 5.0, 1.0]); native[:3, 3] = (10, 20, 30)
     internal = Z.internal_to_native_affine(native)
@@ -75,7 +75,7 @@ def test_internal_order_affine():
     assert np.allclose(world_internal, world_native)
 
 
-def test_grid_mismatch_is_refused():
+def test_rc139_grid_mismatch_is_refused():
     labels, A = phantom()
     with pytest.raises(ValueError):
         Z.zones_for_mask(np.zeros((2, 2, 2), int), labels, A)
@@ -90,7 +90,7 @@ def _parcellation_phantom():
     return np.transpose(labels, (2, 0, 1)), np.eye(4)
 
 
-def test_annotate_result_with_the_app_classifier_changes_nothing_but_labels():
+def test_rc139_annotate_result_with_the_app_classifier_changes_nothing_but_labels():
     from app.services.ms_region_classifier import classify_lesions_with_parcellation
     labels_internal, native_affine = _parcellation_phantom()
     native_lesions = blob((60, 100, 40), (22, 82, 20)) | blob((60, 100, 40), (22, 15, 20)) | blob((60, 100, 40), (17, 50, 20))
@@ -107,7 +107,7 @@ def test_annotate_result_with_the_app_classifier_changes_nothing_but_labels():
     assert out["review_zones"]["counts"] == {Z.CAP: 1, Z.POSTERIOR: 1}
 
 
-def test_annotate_result_fails_closed_on_a_mismatch():
+def test_rc139_annotate_result_fails_closed_on_a_mismatch():
     labels_internal, native_affine = _parcellation_phantom()
     lesions_internal = np.transpose(blob((60, 100, 40), (22, 82, 20)).astype(np.uint8), (2, 0, 1))
     fake = {"lesions": [{"lesion_id": 1, "centroid": {"z": 0.0, "y": 0.0, "x": 0.0}}]}   # wrong centroid
@@ -117,7 +117,7 @@ def test_annotate_result_fails_closed_on_a_mismatch():
     assert out["review_zones"]["applied"] is False and out["review_zones"]["reason"]
 
 
-def test_template_ventricles_land_on_an_mni_grid():
+def test_rc139_template_ventricles_land_on_an_mni_grid():
     import nibabel as nib
     tpl = nib.load(str(Z._mni_ventricles_path()))
     internal = Z.template_ventricles_internal(tpl.affine, tpl.shape)

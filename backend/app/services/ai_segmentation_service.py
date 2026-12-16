@@ -212,8 +212,10 @@ class AISegmentationService(IAISegmentationService):
                 "name": "mindGlide (MS-PINPOINT)",
                 "type": "auto",
                 "description": (
-                    "SOTA MS lesion + brain structure segmentation (Nature Comms 2025). "
-                    "DynUNet (MONAI), trained on 23,000+ scans. 20 brain structures + lesions."
+                    # RC-166 (PRB-038): text only, no performance claim.
+                    "MS lesion and brain structure segmentation (DynUNet, MONAI; research "
+                    "model). 20 brain structures and lesions. Research use only: not a "
+                    "CE-marked medical device and not FDA-cleared."
                 ),
                 "structures_count": 20,
                 "configured": mindglide_available,

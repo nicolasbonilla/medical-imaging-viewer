@@ -1,9 +1,15 @@
 """
-Optimized startup script for Cloud Run deployment.
-Defers heavy library imports until first request.
+Start-up script of the server container (Cloud Run, Dockerfile CMD).
 
-This reduces container startup time from 60+ seconds to <10 seconds,
-allowing Cloud Run health checks to pass quickly.
+What it does: sets ENVIRONMENT=production when it is not set, checks that the web framework (fastapi, uvicorn,
+pydantic) imports, and starts uvicorn with one worker on $PORT (default 8080).
+
+What it does NOT do (PRB-038: this comment used to say it "defers heavy library imports until first request"):
+uvicorn imports `app.main` before it serves anything, and `app.main` imports every route module, which import
+numpy, scipy, nibabel and pydicom at module level (measured 2026-12-16: all four loaded by `import app.main`).
+Only some libraries are imported inside the functions that use them (for example SimpleITK, OpenCV, nilearn, pandas).
+Start-up time is therefore that of importing the whole application; Cloud Run's start-up CPU boost (--cpu-boost in
+cloudbuild.yaml) shortens it.
 """
 import os
 import sys
@@ -21,8 +27,7 @@ except ImportError as e:
     print(f"✗ Critical import failed: {e}", file=sys.stderr)
     sys.exit(1)
 
-# Import and run the application
-# Heavy medical imaging libraries will be imported lazily on first use
+# Run the application (uvicorn imports app.main, and with it the route modules, before serving)
 if __name__ == "__main__":
     import uvicorn
 

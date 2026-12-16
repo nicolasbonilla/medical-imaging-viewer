@@ -1,7 +1,10 @@
 {
   "common": {
     "loading": "Loading...",
-    "error": "Error",
+    "error": {
+      "unexpected": "Something went wrong",
+      "unexpectedDescription": "An unexpected error occurred"
+    },
     "success": "Success",
     "cancel": "Cancel",
     "confirm": "Confirm",
@@ -27,11 +30,7 @@
     "updatedAt": "Updated",
     "retry": "Try again",
     "goBack": "Go Back",
-    "create": "Create",
-    "error": {
-      "unexpected": "Something went wrong",
-      "unexpectedDescription": "An unexpected error occurred"
-    }
+    "create": "Create"
   },
   "navigation": {
     "patients": "Patients",
@@ -110,7 +109,11 @@
       "excellentDiversity": "Excellent diversity",
       "goodDiversity": "Good diversity",
       "considerLonger": "Consider longer password"
-    }
+    },
+    "orUsePasskey": "or sign in with a passkey",
+    "passkey": "Passkey",
+    "passkeyUsernameFirst": "Enter your username first",
+    "passkeyFailed": "Sign-in with a passkey failed"
   },
   "viewer": {
     "segmentationImageNotInStudy": "The image this segmentation was drawn on is not in this study; it is not drawn over another image.",
@@ -143,7 +146,7 @@
     "imageLoadFailed": "Failed to load image",
     "fileExplorer": "File Explorer",
     "controls": "Controls",
-    "viewMode": "View Mode",
+    "viewMode": "View",
     "2dView": "2D",
     "3dView": "3D",
     "brightness": "Brightness",
@@ -208,7 +211,6 @@
     "mode": "Mode",
     "volumeRender": "Volume",
     "multiplanar": "Multiplanar",
-    "colormap": "Colormap",
     "clipPlane": "Clip Plane",
     "clipPlaneOn": "Clip: ON",
     "clipPlaneOff": "Clip: OFF",
@@ -270,7 +272,6 @@
     "viewingSegmentation": "Viewing",
     "switchToView": "Switch to view mode",
     "switchToEdit": "Switch to edit mode",
-    "viewMode": "View",
     "editMode": "Edit",
     "noSegmentation": "No segmentation",
     "saveSegmentation": "Save segmentation",
@@ -320,7 +321,14 @@
     "niivueHint": "Instant GPU window/level (view only)",
     "loadingGpuViewer": "Loading GPU viewer…",
     "showOverlay": "Show overlay",
-    "hideOverlay": "Hide overlay"
+    "hideOverlay": "Hide overlay",
+    "wlAuto": "Auto (full range)",
+    "wlCenter": "Center",
+    "wlWidth": "Width",
+    "wlOptimal": "Optimal",
+    "wlOptimalHint": "Apply the optimal window (DICOM tag or auto-percentile)",
+    "wlReset": "Full",
+    "wlResetHint": "Back to the automatic full range"
   },
   "provenance": {
     "expert": "Expert",
@@ -509,7 +517,8 @@
     "unauthorized": "You are not authorized to perform this action.",
     "notFound": "Resource not found.",
     "serverError": "Server error. Please try again later.",
-    "validationError": "Validation error. Please check your input."
+    "validationError": "Validation error. Please check your input.",
+    "requestTimeout": "The server did not answer within {{seconds}} s. Check the connection and try again; if you were saving, check whether the change was stored before repeating it."
   },
   "session": {
     "timeoutWarning": "Session Expiring",
@@ -1186,7 +1195,12 @@
     "mySegmentation": "My Segmentation",
     "volumeDiff": "Vol Diff",
     "perSliceDice": "Dice per Slice",
-    "agreementMap": "Agreement Map"
+    "agreementMap": "Agreement Map",
+    "ndscTip": "Normalized Dice (Shifts) — corrected for lesion load, comparable across lesion loads",
+    "lfprTip": "False predicted lesions / predicted lesions (= 1 − precision)",
+    "bySize": "Detection by lesion size",
+    "detected": "detected",
+    "caveat": "Evaluation metrics against the reference mask (B) — not a measure of clinical accuracy."
   },
   "disReview": {
     "title": "DIS (brain MRI): not evaluated",
@@ -1516,11 +1530,10 @@
   "clinical": {
     "tools": "Tools",
     "loading": "Loading tools...",
-    "researchOnly": "Research Use Only - Not FDA Cleared",
+    "researchOnly": "Research use only: not a CE-marked medical device and not FDA-cleared",
     "available": "Available",
-    "unavailable": "Unavailable",
-    "recommended": "Recommended",
-    "flamesDesc": "One-click MS lesion segmentation from FLAIR alone. State-of-the-art nnU-Net (Dice 0.74), outperforms LST-AI / SAMSEG.",
+    "unavailable": "Not enabled on this installation",
+    "flamesDesc": "Automatic MS lesion segmentation from a single FLAIR image (FLAMeS, a research nnU-Net model). Review and correct every lesion.",
     "runFLAMeS": "Auto-segment MS lesions",
     "lstaiDesc": "MS lesion segmentation + MAGNIMS zone classification",
     "synthsegDesc": "Brain parcellation (30+ structures, any contrast)",
@@ -1535,7 +1548,10 @@
     "processing": "Processing...",
     "storing": "Storing result...",
     "completed": "Completed",
-    "failed": "Failed"
+    "failed": "Failed",
+    "trackingFailed": "The progress could not be read ({{reason}}). The task is shown as failed: check the segmentation list before running it again.",
+    "segmentationReady": "Segmentation ready",
+    "source": "Source"
   },
   "qualityGate": {
     "title": "Quality check before the AI",
@@ -1720,5 +1736,9 @@
     "recordFailed": "Not recorded: {{reason}}",
     "unknown": "Whether this image is read without the AI first could not be checked.",
     "retry": "Check again"
+  },
+  "pacs": {
+    "importInBackground": "The import runs in the background on the server and can take several minutes. Keep this page open until it ends; the images then appear in the patient's record.",
+    "importTrackingFailed": "The progress of the import could not be read ({{reason}}). It may still be running: check the patient's record before importing again."
   }
 }

@@ -667,6 +667,7 @@ function ViewerApp() {
           ...(patientData ? [{ label: patientData.full_name, path: `/app/patients/${patientData.id}` }] : []),
           { label: studyInfo?.study.study_description || studyInfo?.study.modality || t('viewer.title', 'Viewer') },
         ]}
+        confirmLeave={confirmDiscardUnsavedWork}   // RC-168: the header's links ask like handleBack (RC-157)
       />
 
       {/* Main Content */}

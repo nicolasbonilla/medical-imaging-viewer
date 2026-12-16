@@ -8,6 +8,7 @@
  */
 
 import { apiClient } from '@/services/apiClient';
+import { LONG, LONG_OPERATION_TIMEOUT_MS } from '@/services/requestTimeouts';   // RC-167: PACS answers can be slow
 import type {
   PACSConnection,
   PACSConnectionCreate,
@@ -42,7 +43,7 @@ export const dicomwebAPI = {
   },
 
   async testConnection(connectionId: string): Promise<{ success: boolean; message: string }> {
-    const { data } = await apiClient.post(`${PREFIX}/connections/${connectionId}/test`);
+    const { data } = await apiClient.post(`${PREFIX}/connections/${connectionId}/test`, null, LONG);
     return data;
   },
 
@@ -57,13 +58,14 @@ export const dicomwebAPI = {
     accession_number?: string;
     limit?: number;
   }): Promise<DICOMwebStudyResult[]> {
-    const { data } = await apiClient.post(`${PREFIX}/search/studies`, params);
+    const { data } = await apiClient.post(`${PREFIX}/search/studies`, params, LONG);
     return data;
   },
 
   async searchSeries(connectionId: string, studyUid: string): Promise<DICOMwebSeriesResult[]> {
     const { data } = await apiClient.post(`${PREFIX}/search/series`, null, {
       params: { connection_id: connectionId, study_instance_uid: studyUid },
+      timeout: LONG_OPERATION_TIMEOUT_MS,
     });
     return data;
   },
@@ -71,7 +73,7 @@ export const dicomwebAPI = {
   // ─── WADO-RS Import ───
 
   async startImport(request: DICOMwebImportRequest): Promise<{ job_id: string }> {
-    const { data } = await apiClient.post(`${PREFIX}/import`, request);
+    const { data } = await apiClient.post(`${PREFIX}/import`, request, LONG);
     return data;
   },
 

@@ -20,6 +20,7 @@ import { useViewerStore } from '@/store/useViewerStore';
 import { segmentationAPI } from '@/api/segmentation';
 import { ClinicalToolsPanel } from './ClinicalToolsPanel';
 import { ConformalPanel } from './ConformalPanel';
+import { FEATURES } from '@/config/features';
 import { AiDraftBanner, aiStatusText } from './AiDraftBanner';
 import { UnaidedReadingCard } from './LesionReviewRecord';
 import { AutomaticMarkingNotice, isLesionDetectionSource } from './AutomaticMarkingNotice';
@@ -594,9 +595,12 @@ export const SegmentationPanel: React.FC<SegmentationPanelProps> = ({
                 {activeTab === 'tools' && (
                   <div className="space-y-3">
                     <ClinicalToolsPanel fileId={fileId} />
-                    <div className="border-t border-gray-700 pt-2">
-                      <ConformalPanel />
-                    </div>
+                    {/* RC-167 (PRB-038): shown only where the server's CALM-MS routes are switched on (else 404). */}
+                    {FEATURES.CALM_MS && (
+                      <div className="border-t border-gray-700 pt-2" data-testid="conformal-panel-section">
+                        <ConformalPanel />
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

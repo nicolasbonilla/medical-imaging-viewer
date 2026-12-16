@@ -34,8 +34,11 @@ i18n
   // Initialize i18next
   .init({
     resources,
-    fallbackLng: 'en', // English as fallback language
-    lng: 'en', // English as default language
+    // RC-166 (REQ-SAFE-085, PRB-038): no fixed `lng`. A fixed 'en' made i18next skip the detector, so the language
+    // the user chose (stored in localStorage) was replaced by English at every reload. The detector decides; English
+    // is only the fallback for a language the app does not have.
+    fallbackLng: 'en',
+    supportedLngs: ['en', 'es', 'de'],
     debug: false,
 
     // Language detection options
@@ -43,6 +46,8 @@ i18n
       order: ['localStorage', 'navigator', 'htmlTag'],
       caches: ['localStorage'],
       lookupLocalStorage: 'i18nextLng',
+      // 'es-ES' -> 'es': the app compares i18n.language with 'en' / 'es' / 'de' (selector, report language).
+      convertDetectedLanguage: (lng: string) => lng.split('-')[0].toLowerCase(),
     },
 
     interpolation: {

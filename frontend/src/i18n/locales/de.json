@@ -1,7 +1,10 @@
 {
   "common": {
     "loading": "Laden...",
-    "error": "Fehler",
+    "error": {
+      "unexpected": "Etwas ist schiefgelaufen",
+      "unexpectedDescription": "Ein unerwarteter Fehler ist aufgetreten"
+    },
     "success": "Erfolg",
     "cancel": "Abbrechen",
     "confirm": "Bestätigen",
@@ -27,11 +30,7 @@
     "sortBy": "Sortieren nach",
     "updatedAt": "Aktualisiert",
     "goBack": "Zurück",
-    "create": "Erstellen",
-    "error": {
-      "unexpected": "Etwas ist schiefgelaufen",
-      "unexpectedDescription": "Ein unerwarteter Fehler ist aufgetreten"
-    }
+    "create": "Erstellen"
   },
   "navigation": {
     "patients": "Patienten",
@@ -110,7 +109,11 @@
     "insufficientPermissions": "Sie haben nicht die erforderlichen Berechtigungen für diese Seite.",
     "requiredRole": "Erforderliche Rolle:",
     "verifyingAuth": "Authentifizierung wird überprüft...",
-    "yourRole": "Ihre Rolle:"
+    "yourRole": "Ihre Rolle:",
+    "orUsePasskey": "oder mit einem Passkey anmelden",
+    "passkey": "Passkey",
+    "passkeyUsernameFirst": "Geben Sie zuerst Ihren Benutzernamen ein",
+    "passkeyFailed": "Die Anmeldung mit dem Passkey ist fehlgeschlagen"
   },
   "viewer": {
     "segmentationImageNotInStudy": "Das Bild, auf dem diese Segmentierung gezeichnet wurde, ist nicht in dieser Studie; sie wird nicht über ein anderes Bild gelegt.",
@@ -143,7 +146,7 @@
     "imageLoadFailed": "Fehler beim Laden des Bildes",
     "fileExplorer": "Datei-Explorer",
     "controls": "Steuerungen",
-    "viewMode": "Ansichtsmodus",
+    "viewMode": "Ansicht",
     "2dView": "2D",
     "3dView": "3D",
     "brightness": "Helligkeit",
@@ -185,7 +188,7 @@
     "renderMode": "Rendermodus",
     "standard": "Standard",
     "matplotlib": "Matplotlib",
-    "colormap": "Farbkarte",
+    "colormap": "Farbskala",
     "gray": "Grau",
     "viridis": "Viridis",
     "plasma": "Plasma",
@@ -208,7 +211,6 @@
     "mode": "Modus",
     "volumeRender": "Volumen",
     "multiplanar": "Multiplanar",
-    "colormap": "Farbskala",
     "clipPlane": "Schnittebene",
     "clipPlaneOn": "Schnitt: EIN",
     "clipPlaneOff": "Schnitt: AUS",
@@ -287,7 +289,6 @@
     "viewingSegmentation": "Anzeigen",
     "switchToView": "Zum Ansichtsmodus wechseln",
     "switchToEdit": "Zum Bearbeitungsmodus wechseln",
-    "viewMode": "Ansicht",
     "editMode": "Bearbeiten",
     "segmentationCreationFailed": "Segmentierung konnte nicht erstellt werden",
     "segmentationDeleteFailed": "Segmentierung konnte nicht gelöscht werden",
@@ -318,7 +319,16 @@
     "niivueHint": "Sofortige GPU-Fensterung (nur Ansicht)",
     "loadingGpuViewer": "GPU-Viewer wird geladen…",
     "showOverlay": "Überlagerung einblenden",
-    "hideOverlay": "Überlagerung ausblenden"
+    "hideOverlay": "Überlagerung ausblenden",
+    "originalImages": "Originale",
+    "preprocessedImages": "Vorverarbeitet",
+    "wlAuto": "Auto (voller Bereich)",
+    "wlCenter": "Zentrum",
+    "wlWidth": "Breite",
+    "wlOptimal": "Optimal",
+    "wlOptimalHint": "Optimales Fenster anwenden (DICOM-Tag oder Auto-Perzentil)",
+    "wlReset": "Voll",
+    "wlResetHint": "Zurück zum automatischen vollen Bereich"
   },
   "provenance": {
     "expert": "Experte",
@@ -458,6 +468,11 @@
       "toggleOverlay": "Overlay umschalten",
       "brushSize": "Pinselgröße",
       "selectLabel": "Label auswählen"
+    },
+    "tools": {
+      "brush": "Pinsel",
+      "eraser": "Radierer",
+      "fill": "Füllen"
     }
   },
   "fileExplorer": {
@@ -502,7 +517,8 @@
     "unauthorized": "Sie sind nicht berechtigt, diese Aktion auszuführen.",
     "notFound": "Ressource nicht gefunden.",
     "serverError": "Serverfehler. Bitte versuchen Sie es später erneut.",
-    "validationError": "Validierungsfehler. Bitte überprüfen Sie Ihre Eingabe."
+    "validationError": "Validierungsfehler. Bitte überprüfen Sie Ihre Eingabe.",
+    "requestTimeout": "Der Server hat nicht innerhalb von {{seconds}} s geantwortet. Prüfen Sie die Verbindung und versuchen Sie es erneut; wenn Sie gespeichert haben, prüfen Sie vor einer Wiederholung, ob die Änderung gespeichert wurde."
   },
   "session": {
     "timeoutWarning": "Sitzung läuft ab",
@@ -1186,7 +1202,12 @@
     "mySegmentation": "Meine Segmentierung",
     "volumeDiff": "Vol.-Diff.",
     "perSliceDice": "Dice pro Schnitt",
-    "agreementMap": "Übereinstimmungskarte"
+    "agreementMap": "Übereinstimmungskarte",
+    "ndscTip": "Normalisierter Dice (Shifts) — für die Läsionslast korrigiert, zwischen Läsionslasten vergleichbar",
+    "lfprTip": "Falsch vorhergesagte Läsionen / vorhergesagte Läsionen (= 1 − Präzision)",
+    "bySize": "Erkennung nach Läsionsgröße",
+    "detected": "erkannt",
+    "caveat": "Bewertungsmetriken gegenüber der Referenzmaske (B) — kein Maß für klinische Genauigkeit."
   },
   "disReview": {
     "title": "DIS (Gehirn-MRT): nicht beurteilt",
@@ -1508,27 +1529,29 @@
   },
   "clinical": {
     "tools": "Werkzeuge",
-    "loading": "Werkzeuge laden...",
-    "researchOnly": "Nur fuer Forschung - Nicht FDA-zugelassen",
-    "available": "Verfuegbar",
-    "unavailable": "Nicht verfuegbar",
-    "recommended": "Empfohlen",
-    "flamesDesc": "MS-Laesionssegmentierung mit einem Klick, allein aus FLAIR. Modernstes nnU-Net (Dice 0.74), uebertrifft LST-AI / SAMSEG.",
-    "runFLAMeS": "MS-Laesionen automatisch segmentieren",
-    "lstaiDesc": "MS-Laesionssegmentierung + MAGNIMS-Zonenklassifikation",
-    "synthsegDesc": "Hirnparzellierung (30+ Strukturen, jeder Kontrast)",
+    "loading": "Werkzeuge werden geladen...",
+    "researchOnly": "Nur für die Forschung: kein CE-gekennzeichnetes Medizinprodukt und nicht von der FDA zugelassen",
+    "available": "Verfügbar",
+    "unavailable": "In dieser Installation nicht aktiviert",
+    "flamesDesc": "Automatische MS-Läsionssegmentierung aus einem einzelnen FLAIR-Bild (FLAMeS, ein nnU-Net-Forschungsmodell). Jede Läsion prüfen und korrigieren.",
+    "runFLAMeS": "MS-Läsionen automatisch segmentieren",
+    "lstaiDesc": "MS-Läsionssegmentierung + MAGNIMS-Zonenklassifikation",
+    "synthsegDesc": "Hirnparzellierung (über 30 Strukturen, jeder Kontrast)",
     "requires": "Erfordert",
-    "selectFile": "Datei auswaehlen...",
+    "selectFile": "Datei auswählen...",
     "inputImage": "Eingabebild",
-    "runLSTAI": "LST-AI ausfuehren",
-    "runSynthSeg": "Hirnparzellierung ausfuehren",
-    "running": "Laeuft...",
+    "runLSTAI": "LST-AI ausführen",
+    "runSynthSeg": "Hirnparzellierung ausführen",
+    "running": "Läuft...",
     "pending": "Ausstehend",
-    "downloading": "NIfTI herunterladen...",
+    "downloading": "NIfTI wird heruntergeladen...",
     "processing": "Verarbeitung...",
-    "storing": "Ergebnis speichern...",
+    "storing": "Ergebnis wird gespeichert...",
     "completed": "Abgeschlossen",
-    "failed": "Fehlgeschlagen"
+    "failed": "Fehlgeschlagen",
+    "trackingFailed": "Der Fortschritt konnte nicht gelesen werden ({{reason}}). Die Aufgabe wird als fehlgeschlagen angezeigt: Prüfen Sie die Segmentierungsliste, bevor Sie sie erneut starten.",
+    "segmentationReady": "Segmentierung bereit",
+    "source": "Quelle"
   },
   "qualityGate": {
     "title": "Qualitätsprüfung vor der KI",
@@ -1713,5 +1736,9 @@
     "recordFailed": "Nicht erfasst: {{reason}}",
     "unknown": "Es konnte nicht geprüft werden, ob dieses Bild zuerst ohne KI befundet wird.",
     "retry": "Erneut prüfen"
+  },
+  "pacs": {
+    "importInBackground": "Der Import läuft im Hintergrund auf dem Server und kann mehrere Minuten dauern. Lassen Sie diese Seite geöffnet, bis er abgeschlossen ist; danach erscheinen die Bilder in der Patientenakte.",
+    "importTrackingFailed": "Der Fortschritt des Imports konnte nicht gelesen werden ({{reason}}). Er läuft möglicherweise noch: Prüfen Sie die Patientenakte, bevor Sie erneut importieren."
   }
 }

@@ -135,12 +135,11 @@ class ToolRunnerService:
                 name="FLAMeS",
                 version="1.0.0",
                 available=self.is_flames_available(),
+                # RC-166 (PRB-038): no performance figure and no comparison with other tools in what the app says.
                 description=(
-                    "SOTA single-FLAIR MS lesion segmentation. nnU-Net v2 ensemble "
-                    "(Dataset004_WML) externally validated to Dice 0.74 / F1 0.78, "
-                    "outperforming SAMSEG, LST-LPA and LST-AI. Needs only FLAIR — the "
-                    "modality essentially always acquired in MS — so it degrades "
-                    "gracefully when a T1 is unavailable. Runs on a scale-to-zero GPU."
+                    "Automatic MS lesion segmentation from a single FLAIR image (nnU-Net v2 "
+                    "research model, Dataset004_WML). Research use only: not a CE-marked "
+                    "medical device and not FDA-cleared. Every lesion must be reviewed."
                 ),
                 citation=(
                     "Ballerini A, et al. FLAMeS: a robust deep learning model for "
@@ -187,13 +186,14 @@ class ToolRunnerService:
                 name="mindGlide (MS-PINPOINT)",
                 version="1.0.0",
                 available=self.is_mindglide_available(),
+                # RC-166 (PRB-038): no performance figure and no comparison with other tools.
                 description=(
-                    "SOTA MS lesion + brain structure segmentation using DynUNet (MONAI), "
-                    "trained on 23,000+ scans. 60% better than SAMSEG, 20% better than "
-                    "WMH-SynthSeg. Segments 20 brain structures + lesions."
+                    "MS lesion and brain structure segmentation (DynUNet, MONAI; research "
+                    "model). Segments 20 brain structures and lesions. Research use only: "
+                    "not a CE-marked medical device and not FDA-cleared."
                 ),
                 citation=(
-                    "MS-PINPOINT. mindGlide: SOTA open-source MS segmentation. "
+                    "MS-PINPOINT. mindGlide: open-source MS segmentation. "
                     "Nature Communications 2025."
                 ),
                 license="Open-source research",
@@ -453,7 +453,7 @@ class ToolRunnerService:
             seg_id = await self._store_nifti_as_segmentation(
                 mask_path=mask_path,
                 file_id=flair_file_id,
-                description="FLAMeS automated MS lesion segmentation (single-FLAIR SOTA)",
+                description="FLAMeS automated MS lesion segmentation (single FLAIR, research model)",
                 validation_source="flames-v1.0",
                 patient_id=patient_id,
                 study_id=study_id,
@@ -733,7 +733,7 @@ class ToolRunnerService:
             seg_id = await self._store_nifti_as_segmentation(
                 mask_path=lesion_mask_path,
                 file_id=file_id,
-                description="mindGlide MS lesion + structure segmentation (Nature Comms 2025)",
+                description="mindGlide MS lesion + structure segmentation (research model)",
                 validation_source="mindglide-v1.0",
                 patient_id=patient_id,
                 study_id=study_id,
@@ -1129,7 +1129,7 @@ class ToolRunnerService:
                 "Medical Image Analysis 2023;83:102789."
             ),
             "mindglide-v1.0": (
-                "MS-PINPOINT. mindGlide: SOTA open-source MS lesion and brain "
+                "MS-PINPOINT. mindGlide: open-source MS lesion and brain "
                 "structure segmentation. Nature Communications 2025."
             ),
         }

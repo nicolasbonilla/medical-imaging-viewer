@@ -4,6 +4,10 @@
  * Provides UI for invoking LST-AI (MS lesion segmentation) and
  * SynthSeg (brain parcellation) via Docker sidecar containers.
  *
+ * RC-166 / RC-167 (REQ-SAFE-085 / REQ-SAFE-086, PRB-038): a tool the server does not offer reads "Not enabled on this
+ * installation"; a refused request shows the server's reason; a task whose progress cannot be read ends as failed;
+ * the regulatory status is stated in full and no tool is labelled "Recommended" or compared with others.
+ *
  * All tool outputs include validation metadata (tool version,
  * citation, regulatory status) for clinical transparency.
  *
@@ -21,6 +25,7 @@ import type { ClinicalToolInfo, ToolTaskResult, ToolTaskStatus } from '@/types';
 import { FEATURES } from '@/config/features';
 import { AutomaticMarkingNotice, isLesionDetectionSource } from './AutomaticMarkingNotice';
 import { ReaderStudyGate } from './LesionReviewRecord';
+import { messageFromRequestError } from '@/utils/serverError';
 
 // Prototype, code-split: with the flag OFF this chunk (and ONNX Runtime WebGPU) is never downloaded.
 const BrowserFlamesCard = React.lazy(() => import('./BrowserFlamesCard'));
@@ -50,7 +55,7 @@ export const ClinicalToolsPanel: React.FC<ClinicalToolsPanelProps> = ({ fileId }
   const pickedT1 = useRef(false);
   const [lstaiTask, setLstaiTask] = useState<ToolTaskResult | null>(null);
 
-  // FLAMeS state (single-FLAIR SOTA — reuses flairFileId)
+  // FLAMeS state (single FLAIR — reuses flairFileId)
   const [flamesTask, setFlamesTask] = useState<ToolTaskResult | null>(null);
 
   // SynthSeg state
@@ -114,12 +119,20 @@ export const ClinicalToolsPanel: React.FC<ClinicalToolsPanelProps> = ({ fileId }
           pollRef.current = null;
           if (status.status === 'completed') onComplete?.(status);
         }
-      } catch {
+      } catch (err: unknown) {
+        // RC-167 (PRB-038): a task whose progress cannot be read is shown as failed with the reason — never left
+        // "running" for ever (the polling used to stop in silence).
         if (pollRef.current) clearInterval(pollRef.current);
         pollRef.current = null;
+        setTask((prev) => ({
+          ...(prev ?? { task_id: taskId, tool: '', progress: 0, validation_source: '', created_at: new Date().toISOString() }),
+          status: 'failed',
+          error: t('clinical.trackingFailed', 'The progress could not be read ({{reason}}). The task is shown as failed: check the segmentation list before running it again.',
+            { reason: messageFromRequestError(err) }),
+        } as ToolTaskResult));
       }
     }, 3000);
-  }, []);
+  }, [t]);
 
   // When an auto-segmentation lands, refresh the viewer's segmentation list so the
   // new mask is immediately loadable (React Query cache key is ['segmentations', fileId]).
@@ -142,7 +155,7 @@ export const ClinicalToolsPanel: React.FC<ClinicalToolsPanelProps> = ({ fileId }
         refreshSegmentations(flairFileId);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unknown error';
+      const msg = messageFromRequestError(err);   // RC-167: the server's reason, not the HTTP status line
       setFlamesTask({
         task_id: '', tool: 'flames', status: 'failed',
         progress: 0, error: msg, validation_source: 'flames-v1.0',
@@ -160,7 +173,7 @@ export const ClinicalToolsPanel: React.FC<ClinicalToolsPanelProps> = ({ fileId }
         pollTask(task.task_id, setLstaiTask, lstaiPollRef);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unknown error';
+      const msg = messageFromRequestError(err);   // RC-167: the server's reason, not the HTTP status line
       setLstaiTask({
         task_id: '', tool: 'lst-ai', status: 'failed',
         progress: 0, error: msg, validation_source: 'lst-ai-v1.0.3',
@@ -178,7 +191,7 @@ export const ClinicalToolsPanel: React.FC<ClinicalToolsPanelProps> = ({ fileId }
         pollTask(task.task_id, setSynthSegTask, synthSegPollRef);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Unknown error';
+      const msg = messageFromRequestError(err);   // RC-167: the server's reason, not the HTTP status line
       setSynthSegTask({
         task_id: '', tool: 'synthseg', status: 'failed',
         progress: 0, error: msg, validation_source: 'synthseg-v2.0',
@@ -240,29 +253,25 @@ export const ClinicalToolsPanel: React.FC<ClinicalToolsPanelProps> = ({ fileId }
       {/* Research disclaimer */}
       <div className="bg-yellow-900/30 border border-yellow-700/50 rounded p-2">
         <p className="text-[10px] text-yellow-300/80">
-          {t('clinical.researchOnly', 'Research Use Only - Not FDA Cleared')}
+          {t('clinical.researchOnly', 'Research use only: not a CE-marked medical device and not FDA-cleared')}
         </p>
       </div>
 
-      {/* FLAMeS Card — featured single-FLAIR SOTA segmenter */}
+      {/* FLAMeS Card — single-FLAIR research segmenter */}
       <div className="bg-surface-raised rounded-lg border border-brand-700/50 p-3 space-y-2 ring-1 ring-brand-500/20">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <h4 className="text-xs font-semibold text-white">FLAMeS</h4>
-            <span className="text-[8px] uppercase tracking-wide px-1 py-0.5 rounded bg-brand-500/15 text-brand-400 border border-brand-500/30">
-              {t('clinical.recommended', 'Recommended')}
-            </span>
-          </div>
+          {/* RC-166 (PRB-038): no "Recommended" label and no performance comparison for a research tool. */}
+          <h4 className="text-xs font-semibold text-white">FLAMeS</h4>
           <span className={`text-[10px] px-1.5 py-0.5 rounded ${
             flamesTool?.available
               ? 'bg-green-900/50 text-green-400 border border-green-700/50'
               : 'bg-gray-700 text-gray-500 border border-gray-600'
           }`}>
-            {flamesTool?.available ? t('clinical.available', 'Available') : t('clinical.unavailable', 'Unavailable')}
+            {flamesTool?.available ? t('clinical.available', 'Available') : t('clinical.unavailable', 'Not enabled on this installation')}
           </span>
         </div>
         <p className="text-[10px] text-gray-400">
-          {t('clinical.flamesDesc', 'One-click MS lesion segmentation from FLAIR alone. State-of-the-art nnU-Net (Dice 0.74), outperforms LST-AI / SAMSEG.')}
+          {t('clinical.flamesDesc', 'Automatic MS lesion segmentation from a single FLAIR image (FLAMeS, a research nnU-Net model). Review and correct every lesion.')}
         </p>
         <p className="text-[9px] text-gray-500 italic">
           {t('clinical.requires', 'Requires')}: FLAIR
@@ -319,7 +328,7 @@ export const ClinicalToolsPanel: React.FC<ClinicalToolsPanelProps> = ({ fileId }
               ? 'bg-green-900/50 text-green-400 border border-green-700/50'
               : 'bg-gray-700 text-gray-500 border border-gray-600'
           }`}>
-            {lstaiTool?.available ? t('clinical.available', 'Available') : t('clinical.unavailable', 'Unavailable')}
+            {lstaiTool?.available ? t('clinical.available', 'Available') : t('clinical.unavailable', 'Not enabled on this installation')}
           </span>
         </div>
         <p className="text-[10px] text-gray-400">
@@ -386,7 +395,7 @@ export const ClinicalToolsPanel: React.FC<ClinicalToolsPanelProps> = ({ fileId }
               ? 'bg-green-900/50 text-green-400 border border-green-700/50'
               : 'bg-gray-700 text-gray-500 border border-gray-600'
           }`}>
-            {synthSegTool?.available ? t('clinical.available', 'Available') : t('clinical.unavailable', 'Unavailable')}
+            {synthSegTool?.available ? t('clinical.available', 'Available') : t('clinical.unavailable', 'Not enabled on this installation')}
           </span>
         </div>
         <p className="text-[10px] text-gray-400">
@@ -448,6 +457,7 @@ interface TaskProgressProps {
 }
 
 export const TaskProgress: React.FC<TaskProgressProps> = ({ task, getStatusColor, getStatusLabel }) => {
+  const { t } = useTranslation();
   return (
     <div className="space-y-1">
       {/* Progress bar */}
@@ -483,7 +493,7 @@ export const TaskProgress: React.FC<TaskProgressProps> = ({ task, getStatusColor
       {task.status === 'completed' && (
         <div className="bg-green-900/20 border border-green-700/30 rounded p-1.5">
           <p className="text-[10px] text-green-400">
-            Segmentation ready: {task.segmentation_id?.slice(0, 8)}...
+            {t('clinical.segmentationReady', 'Segmentation ready')}: {task.segmentation_id?.slice(0, 8)}...
           </p>
           {task.processing_time_ms && (
             <p className="text-[9px] text-gray-500">
@@ -491,7 +501,7 @@ export const TaskProgress: React.FC<TaskProgressProps> = ({ task, getStatusColor
             </p>
           )}
           <p className="text-[9px] text-gray-500 mt-0.5">
-            Source: {task.validation_source}
+            {t('clinical.source', 'Source')}: {task.validation_source}
           </p>
           {/* PRB-003 (RC-072; review of PR #68, finding 9): lesion-detection tools only. */}
           {isLesionDetectionSource(task.validation_source) && <AutomaticMarkingNotice />}

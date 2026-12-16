@@ -251,11 +251,12 @@ async def run_flames_segmentation(
     current_user: User = Depends(get_current_active_user),
 ):
     """
-    Submit a FLAMeS MS-lesion segmentation task (single FLAIR, SOTA).
+    Submit a FLAMeS MS-lesion segmentation task (single FLAIR, research model).
 
-    FLAMeS is the vanguard externally-validated automatic MS-lesion segmenter
-    (nnU-Net v2, Dataset004_WML; Dice 0.74 / F1 0.78, outperforming SAMSEG,
-    LST-LPA and LST-AI). It needs only a FLAIR volume, so it works even when a
+    FLAMeS is a published research model for automatic MS-lesion segmentation
+    (nnU-Net v2, Dataset004_WML). This docstring is published in the API
+    documentation, so it carries no performance figure or comparison (RC-166,
+    PRB-038). It needs only a FLAIR volume, so it works even when a
     co-registered T1 is unavailable. Inference runs on a scale-to-zero GPU worker.
 
     Returns a task_id for status polling via GET /clinical/task/{task_id}. When
@@ -371,9 +372,10 @@ async def get_task_result(
             else "",
             "fda_status": "research_only",
             "disclaimer": (
-                "This analysis was performed by a research-grade tool. "
-                "Results are for research and clinical decision support only. "
-                "Not FDA-cleared for diagnostic use."
+                # RC-166 (PRB-038): the regulatory status in full.
+                "This analysis was performed by a research tool. Research use only: "
+                "not a CE-marked medical device and not FDA-cleared. Every result must "
+                "be reviewed by a qualified clinician."
             ),
         },
     }

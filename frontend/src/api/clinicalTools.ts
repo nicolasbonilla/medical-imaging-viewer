@@ -1,4 +1,5 @@
 import { apiClient } from '@/services/apiClient';
+import { LONG } from '@/services/requestTimeouts';   // RC-167
 import type { ClinicalToolInfo, ToolTaskResult } from '@/types';
 
 const PREFIX = '/api/v1/clinical';
@@ -20,7 +21,7 @@ export const clinicalToolsAPI = {
       flair_file_id: flairFileId,
       patient_id: patientId,
       study_id: studyId,
-    });
+    }, LONG);
     return response.data;
   },
 
@@ -33,7 +34,7 @@ export const clinicalToolsAPI = {
       flair_file_id: flairFileId,
       patient_id: patientId,
       study_id: studyId,
-    });
+    }, LONG);
     return response.data;
   },
 
@@ -46,7 +47,7 @@ export const clinicalToolsAPI = {
       file_id: fileId,
       patient_id: patientId,
       study_id: studyId,
-    });
+    }, LONG);
     return response.data;
   },
 

@@ -10,6 +10,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiClient } from '@/services/apiClient';
+import { TRANSFER_TIMEOUT } from '@/services/requestTimeouts';   // RC-167: the volume is a large download
 import { FLAMES_FOLD0_MODEL } from '@/services/flames/plan';
 import type { FlamesProvenance, FlamesStage, FlamesWorkerResponse } from '@/services/flames/protocol';
 import type { LesionSummary } from '@/services/flames/postprocess';
@@ -149,7 +150,7 @@ export function useBrowserFlames() {
       };
 
       try {
-        const { data } = await apiClient.get(`/api/v1/imaging/nifti/${fileId}`, { responseType: 'arraybuffer', signal: abort.signal });
+        const { data } = await apiClient.get(`/api/v1/imaging/nifti/${fileId}`, { responseType: 'arraybuffer', signal: abort.signal, timeout: TRANSFER_TIMEOUT });
         if (!current()) return;
         start({ nifti: data as ArrayBuffer, strippedByApp: false });
       } catch (err) {

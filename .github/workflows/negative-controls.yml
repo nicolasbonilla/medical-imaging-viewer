@@ -51,7 +51,7 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install -r backend/requirements.txt
-          pip install pytest-timeout
+          pip install $(grep -E '^(pytest|pytest-asyncio)==' backend/requirements-test.txt | cut -d' ' -f1) pytest-timeout   # PRB-038
       - name: Run the negative controls (throwaway copies)
         run: |
           mkdir -p "$RUNNER_TEMP/gcloud-empty"

@@ -30,14 +30,24 @@ interface AppHeaderProps {
   rightControls?: React.ReactNode;
   compact?: boolean;
   onBack?: () => void;
+  /**
+   * RC-168 (REQ-SAFE-078, PRB-038): asked before any in-app link of the header (logo, research, breadcrumbs, profile,
+   * sign out) leaves the page; false keeps the user where they are. The viewer passes the RC-157 unsaved-work question.
+   */
+  confirmLeave?: () => boolean;
 }
 
 export default function AppHeader({
   breadcrumbs,
   rightControls,
   onBack,
+  confirmLeave,
 }: AppHeaderProps) {
   const { t } = useTranslation();
+  /** RC-168: a header link leaves only when nothing would be lost, or the user agreed. */
+  const guardLeave = (e: React.MouseEvent) => {
+    if (confirmLeave && !confirmLeave()) e.preventDefault();
+  };
   const location = useLocation();
   const autoBreadcrumbs: BreadcrumbItem[] = breadcrumbs || (() => {
     const parts = location.pathname.split('/').filter(Boolean);
@@ -65,6 +75,7 @@ export default function AppHeader({
         {/* Left: Logo + name — gap 8px (4px grid) */}
         <Link
           to="/app"
+          onClick={guardLeave}
           className="flex items-center no-underline"
           style={{ gap: 8 }}
           aria-label="MSTool-AI Home"
@@ -93,6 +104,7 @@ export default function AppHeader({
           )}
           <Link
             to="/app/research"
+            onClick={guardLeave}
             className="flex items-center no-underline text-gray-300 hover:text-white border border-gray-700 hover:border-brand-500/50"
             style={{ height: 36, padding: '0 10px', gap: 6, borderRadius: 6, fontSize: 13 }}
             data-testid="nav-research"
@@ -103,7 +115,7 @@ export default function AppHeader({
           </Link>
           <ThemeToggle variant="minimal" />
           <LanguageSelector variant="minimal" />
-          <UserMenu />
+          <UserMenu confirmLeave={confirmLeave} />
         </div>
       </div>
 
@@ -140,6 +152,7 @@ export default function AppHeader({
                 {item.path ? (
                   <Link
                     to={item.path}
+                    onClick={guardLeave}
                     className="hover:text-blue-400 transition-colors"
                     style={{ fontSize: 12, fontWeight: 400, color: '#96A0B0' }}
                   >

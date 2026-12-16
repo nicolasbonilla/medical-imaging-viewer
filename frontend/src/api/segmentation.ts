@@ -3,6 +3,7 @@
  */
 
 import { apiClient } from '@/services/apiClient';
+import { LONG, LONG_OPERATION_TIMEOUT_MS, TRANSFER, TRANSFER_TIMEOUT } from '@/services/requestTimeouts';   // RC-167
 import { drawnLabelsSha256 } from '@/utils/drawnLabels';
 import type { PairAttestation } from '@/services/qualityGate/gate';
 import type {
@@ -78,7 +79,7 @@ export const segmentationAPI = {
     view.setUint32(8, dims.width, true);
     new Uint8Array(buffer, 12).set(mask);
     await apiClient.put(`${API_PREFIX}/segmentation/${segmentationId}/ai-draft/original`, buffer,
-      { headers: { 'Content-Type': 'application/octet-stream' } });
+      { headers: { 'Content-Type': 'application/octet-stream' }, timeout: TRANSFER_TIMEOUT });
   },
 
   /**
@@ -230,7 +231,8 @@ export const segmentationAPI = {
   async compareMasks(masks: { type: 'segmentation' | 'instance'; id: string; label: string }[]): Promise<ComparisonResult> {
     const response = await apiClient.post<ComparisonResult>(
       `${API_PREFIX}/segmentation/compare`,
-      { masks }
+      { masks },
+      LONG,
     );
     return response.data;
   },
@@ -241,7 +243,8 @@ export const segmentationAPI = {
    */
   async analyzeLesions(segmentationId: string): Promise<LesionAnalysisResult> {
     const response = await apiClient.get<LesionAnalysisResult>(
-      `${API_PREFIX}/segmentation/${segmentationId}/lesion-analysis`
+      `${API_PREFIX}/segmentation/${segmentationId}/lesion-analysis`,
+      LONG,
     );
     return response.data;
   },
@@ -266,7 +269,7 @@ export const segmentationAPI = {
     }
     const response = await apiClient.get<DISAssessment>(
       `${API_PREFIX}/segmentation/${segmentationId}/dis-assessment`,
-      { params },
+      { params, timeout: LONG_OPERATION_TIMEOUT_MS },
     );
     return response.data;
   },
@@ -282,7 +285,8 @@ export const segmentationAPI = {
   ): Promise<LongitudinalResult> {
     const response = await apiClient.post<LongitudinalResult>(
       `${API_PREFIX}/segmentation/longitudinal/compare`,
-      { tp1, tp2, ...(qualityGateAttestation ? { quality_gate_attestation: qualityGateAttestation } : {}) }
+      { tp1, tp2, ...(qualityGateAttestation ? { quality_gate_attestation: qualityGateAttestation } : {}) },
+      LONG,
     );
     return response.data;
   },
@@ -318,7 +322,8 @@ export const segmentationAPI = {
     const response = await apiClient.post<SELResult>(
       `${API_PREFIX}/segmentation/longitudinal/sel`,
       // F2 (fifth review of PR #81): the pair's attestation, as for the comparison; the base body without one
-      { tp1, tp2, ...(qualityGateAttestation ? { quality_gate_attestation: qualityGateAttestation } : {}) }
+      { tp1, tp2, ...(qualityGateAttestation ? { quality_gate_attestation: qualityGateAttestation } : {}) },
+      LONG,
     );
     return response.data;
   },
@@ -339,6 +344,7 @@ export const segmentationAPI = {
         parcellation_id: options?.parcellationId,
         method: options?.method ?? 'auto',
       },
+      LONG,
     );
     return response.data;
   },
@@ -357,7 +363,7 @@ export const segmentationAPI = {
     const response = await apiClient.post(
       `${API_PREFIX}/segmentation/agreement-map`,
       { masks },
-      { responseType: 'arraybuffer' }
+      { responseType: 'arraybuffer', timeout: LONG_OPERATION_TIMEOUT_MS }
     );
     const buffer = response.data as ArrayBuffer;
     const view = new DataView(buffer);
@@ -381,6 +387,7 @@ export const segmentationAPI = {
     const response = await apiClient.post<ZoneMapResult>(
       `${API_PREFIX}/segmentation/generate-zone-map`,
       { file_id: fileId, parcellation_id: parcellationId },
+      LONG,
     );
     return response.data;
   },
@@ -394,7 +401,7 @@ export const segmentationAPI = {
   ): Promise<{ mask: Uint8Array; depth: number; height: number; width: number }> {
     const response = await apiClient.get(
       `${API_PREFIX}/segmentation/${segmentationId}/mask/binary`,
-      { responseType: 'arraybuffer' },
+      { responseType: 'arraybuffer', ...TRANSFER },
     );
     const buffer = response.data as ArrayBuffer;
     if (buffer.byteLength < 12) throw new Error('Invalid zone map data');

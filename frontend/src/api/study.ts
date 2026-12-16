@@ -70,24 +70,8 @@ export const studyAPI = {
     return response.data;
   },
 
-  /**
-   * Search studies with filters
-   */
-  async search(params: {
-    patient_id?: string;
-    modality?: string;
-    status?: string;
-    date_from?: string;
-    date_to?: string;
-    page?: number;
-    page_size?: number;
-  }): Promise<StudyListResponse> {
-    const response = await apiClient.get<StudyListResponse>(
-      `${API_PREFIX}/search`,
-      { params }
-    );
-    return response.data;
-  },
+  // RC-167 (PRB-038): no `search` here — it called GET /studies/search, a route the server does not have (the path
+  // was read as a study id), and nothing used it. Filtering is done with `list` / `listByPatient`.
 
   /**
    * List studies for a specific patient

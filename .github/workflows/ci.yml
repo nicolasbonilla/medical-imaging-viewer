@@ -109,7 +109,9 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install -r requirements.txt
-          pip install pytest-cov pytest-timeout
+          # PRB-038: pytest is no longer in requirements.txt (not shipped in the image); its exact pins are taken
+          # from requirements-test.txt (one list), as agent-model-retirement.yml does for its packages.
+          pip install $(grep -E '^(pytest|pytest-asyncio)==' requirements-test.txt | cut -d' ' -f1) pytest-cov pytest-timeout
       - name: Run unit tests with coverage (IEC 62304 Clause 5.5.5)
         run: |
           python -m pytest tests/unit/ -v --tb=short --cov=app --cov-report=xml --cov-report=term-missing --timeout=60
@@ -223,6 +225,7 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install -r requirements.txt
+          pip install $(grep -E '^(pytest|pytest-asyncio)==' requirements-test.txt | cut -d' ' -f1)   # PRB-038
       - name: No model key reaches this job
         run: |
           if [ -n "${ANTHROPIC_API_KEY:-}" ]; then echo "::error::ANTHROPIC_API_KEY must not be set"; exit 1; fi

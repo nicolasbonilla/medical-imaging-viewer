@@ -1,7 +1,10 @@
 {
   "common": {
     "loading": "Cargando...",
-    "error": "Error",
+    "error": {
+      "unexpected": "Algo salió mal",
+      "unexpectedDescription": "Ocurrió un error inesperado"
+    },
     "success": "Éxito",
     "cancel": "Cancelar",
     "confirm": "Confirmar",
@@ -27,11 +30,7 @@
     "updatedAt": "Actualizado",
     "retry": "Reintentar",
     "goBack": "Volver",
-    "create": "Crear",
-    "error": {
-      "unexpected": "Algo salió mal",
-      "unexpectedDescription": "Ocurrió un error inesperado"
-    }
+    "create": "Crear"
   },
   "navigation": {
     "patients": "Pacientes",
@@ -110,7 +109,11 @@
       "excellentDiversity": "Excelente diversidad",
       "goodDiversity": "Buena diversidad",
       "considerLonger": "Considera una contraseña más larga"
-    }
+    },
+    "orUsePasskey": "o inicie sesión con una llave de acceso",
+    "passkey": "Llave de acceso",
+    "passkeyUsernameFirst": "Escriba primero su nombre de usuario",
+    "passkeyFailed": "No se pudo iniciar sesión con la llave de acceso"
   },
   "viewer": {
     "segmentationImageNotInStudy": "La imagen sobre la que se dibujó esta segmentación no está en este estudio; no se dibuja sobre otra imagen.",
@@ -143,7 +146,7 @@
     "imageLoadFailed": "Error al cargar la imagen",
     "fileExplorer": "Explorador de Archivos",
     "controls": "Controles",
-    "viewMode": "Modo de Vista",
+    "viewMode": "Ver",
     "2dView": "2D",
     "3dView": "3D",
     "brightness": "Brillo",
@@ -168,7 +171,7 @@
     "axial": "Axial",
     "sagittal": "Sagital",
     "coronal": "Coronal",
-    "windowLevel": "Ventana/Nivel",
+    "windowLevel": "Ventana / Nivel",
     "windowCenter": "Centro de Ventana",
     "windowWidth": "Ancho de Ventana",
     "apply": "Aplicar",
@@ -185,7 +188,6 @@
     "renderMode": "Modo de Renderizado",
     "standard": "Estándar",
     "matplotlib": "Matplotlib",
-    "windowLevel": "Ventana / Nivel",
     "wlAuto": "Auto (rango completo)",
     "wlCenter": "Centro",
     "wlWidth": "Ancho",
@@ -216,7 +218,6 @@
     "mode": "Modo",
     "volumeRender": "Volumen",
     "multiplanar": "Multiplanar",
-    "colormap": "Mapa de Color",
     "clipPlane": "Plano de Corte",
     "clipPlaneOn": "Corte: ON",
     "clipPlaneOff": "Corte: OFF",
@@ -278,7 +279,6 @@
     "viewingSegmentation": "Viendo",
     "switchToView": "Cambiar a modo vista",
     "switchToEdit": "Cambiar a modo edición",
-    "viewMode": "Ver",
     "editMode": "Editar",
     "noSegmentation": "Sin segmentación",
     "saveSegmentation": "Guardar segmentación",
@@ -326,7 +326,9 @@
     "niivueHint": "Ventana/nivel instantáneo por GPU (solo visualización)",
     "loadingGpuViewer": "Cargando visor GPU…",
     "showOverlay": "Mostrar superposición",
-    "hideOverlay": "Ocultar superposición"
+    "hideOverlay": "Ocultar superposición",
+    "originalImages": "Originales",
+    "preprocessedImages": "Preprocesadas"
   },
   "provenance": {
     "expert": "Experto",
@@ -515,7 +517,8 @@
     "unauthorized": "No estás autorizado para realizar esta acción.",
     "notFound": "Recurso no encontrado.",
     "serverError": "Error del servidor. Por favor intenta más tarde.",
-    "validationError": "Error de validación. Por favor verifica tu entrada."
+    "validationError": "Error de validación. Por favor verifica tu entrada.",
+    "requestTimeout": "El servidor no respondió en {{seconds}} s. Compruebe la conexión e inténtelo de nuevo; si estaba guardando, compruebe si el cambio quedó guardado antes de repetirlo."
   },
   "session": {
     "timeoutWarning": "Sesión por Expirar",
@@ -1186,15 +1189,15 @@
   },
   "comparison": {
     "notComparable": "Estas dos máscaras no se pudieron comparar: están en rejillas de vóxeles distintas. Elija máscaras de la misma imagen.",
-    "title": "Metricas de Comparacion",
+    "title": "Métricas de comparación",
     "compare": "Comparar",
     "ndscTip": "Dice normalizado (Shifts) — corregido por carga, comparable entre cargas lesionales",
     "lfprTip": "Lesiones predichas falsas / lesiones predichas (= 1 − precisión)",
     "bySize": "Detección por tamaño de lesión",
     "detected": "detectadas",
     "caveat": "Métricas de evaluación vs la máscara de referencia (B) — no una medida de exactitud clínica.",
-    "needTwo": "Activa 2+ mascaras de expertos para comparar",
-    "mySegmentation": "Mi Segmentacion",
+    "needTwo": "Active 2 o más máscaras de expertos para comparar",
+    "mySegmentation": "Mi segmentación",
     "volumeDiff": "Dif. Vol.",
     "perSliceDice": "Dice por Corte",
     "agreementMap": "Mapa de Acuerdo"
@@ -1527,26 +1530,28 @@
   "clinical": {
     "tools": "Herramientas",
     "loading": "Cargando herramientas...",
-    "researchOnly": "Solo para investigacion - No aprobado por FDA",
+    "researchOnly": "Solo investigación: no es un producto sanitario con marcado CE ni autorizado por la FDA",
     "available": "Disponible",
-    "unavailable": "No disponible",
-    "recommended": "Recomendado",
-    "flamesDesc": "Segmentacion de lesiones MS con un clic, solo desde FLAIR. nnU-Net de ultima generacion (Dice 0.74), supera a LST-AI / SAMSEG.",
-    "runFLAMeS": "Segmentar lesiones MS automaticamente",
-    "lstaiDesc": "Segmentacion de lesiones MS + clasificacion MAGNIMS",
-    "synthsegDesc": "Parcelacion cerebral (30+ estructuras, cualquier contraste)",
+    "unavailable": "No activado en esta instalación",
+    "flamesDesc": "Segmentación automática de lesiones de EM a partir de una sola imagen FLAIR (FLAMeS, modelo nnU-Net de investigación). Revise y corrija cada lesión.",
+    "runFLAMeS": "Segmentar lesiones de EM automáticamente",
+    "lstaiDesc": "Segmentación de lesiones de EM + clasificación MAGNIMS",
+    "synthsegDesc": "Parcelación cerebral (más de 30 estructuras, cualquier contraste)",
     "requires": "Requiere",
     "selectFile": "Seleccionar archivo...",
     "inputImage": "Imagen de entrada",
     "runLSTAI": "Ejecutar LST-AI",
-    "runSynthSeg": "Ejecutar Parcelacion Cerebral",
+    "runSynthSeg": "Ejecutar parcelación cerebral",
     "running": "Ejecutando...",
     "pending": "Pendiente",
     "downloading": "Descargando NIfTI...",
     "processing": "Procesando...",
-    "storing": "Almacenando resultado...",
+    "storing": "Guardando resultado...",
     "completed": "Completado",
-    "failed": "Fallido"
+    "failed": "Fallido",
+    "trackingFailed": "No se pudo leer el progreso ({{reason}}). La tarea se marca como fallida: revise la lista de segmentaciones antes de repetirla.",
+    "segmentationReady": "Segmentación lista",
+    "source": "Origen"
   },
   "qualityGate": {
     "title": "Control de calidad antes de la IA",
@@ -1731,5 +1736,9 @@
     "recordFailed": "No registrada: {{reason}}",
     "unknown": "No se pudo comprobar si esta imagen se lee primero sin la IA.",
     "retry": "Comprobar de nuevo"
+  },
+  "pacs": {
+    "importInBackground": "La importación avanza en segundo plano en el servidor y puede tardar varios minutos. Mantenga esta página abierta hasta que termine; después, las imágenes aparecen en la ficha del paciente.",
+    "importTrackingFailed": "No se pudo leer el progreso de la importación ({{reason}}). Puede seguir en curso: revise la ficha del paciente antes de volver a importar."
   }
 }

@@ -3,9 +3,9 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
   "serialNumber": "urn:uuid:mstool-ai-sbom-2026-04-12",
-  "version": 1,
+  "version": 2,
   "metadata": {
-    "timestamp": "2026-04-12T00:00:00Z",
+    "timestamp": "2026-12-16T00:00:00Z",
     "component": {
       "type": "application",
       "name": "MSTool-AI",
@@ -112,15 +112,15 @@
       "version": "43.0.1",
       "purl": "pkg:pypi/cryptography@43.0.1",
       "scope": "required",
-      "properties": [{ "name": "iec62304:safety-class", "value": "B" }]
+      "properties": [{ "name": "iec62304:safety-class", "value": "B" }, { "name": "iec62304:soup-id", "value": "SOUP-BE-035" }, { "name": "mstool:known-advisories", "value": "OSV 2026-12-16: GHSA-537c-gmf6-5ccf, GHSA-79v4-65xg-pq4g, GHSA-jwv3-5hgf-82ww, GHSA-m959-cc7f-wv43, GHSA-r6ph-v2qm-q3c2 (upgrade is an owner decision, PRB-038)" }]
     },
     {
       "type": "library",
-      "name": "python-jose",
-      "version": "3.3.0",
-      "purl": "pkg:pypi/python-jose@3.3.0",
+      "name": "PyJWT",
+      "version": "2.15.1",
+      "purl": "pkg:pypi/PyJWT@2.15.1",
       "scope": "required",
-      "properties": [{ "name": "iec62304:safety-class", "value": "B" }]
+      "properties": [{ "name": "iec62304:safety-class", "value": "B" }, { "name": "iec62304:soup-id", "value": "SOUP-BE-031" }, { "name": "mstool:note", "value": "Token signing and checking (app/security/jwt_manager.py). Replaces python-jose 3.3.0 (never imported; removed 2026-12-16, PRB-038). OSV 2026-12-16: no advisory for 2.15.1." }]
     },
     {
       "type": "library",
@@ -136,7 +136,7 @@
       "version": "1.136.0",
       "purl": "pkg:pypi/google-cloud-aiplatform@1.136.0",
       "scope": "required",
-      "properties": [{ "name": "iec62304:safety-class", "value": "C" }, { "name": "iec62304:soup-id", "value": "SOUP-BE-018" }]
+      "properties": [{ "name": "iec62304:safety-class", "value": "C" }, { "name": "iec62304:soup-id", "value": "SOUP-BE-012" }]
     },
     {
       "type": "library",
@@ -149,10 +149,42 @@
     {
       "type": "library",
       "name": "google-cloud-storage",
-      "version": "3.1.1",
-      "purl": "pkg:pypi/google-cloud-storage@3.1.1",
+      "version": "3.7.0",
+      "purl": "pkg:pypi/google-cloud-storage@3.7.0",
       "scope": "required",
-      "properties": [{ "name": "iec62304:safety-class", "value": "B" }]
+      "properties": [{ "name": "iec62304:safety-class", "value": "B" }, { "name": "iec62304:soup-id", "value": "SOUP-BE-034" }]
+    },
+    {
+      "type": "library",
+      "name": "google-auth",
+      "version": "2.47.0",
+      "purl": "pkg:pypi/google-auth@2.47.0",
+      "scope": "required",
+      "properties": [{ "name": "iec62304:safety-class", "value": "B" }, { "name": "iec62304:soup-id", "value": "SOUP-BE-032" }]
+    },
+    {
+      "type": "library",
+      "name": "google-api-python-client",
+      "version": "2.147.0",
+      "purl": "pkg:pypi/google-api-python-client@2.147.0",
+      "scope": "required",
+      "properties": [{ "name": "iec62304:safety-class", "value": "A" }, { "name": "iec62304:soup-id", "value": "SOUP-BE-033" }]
+    },
+    {
+      "type": "library",
+      "name": "google-auth-oauthlib",
+      "version": "1.2.1",
+      "purl": "pkg:pypi/google-auth-oauthlib@1.2.1",
+      "scope": "required",
+      "properties": [{ "name": "iec62304:safety-class", "value": "A" }, { "name": "iec62304:soup-id", "value": "SOUP-BE-033" }]
+    },
+    {
+      "type": "library",
+      "name": "google-auth-httplib2",
+      "version": "0.2.0",
+      "purl": "pkg:pypi/google-auth-httplib2@0.2.0",
+      "scope": "required",
+      "properties": [{ "name": "iec62304:safety-class", "value": "A" }, { "name": "iec62304:soup-id", "value": "SOUP-BE-033" }]
     },
     {
       "type": "library",
@@ -165,18 +197,18 @@
     {
       "type": "library",
       "name": "nilearn",
-      "version": "0.10.0",
-      "purl": "pkg:pypi/nilearn@0.10.0",
+      "version": "0.14.1",
+      "purl": "pkg:pypi/nilearn@0.14.1",
       "scope": "required",
-      "properties": [{ "name": "iec62304:safety-class", "value": "B" }]
+      "properties": [{ "name": "iec62304:safety-class", "value": "C" }, { "name": "iec62304:soup-id", "value": "SOUP-BE-020" }]
     },
     {
       "type": "library",
       "name": "webauthn",
-      "version": "2.1.0",
-      "purl": "pkg:pypi/webauthn@2.1.0",
+      "version": "2.2.0",
+      "purl": "pkg:pypi/webauthn@2.2.0",
       "scope": "required",
-      "properties": [{ "name": "iec62304:safety-class", "value": "B" }]
+      "properties": [{ "name": "iec62304:safety-class", "value": "B" }, { "name": "iec62304:soup-id", "value": "SOUP-BE-013" }]
     },
     {
       "type": "framework",

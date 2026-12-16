@@ -9,6 +9,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import AppHeader from '@/components/AppHeader';
 import { dicomwebAPI } from '@/api/dicomweb';
+import { messageFromRequestError } from '@/utils/serverError';
 import type {
   PACSConnection, PACSConnectionCreate,
   DICOMwebStudyResult, DICOMwebSeriesResult, DICOMwebImportJob,
@@ -105,11 +106,25 @@ export default function PACSBrowserPage() {
         series_instance_uid: seriesUid,
         patient_id: patientId,
       });
-      toast.success('Import started');
+      // RC-167 (PRB-038): the import runs in the background on the server and can take minutes; say so.
+      toast.success('Import started', {
+        description: t('pacs.importInBackground', "The import runs in the background on the server and can take several minutes. Keep this page open until it ends; the images then appear in the patient's record."),
+      });
 
       // Poll for status
       const poll = setInterval(async () => {
-        const status = await dicomwebAPI.getImportStatus(job_id);
+        let status: DICOMwebImportJob;
+        try {
+          status = await dicomwebAPI.getImportStatus(job_id);
+        } catch (err: unknown) {
+          // RC-167: progress that cannot be read is said, never polled in silence for ever.
+          clearInterval(poll);
+          const message = t('pacs.importTrackingFailed', "The progress of the import could not be read ({{reason}}). It may still be running: check the patient's record before importing again.",
+            { reason: messageFromRequestError(err) });
+          setImportJobs(prev => ({ ...prev, [job_id]: { ...(prev[job_id] ?? { job_id, progress_percent: 0 }), status: 'failed', error_message: message } as DICOMwebImportJob }));
+          toast.error(message);
+          return;
+        }
         setImportJobs(prev => ({ ...prev, [job_id]: status }));
         if (status.status === 'completed') {
           clearInterval(poll);
@@ -122,7 +137,7 @@ export default function PACSBrowserPage() {
     } catch (err: any) {
       toast.error(err?.response?.data?.detail || 'Import failed');
     }
-  }, [selectedConnId]);
+  }, [selectedConnId, t]);
 
   return (
     <div className="min-h-screen" style={{ background: '#08090C' }}>
@@ -299,7 +314,10 @@ export default function PACSBrowserPage() {
         {/* Active Imports */}
         {Object.keys(importJobs).length > 0 && (
           <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
-            <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4">Import Jobs</h2>
+            <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-2">Import Jobs</h2>
+            <p className="text-xs text-gray-400 mb-4" data-testid="pacs-import-background-notice">
+              {t('pacs.importInBackground', "The import runs in the background on the server and can take several minutes. Keep this page open until it ends; the images then appear in the patient's record.")}
+            </p>
             <div className="space-y-2">
               {Object.values(importJobs).map((job) => (
                 <div key={job.job_id} className="flex items-center gap-3 p-3 bg-white/5 rounded-lg">

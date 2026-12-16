@@ -11,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
  * Design System §2: all header controls are 36×36, radius-md (6px).
  * Name and role shown in dropdown panel, NOT in the button.
  */
-export default function UserMenu() {
+export default function UserMenu({ confirmLeave }: { confirmLeave?: () => boolean } = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -59,7 +59,7 @@ export default function UserMenu() {
               </div>
               <div className="py-1">
                 <button
-                  onClick={() => { navigate('/app/profile'); setOpen(false); }}
+                  onClick={() => { if (confirmLeave && !confirmLeave()) return; navigate('/app/profile'); setOpen(false); }}
                   className="w-full flex items-center gap-3 px-4 text-gray-300 hover:bg-gray-700/50 transition-colors"
                   style={{ height: 40, fontSize: 13 }}
                 >
@@ -67,7 +67,7 @@ export default function UserMenu() {
                   {t('auth.profile', 'My Profile')}
                 </button>
                 <button
-                  onClick={() => { setOpen(false); logout(); }}
+                  onClick={() => { if (confirmLeave && !confirmLeave()) return; setOpen(false); logout(); }}
                   className="w-full flex items-center gap-3 px-4 text-red-400 hover:bg-red-900/20 transition-colors"
                   style={{ height: 40, fontSize: 13 }}
                 >

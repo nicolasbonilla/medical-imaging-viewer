@@ -13,6 +13,7 @@
 
 import { useState, useRef, useCallback } from 'react';
 import { apiClient } from '@/services/apiClient';
+import { TRANSFER_TIMEOUT } from '@/services/requestTimeouts';   // RC-167: masks are large transfers
 import { brushCovers, type BrushShape } from '@/utils/brushFootprint';
 
 const API_BASE = '/api/v1/segmentation';
@@ -199,6 +200,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
     try {
       const response = await apiClient.get(`${API_BASE}/${segmentationId}/mask/binary`, {
         responseType: 'arraybuffer',
+        timeout: TRANSFER_TIMEOUT,
       });
       if (seq !== loadSeqRef.current) return false;   // RC-158: a newer load, a new or a closed mask since
 
@@ -504,7 +506,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
         headers['If-Match'] = baseGenerationRef.current;
       }
 
-      const response = await apiClient.put(`${API_BASE}/${segId}/mask/binary`, buffer, { headers });
+      const response = await apiClient.put(`${API_BASE}/${segId}/mask/binary`, buffer, { headers, timeout: TRANSFER_TIMEOUT });
 
       let annotated = 0;
       for (let i = 0; i < mask.length; i++) {

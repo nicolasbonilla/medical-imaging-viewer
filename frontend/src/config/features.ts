@@ -39,6 +39,11 @@ export interface FeatureFlags {
   // VITE_ENABLE_QUALITY_GATE is 'true' or '1'. ON: the gate decides before the in-browser AI runs and before its
   // result is shown, and fails closed (agent not approved / switched off / unreachable = no AI result).
   QUALITY_GATE: boolean;
+
+  // RC-167 (REQ-SAFE-086, PRB-038): the CALM-MS conformal second-reader panel. Its server routes answer 404 unless
+  // CALM_MS_RESEARCH_ENABLED is set on the server (off; V&V gate). OFF unless VITE_ENABLE_CALM_MS is 'true' or '1':
+  // with it off the panel is not shown and nothing is requested. Turn both on together.
+  CALM_MS: boolean;
 }
 
 /**
@@ -81,6 +86,9 @@ export const FEATURES: FeatureFlags = {
 
   // Class C draft (RC-122..RC-127) — OFF until the owner approves the gate and switches it on (D-QG-2)
   QUALITY_GATE: getFeatureFlag('ENABLE_QUALITY_GATE', false),
+
+  // RC-167 — OFF: the server's CALM-MS routes are dark (404) in this installation
+  CALM_MS: getFeatureFlag('ENABLE_CALM_MS', false),
 };
 
 /**
