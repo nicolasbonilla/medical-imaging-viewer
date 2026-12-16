@@ -117,6 +117,17 @@ def test_rc139_annotate_result_fails_closed_on_a_mismatch():
     assert out["review_zones"]["applied"] is False and out["review_zones"]["reason"]
 
 
+def test_rc139_annotate_result_fails_closed_on_a_lesion_count_mismatch():
+    """Added by PRB-038 (its negative control found the count check untested): a result with another number of
+    lesions than the mask gets no zone at all, even for lesions without a centroid to compare."""
+    labels_internal, _ = _parcellation_phantom()
+    lesions_internal = np.transpose(blob((60, 100, 40), (22, 82, 20)).astype(np.uint8), (2, 0, 1))
+    fake = {"lesions": [{"lesion_id": 1}, {"lesion_id": 2}]}   # two lesions listed, one in the mask
+    out = Z.annotate_result(fake, lesions_internal, labels_internal, np.eye(4), (1.0, 1.0, 1.0), "t")
+    assert out["review_zones"]["applied"] is False and out["review_zones"]["reason"]
+    assert all("review_zone" not in l for l in out["lesions"])
+
+
 def test_rc139_template_ventricles_land_on_an_mni_grid():
     import nibabel as nib
     tpl = nib.load(str(Z._mni_ventricles_path()))

@@ -138,7 +138,9 @@ def test_rc165_ci_jobs_that_run_pytest_install_it():
             installs_runtime = re.search(r"pip install -r (?:backend/)?requirements\.txt", job)
             if not (runs_pytest and installs_runtime):
                 continue
-            assert ("requirements-test.txt" in job), f"{wf.name}: a job runs pytest without installing its pins"
+            # an install command that reads requirements-test.txt (a comment naming the file does not count)
+            assert re.search(r"^\s*pip install [^\n#]*requirements-test\.txt", job, re.M), \
+                f"{wf.name}: a job runs pytest without installing its pins"
 
 
 def test_rc165_soup_list_and_sbom_record_the_pinned_versions():
@@ -148,9 +150,11 @@ def test_rc165_soup_list_and_sbom_record_the_pinned_versions():
     assert "~~python-jose~~" in soup
     sbom = json.loads((ROOT / "docs" / "iec62304" / "SBOM_CycloneDX.json").read_text(encoding="utf-8"))
     comps = {c["name"]: c["version"] for c in sbom["components"]}
+    purls = {c["name"]: c.get("purl") for c in sbom["components"]}
     pins = _requirements("requirements.txt")
     for name in ("PyJWT", "webauthn", "nilearn", "google-auth", "google-cloud-storage", "google-api-python-client"):
         assert comps.get(name) == pins[name.lower()][1], f"SBOM {name} {comps.get(name)} != requirements"
+        assert purls.get(name) == f"pkg:pypi/{name}@{pins[name.lower()][1]}", f"SBOM purl of {name}: {purls.get(name)}"
     assert "python-jose" not in comps
 
 
