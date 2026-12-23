@@ -16,8 +16,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import prb038_negative_controls as base   # noqa: E402  (also changes to the repository root)
 
 RS, TEST = base.RS, base.T["RESEARCH"]
-base.OUT = "docs/iec62304/records/risk_verification/PRB-039_negative_controls_2026-12-23.json"
-base.M = {
+OUT = "docs/iec62304/records/risk_verification/PRB-039_negative_controls_2026-12-23.json"
+M = {  # name: ([(file, anchor, replacement)], what it re-introduces, [bound tests]) - read by test_negative_controls_validity.py
     "RC139_M4_cause_claimed": (
         [(RS, "Each site had its own scanner, sequence and people, so this comparison cannot tell which of them made the "
               "difference. Age counts too:", "The rate followed the site and its scanner, not age:")],
@@ -35,8 +35,9 @@ base.M = {
 }
 
 if __name__ == "__main__":
+    base.OUT, base.M = OUT, M
     code = base.main()
-    record = json.load(open(base.OUT, encoding="utf-8"))
+    record = json.load(open(OUT, encoding="utf-8"))
     record["class_c_files_mutated"] = []
-    json.dump(record, open(base.OUT, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    json.dump(record, open(OUT, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
     sys.exit(code)
