@@ -1,0 +1,101 @@
+{
+  "executed": "2026-12-23T23:12:34",
+  "tree": "042598678269cfc413114428c67b650e900040f2",
+  "method": "one mutation at a time; each anchor asserted to occur exactly once (LF text); the bound test files of the mutated control run (frontend vitest, threads pool; backend pytest offline per PRB-002); original bytes restored after each mutation, on exit and on signals, and verified at the end; the baseline must pass first",
+  "hash_basis": "sha256 of the UTF-8 text with LF line endings",
+  "class_c_files_mutated": [],
+  "source_sha256": {
+    "frontend/src/pages/ResearchPage.tsx": "1c70f1ce64c11849f0b669ded5de7ea249ca39d37ee3727dd8563b110d44f1ff"
+  },
+  "test_sha256": {
+    "frontend/src/pages/ResearchPage.rc139.test.tsx": "6917f5c4cfc89fed364f32922794c0c26d777f68943dd6a9ad02657a5d255ca9"
+  },
+  "tests": [
+    "frontend/src/pages/ResearchPage.rc139.test.tsx"
+  ],
+  "baseline": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 7,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "mutations": {
+    "RC139_M4_cause_claimed": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 6,
+      "errors": 0,
+      "failing_tests": [
+        "rc139 prb039 names no cause for the difference between the two sites and says that age counts"
+      ],
+      "reintroduces": "the page says that the scanner, and not age, made the difference between the sites",
+      "tests": [
+        "frontend/src/pages/ResearchPage.rc139.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-23T23:15:28",
+      "detected": true
+    },
+    "RC139_M5_unmet_criteria_left_out": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 6,
+      "errors": 0,
+      "failing_tests": [
+        "rc139 prb039 gives the independent test with the criteria it did not meet"
+      ],
+      "reintroduces": "the page says the rule was confirmed and leaves out the two criteria it did not meet",
+      "tests": [
+        "frontend/src/pages/ResearchPage.rc139.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-23T23:16:34",
+      "detected": true
+    },
+    "RC139_M6_cost_in_ms_left_out": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 6,
+      "errors": 0,
+      "failing_tests": [
+        "rc139 prb039 states the cost in people with MS wherever it states the gain in healthy adults"
+      ],
+      "reintroduces": "the page gives the gain in healthy adults without its cost in people with MS",
+      "tests": [
+        "frontend/src/pages/ResearchPage.rc139.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-23T23:17:10",
+      "detected": true
+    },
+    "RC139_M7_old_comparison": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 6,
+      "errors": 0,
+      "failing_tests": [
+        "rc139 prb039 compares the application with the study on the cases of the current manuscript"
+      ],
+      "reintroduces": "the comparison of the application with the study counts the data of the withdrawn confirmation",
+      "tests": [
+        "frontend/src/pages/ResearchPage.rc139.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-23T23:17:46",
+      "detected": true
+    }
+  },
+  "restored": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 7,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "summary": {
+    "mutations": 4,
+    "detected": 4,
+    "undetected": []
+  }
+}

@@ -42,11 +42,11 @@ lists the findings with the state of the manuscript they come from, to be review
 
 ## 2. Verification
 
-- Client: `ResearchPage.rc139.test.tsx`, @@TESTS@@.
-- Negative controls: @@NEG@@.
+- Client: `ResearchPage.rc139.test.tsx`, 7 passed (3 as before, 4 new).
+- Negative controls: 4 of 4 mutations detected (RC139_M4 .. RC139_M7), baseline and restored 7 passed, on `0425986`.
 - Every number on the page was compared with `journal_jn/manuscript.md`, its supplement and the published result files of the
   study (repository `flair-volunteers-protocol`).
-- Server: a comment changed; `test_periventricular_zones.py`: @@SERVER@@.
+- Server: a comment changed; `test_periventricular_zones.py`: passed, with `test_prb033_statements_rest_on_checked_sources.py` and `test_risk_control_manifest.py` (1,000 passed, offline per PRB-002).
 
 ## 3. Limits
 
