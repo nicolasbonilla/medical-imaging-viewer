@@ -47,6 +47,7 @@
 | 1.29 (draft) | 2026-12-16 | Development Team | Clinical-chain review of 2026-12-15 (Addendum M): REQ-SAFE-073 (RC-150), REQ-SAFE-074 (RC-151), REQ-SAFE-075 (RC-152, RC-154, RC-155), REQ-SAFE-076 (RC-153), REQ-SAFE-077 (RC-156); from PRB-036; branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.30 (draft) | 2026-12-16 | Development Team | Viewer, segmentation and review findings of the 2026-12-15 review (Addendum N): REQ-SAFE-078 (RC-157, RC-158), REQ-SAFE-079 (RC-159, RC-161), REQ-SAFE-080 (RC-160, RC-161), REQ-SAFE-081 (RC-163), REQ-SAFE-082 (RC-162); from PRB-037; branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.31 (draft) | 2026-12-16 | Development Team | Release, configuration, libraries, languages and texts of the 2026-12-15 review (Addendum O): REQ-SAFE-083 (RC-164), REQ-SAFE-084 (RC-165), REQ-SAFE-085 (RC-166), REQ-SAFE-086 (RC-167); REQ-SAFE-078 (a) extended to the page header's links (RC-168); from PRB-038; rows 1.26 and 1.27 corrected as a fact (PR #92 and PR #94 merged and published); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
+| 1.32 (draft) | 2026-12-23 | Development Team | The Research page says no more than the current manuscript (Addendum P): REQ-SAFE-065 extended (RC-139); from PRB-039; branch `fix/research-page-statements`, not merged, not deployed. *pending owner approval* |
 
 ---
 
@@ -609,6 +610,17 @@ addendum is approved until the owner records it.*
 REQ-SAFE-078 (a) (Addendum N) applies also to the links of the page header shown in the viewer (logo, Research,
 breadcrumbs) and to Profile and Sign out of its user menu: they ask the same question before leaving (RC-168, HAZ-028;
 PRB-037 §4 item 2).
+
+## Addendum P — The Research page says no more than the current manuscript (pending owner approval)
+
+*Proposed 2026-12-23 on branch `fix/research-page-statements`; not merged, not deployed. Source: PRB-039. Nothing in this
+addendum is approved until the owner records it.*
+
+REQ-SAFE-065 (Addendum J) is extended: the statements of the Research page shall agree with the current version of the
+study's manuscript and shall not go beyond it. In particular the page (a) shall name no cause for a difference that the
+study's design cannot attribute; (b) shall report an independent test with the criteria it did not meet as well as those it
+met; (c) shall give, wherever it states a gain in healthy people, the cost in people with MS; (d) shall state the licence and
+the origin of the data actually used. Verification: UT-RC139. Hazards: HAZ-008, HAZ-026 (RC-139).
 
 *End of Software Requirements Specification*
 

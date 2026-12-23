@@ -58,20 +58,25 @@ Version 3 built 2026-11-19 (NEJM AI submission after paper 1's DOI and the owner
 | 2.8 | v4 (registered; provisional, 4 models): with the unreviewed draft, MSTool-AI's assistant, holding the per-lesion regions of the automatic marking, suggested MS in 21-26% of healthy people under 50 although the DIS block said "not evaluated" (registered rule F4: > 5%) | No region reaches the assistant before a radiologist has confirmed the classified segmentation; counts and volumes only; fail closed | this change (branch `feat/p2-f3-f4-region-qualifier`) | RC-141, REQ-SAFE-066 (SRS/RMF Addendum K) |
 | 2.9 | v4: after a confirmation without edits, unqualified code-written region lines made 27.6% of the production model's reports for 297 people without MS suggest MS (registered rule F3: > 3%). This is the rule (c) region line that 2.7 left as a factual list; it is changed now because the change and its rule were registered before the v4 study, not tuned to its data | The region line states in its own sentence that the counts are a count of lesion locations, not the diagnostic criteria and not evidence of multiple sclerosis | this change (branch `feat/p2-f3-f4-region-qualifier`) | RC-142, REQ-SAFE-067 (SRS/RMF Addendum K) |
 
-## Independent paper 1 — "Automated MS Lesion Maps Meet Dissemination in Space in Most Healthy Young Adults Through Two Periventricular Zones"
+## Independent paper 1 — "Automated multiple sclerosis lesion maps in healthy adults: dissemination in space across sites and scanners" (working title)
 
-**Status 2026-12-04: MANUSCRIPT, NOT PEER REVIEWED** (target Neurology; not submitted). Protocol v6 timestamped 2026-11-27 before
-any study image was downloaded; post hoc zone rule confirmed on independent data under a plan published before counting; public
-repository github.com/nicolasbonilla/flair-volunteers-protocol. PRB-033: (a) numbers shown in the product come only from the CC0
-study cohorts and MSLesSeg (CC BY 4.0) — not from Ljubljana (CC BY-NC-ND) or SibBMS (licence unclear); (b) the zone finding is
-confirmed on independent data; (c) the status is written as it is on the Research page; (d) the protocol excluded the app's own
-DIS rule from every study result, and the product shows none.
+**Status 2026-12-23: MANUSCRIPT, NOT PEER REVIEWED** (target Journal of Neurology; not submitted). Protocol v6 timestamped
+2026-11-27 before any cohort image was downloaded; public repository github.com/nicolasbonilla/flair-volunteers-protocol.
+The post hoc zone rule was tested on open data new to the study under a plan published before those images were downloaded
+(results 2026-12-08): main criterion met, both secondary criteria not met. The earlier confirmation of 2026-12-04 was
+withdrawn on 2026-12-05 and none of its numbers is used. PRB-033: (a) numbers shown in the product come only from CC0 data and
+MSLesSeg (CC BY 4.0); (b) the zone finding was seen again in independent data, with a smaller share of the marks (44% against
+62%); (c) the status is written as it is on the Research page; (d) the protocol excluded the app's own DIS rule from every
+study result, and the product shows none. The table below keeps the state of 2026-12-04 in its "Status" column; findings I1.2,
+I1.3, I1.4 and I1.6 were corrected on 2026-12-23 (PRB-039, branch `fix/research-page-statements`, pending owner approval).
+Two further plans were published on 2026-12-23 (four scanners, same 20 people; further groups and a newer tool): their results
+enter the application only when they are final and meet PRB-033.
 
 | # | Finding | In the application | Status | Trace |
 |---|---|---|---|---|
 | I1.1 | Unreviewed FLAMeS maps met the brain DIS pattern in 57.8% of 147 healthy adults <50 y; every tool above the 12% margin | Research page (figure with its status); DIS still only on a confirmed segmentation (RC-070) | this change | REQ-SAFE-065, RC-139; RC-070 |
-| I1.2 | The rate followed the site and its scanner, not age (27% vs 89%; one tool reversed) | Research page; no per-scanner setting is offered as a fix | this change | RC-139 |
-| I1.3 | Two zones (frontal horn caps, posterior periventricular WM) held most marks in healthy adults, about 1 in 5 lesions in MS | Review label per lesion and summary in the lesion table, linked to the Research page; nothing removed or recounted | this change | REQ-SAFE-065, RC-139, HAZ-026 |
-| I1.4 | Setting the zones aside: healthy <50 y 57.8% → 15.6%; confirmed 14% → 2% in independent healthy controls with 85% of people with MS kept | Not applied as automatic removal | not applied | Post hoc; removed the pattern from about 1 in 10 people with MS; needs prospective evaluation (stated on the Research page) |
+| I1.2 | The rate differed between the two sites (27% vs 89%; one tool reversed); scanner, sequence and people differ together, so the study names no cause; age matters within one scanner (28 of 28 at ages 55-75 at Leipzig) | Research page, with that limit; no per-scanner setting is offered as a fix | this change | RC-139 |
+| I1.3 | Two zones (frontal horn caps, posterior periventricular WM) held 62% of the marks in healthy adults <50 y and 44% in independent controls, and about 1 in 5 expert-marked lesions in MS | Review label per lesion and summary in the lesion table, linked to the Research page; nothing removed or recounted | this change | REQ-SAFE-065, RC-139, HAZ-026 |
+| I1.4 | Setting the zones aside: healthy <50 y 57.8% → 15.6%; independent controls 48.7% → 9.2% (upper limit 18.1%, above the 12% margin); 4 of 20 independent people with MS lost the pattern | Not applied as automatic removal | not applied | Post hoc; removed the pattern from about 1 in 10 people with MS; needs prospective evaluation (stated on the Research page) |
 | I1.5 | A larger minimum lesion size or agreement between tools did not remove the pattern without a large cost in MS | No such setting offered | not applied | Negative result (as 1.8) |
-| I1.6 | The app's zone implementation reproduces the study code | 9,203 lesion components from 352 scans: zone identical in all; values within rounding (3 exact halves rounded the other way) | this change | `papers/P1_independent/posthoc/app_equivalence.py` |
+| I1.6 | The app's zone implementation reproduces the study code | 4,790 components from 339 scans (the data of the current manuscript): zone identical in all; one value rounded the other way | this change | `papers/P1_independent/posthoc/app_equivalence.py` |

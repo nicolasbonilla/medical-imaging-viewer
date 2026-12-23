@@ -32,6 +32,7 @@
 | 1.23 (draft) | 2026-12-16 | Development Team | Clinical-chain review of 2026-12-15 (PRB-036): REQ-SAFE-073 → RC-150; REQ-SAFE-074 → RC-151; REQ-SAFE-075 → RC-152, RC-154, RC-155; REQ-SAFE-076 → RC-153; REQ-SAFE-077 → RC-156; HAZ-028 (new). Branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.24 (draft) | 2026-12-16 | Development Team | Viewer, segmentation and review findings of the 2026-12-15 review (PRB-037): REQ-SAFE-078 → RC-157, RC-158; REQ-SAFE-079 → RC-159, RC-161; REQ-SAFE-080 → RC-160, RC-161; REQ-SAFE-081 → RC-163; REQ-SAFE-082 → RC-162 (Annex N below); no new hazard. Branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.25 (draft) | 2026-12-16 | Development Team | Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038): REQ-SAFE-083 → RC-164; REQ-SAFE-084 → RC-165; REQ-SAFE-085 → RC-166; REQ-SAFE-086 → RC-167; REQ-SAFE-078 (a) → RC-168; HAZ-029 (new); RC-139, RC-141, RC-142 bound to their tests in the manifest (Annex O below). Branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
+| 1.26 (draft) | 2026-12-23 | Development Team | Statements of the Research page (PRB-039): REQ-SAFE-065 extended → RC-139 extended → UT-RC139 (Annex P below). Branch `fix/research-page-statements`, not merged, not deployed. *pending owner approval* |
 
 ---
 
@@ -623,3 +624,11 @@ by `backend/tests/unit/test_risk_control_manifest.py`.
 | REQ-SAFE-078 (a) | HAZ-028 | RC-168 | `frontend/src/components/AppHeader.tsx` (`confirmLeave`, `guardLeave`), `UserMenu.tsx`, `ViewerApp.tsx` | UT-RC168: `frontend/src/components/AppHeader.prb038.test.tsx`; `frontend/src/ViewerApp.prb038.test.tsx` | N. G. Bonilla Vargas — approved 2026-12-16 (PR #95) |
 | REQ-SAFE-065 | HAZ-008, HAZ-026 | RC-139 | (Addendum J; tests renamed `rc139` by PRB-038, assertions unchanged; one test added for the lesion-count fail-closed branch, found untested by the PRB-038 negative control) | UT-RC139: `backend/tests/unit/test_periventricular_zones.py`; `frontend/src/pages/ResearchPage.rc139.test.tsx` | N. G. Bonilla Vargas — approved 2026-12-04 (PR #92); negative controls by PRB-038 |
 | REQ-SAFE-066, REQ-SAFE-067 | HAZ-008 | RC-141, RC-142 | (Addendum K) | UT-RC141, UT-RC142: `backend/tests/unit/test_rc141_rc142_paper2_f3_f4.py` | N. G. Bonilla Vargas — approved 2026-12-12 (PR #94); negative controls by PRB-038 |
+
+---
+*Annex P — branch `fix/research-page-statements`, 2026-12-23. SRS and RMF Addendum P; PRB-039. Negative controls:
+`scripts/safety/prb039_negative_controls.py`, record `docs/iec62304/records/risk_verification/PRB-039_negative_controls_2026-12-23.json`.*
+
+| Requirement | Hazard | Risk control | Design | Tests | Verified? |
+|---|---|---|---|---|---|
+| REQ-SAFE-065 (extended) | HAZ-008, HAZ-026 | RC-139 (extended) | `frontend/src/pages/ResearchPage.tsx`; comment in `backend/app/services/periventricular_zones.py` | UT-RC139: `frontend/src/pages/ResearchPage.rc139.test.tsx` | *pending owner approval* |
