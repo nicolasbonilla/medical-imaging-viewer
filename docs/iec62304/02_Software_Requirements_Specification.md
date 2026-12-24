@@ -620,7 +620,8 @@ REQ-SAFE-065 (Addendum J) is extended: the statements of the Research page shall
 study's manuscript and shall not go beyond it. In particular the page (a) shall name no cause for a difference that the
 study's design cannot attribute; (b) shall report an independent test with the criteria it did not meet as well as those it
 met; (c) shall give, wherever it states a gain in healthy people, the cost in people with MS; (d) shall state the licence and
-the origin of the data actually used. Verification: UT-RC139. Hazards: HAZ-008, HAZ-026 (RC-139).
+the origin of the data actually used; (e) shall give the order of a plan, its images and its count as the study's public
+record gives it. Verification: UT-RC139. Hazards: HAZ-008, HAZ-026 (RC-139).
 
 *End of Software Requirements Specification*
 

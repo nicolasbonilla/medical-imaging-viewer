@@ -1,14 +1,14 @@
 {
-  "executed": "2026-12-23T23:12:34",
-  "tree": "042598678269cfc413114428c67b650e900040f2",
+  "executed": "2026-12-24T11:35:23",
+  "tree": "ee1a244f0ef8a13a7907bf4268a44aceb5349da2",
   "method": "one mutation at a time; each anchor asserted to occur exactly once (LF text); the bound test files of the mutated control run (frontend vitest, threads pool; backend pytest offline per PRB-002); original bytes restored after each mutation, on exit and on signals, and verified at the end; the baseline must pass first",
   "hash_basis": "sha256 of the UTF-8 text with LF line endings",
   "class_c_files_mutated": [],
   "source_sha256": {
-    "frontend/src/pages/ResearchPage.tsx": "1c70f1ce64c11849f0b669ded5de7ea249ca39d37ee3727dd8563b110d44f1ff"
+    "frontend/src/pages/ResearchPage.tsx": "701df63e807804e52742d3f5012cec06fed24cfe12ca41ac18134f3821e747df"
   },
   "test_sha256": {
-    "frontend/src/pages/ResearchPage.rc139.test.tsx": "6917f5c4cfc89fed364f32922794c0c26d777f68943dd6a9ad02657a5d255ca9"
+    "frontend/src/pages/ResearchPage.rc139.test.tsx": "1d953a17a21ebdfa602ea0ec522af6a7cce30ae28056d2100b63d966c3ec8045"
   },
   "tests": [
     "frontend/src/pages/ResearchPage.rc139.test.tsx"
@@ -16,7 +16,7 @@
   "baseline": {
     "exit": 0,
     "failed": 0,
-    "passed": 7,
+    "passed": 8,
     "errors": 0,
     "failing_tests": []
   },
@@ -24,7 +24,7 @@
     "RC139_M4_cause_claimed": {
       "exit": 1,
       "failed": 1,
-      "passed": 6,
+      "passed": 7,
       "errors": 0,
       "failing_tests": [
         "rc139 prb039 names no cause for the difference between the two sites and says that age counts"
@@ -34,13 +34,13 @@
         "frontend/src/pages/ResearchPage.rc139.test.tsx"
       ],
       "applied": true,
-      "executed": "2026-12-23T23:15:28",
+      "executed": "2026-12-24T11:35:40",
       "detected": true
     },
     "RC139_M5_unmet_criteria_left_out": {
       "exit": 1,
       "failed": 1,
-      "passed": 6,
+      "passed": 7,
       "errors": 0,
       "failing_tests": [
         "rc139 prb039 gives the independent test with the criteria it did not meet"
@@ -50,13 +50,13 @@
         "frontend/src/pages/ResearchPage.rc139.test.tsx"
       ],
       "applied": true,
-      "executed": "2026-12-23T23:16:34",
+      "executed": "2026-12-24T11:35:47",
       "detected": true
     },
     "RC139_M6_cost_in_ms_left_out": {
       "exit": 1,
       "failed": 1,
-      "passed": 6,
+      "passed": 7,
       "errors": 0,
       "failing_tests": [
         "rc139 prb039 states the cost in people with MS wherever it states the gain in healthy adults"
@@ -66,13 +66,13 @@
         "frontend/src/pages/ResearchPage.rc139.test.tsx"
       ],
       "applied": true,
-      "executed": "2026-12-23T23:17:10",
+      "executed": "2026-12-24T11:35:55",
       "detected": true
     },
     "RC139_M7_old_comparison": {
       "exit": 1,
       "failed": 1,
-      "passed": 6,
+      "passed": 7,
       "errors": 0,
       "failing_tests": [
         "rc139 prb039 compares the application with the study on the cases of the current manuscript"
@@ -82,20 +82,36 @@
         "frontend/src/pages/ResearchPage.rc139.test.tsx"
       ],
       "applied": true,
-      "executed": "2026-12-23T23:17:46",
+      "executed": "2026-12-24T11:36:02",
+      "detected": true
+    },
+    "RC139_M8_plan_misdated": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 7,
+      "errors": 0,
+      "failing_tests": [
+        "rc139 prb039 dates the plans as they were: timestamped before the images, not published before them"
+      ],
+      "reintroduces": "the page says that the plan was published before the images were downloaded, which the study corrected in public",
+      "tests": [
+        "frontend/src/pages/ResearchPage.rc139.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-24T11:36:11",
       "detected": true
     }
   },
   "restored": {
     "exit": 0,
     "failed": 0,
-    "passed": 7,
+    "passed": 8,
     "errors": 0,
     "failing_tests": []
   },
   "summary": {
-    "mutations": 4,
-    "detected": 4,
+    "mutations": 5,
+    "detected": 5,
     "undetected": []
   }
 }

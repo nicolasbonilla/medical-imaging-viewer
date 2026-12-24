@@ -1719,8 +1719,8 @@ extended).*
 | (bt) The page that explains the review zones claims more than the study shows (a cause for the difference between sites, a confirmation without its unmet criteria), and a reader trusts the zones, or a scanner, more than the evidence allows | HAZ-008, HAZ-026 | PRB-039: the published page compared with the manuscript, its supplement and the result files | RC-139, extended |
 
 RC-139 is extended *(information for safety)*: the page names no cause for the difference between the sites, gives the
-independent test with the two criteria it did not meet, and states the cost in people with MS beside the gain in healthy
-adults; tests in `ResearchPage.rc139.test.tsx`, negative controls RC139_M4 .. RC139_M8. Severity, probability and
+independent test with the two criteria it did not meet, states the cost in people with MS beside the gain in healthy
+adults, and dates the plan as the study's public record dates it; tests in `ResearchPage.rc139.test.tsx`, negative controls RC139_M4 .. RC139_M8. Severity, probability and
 acceptability of HAZ-008 and HAZ-026 are not changed. No calculation, label or count of the application changed.
 
 *End of Risk Management File*
