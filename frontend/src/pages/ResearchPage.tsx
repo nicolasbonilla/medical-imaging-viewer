@@ -17,7 +17,7 @@ const FINDINGS: Array<{ value: string; text: string }> = [
   { value: '58%', text: 'of 147 healthy adults younger than 50 met the brain dissemination-in-space pattern on unreviewed FLAMeS lesion maps; all five public tools exceeded the 12% margin, taken from a published blinded reading of 82 healthy controls.' },
   { value: '27% vs 89%', text: 'at two sites in adults younger than 50 (18 of 68 vs 24 of 28 at ages 19–30). Each site had its own scanner, sequence and people, so this comparison cannot tell which of them made the difference. Age counts too: at the first site, all 28 adults aged 55 to 75 met the pattern.' },
   { value: '2 zones', text: 'the frontal horn caps and the posterior periventricular white matter held 62% of the marks in healthy adults younger than 50 (44% in an independent data set), but also about one in five lesions (21.5%) in the expert segmentations of 53 people with MS.' },
-  { value: '58% → 16%', text: 'healthy adults younger than 50 with the pattern when the two zones were set aside (post hoc rule); of the 53 MSLesSeg people with MS, 42 still met it, down from 49. In open data new to the study, under a plan published before those images were downloaded, the proportion fell from 49% to 9% in 76 healthy controls, and 16 of 20 people with MS still met the pattern, down from 20. The main criterion of that plan was met; its two secondary criteria were not.' },
+  { value: '58% → 16%', text: 'healthy adults younger than 50 with the pattern when the two zones were set aside (post hoc rule); of the 53 MSLesSeg people with MS, 42 still met it, down from 49. In open data new to the study, under a plan timestamped before those images were downloaded, the proportion fell from 49% to 9% in 76 healthy controls, and 16 of 20 people with MS still met the pattern, down from 20. The main criterion of that plan was met; its two secondary criteria were not.' },
 ];
 
 export default function ResearchPage() {
@@ -37,7 +37,7 @@ export default function ResearchPage() {
           <h1 style={{ fontSize: 22, fontWeight: 700 }}>{t('research.heading', 'The research behind MSTool-AI')}</h1>
         </div>
         <p className="text-gray-400 mb-8" style={{ fontSize: 14, maxWidth: 760 }}>
-          {t('research.intro', 'Each study below used open data and a protocol that was published and timestamped before any cohort image was downloaded. What a study found is applied in the application, and the application is tested against the study code.')}
+          {t('research.intro', 'Each study below used open data and a protocol that was published and timestamped before any image of the people analyzed was downloaded. What a study found is applied in the application, and the application is tested against the study code.')}
         </p>
 
         <section id="p1" className={card} style={{ background: '#11141A' }} aria-labelledby="p1-title">
@@ -50,7 +50,7 @@ export default function ResearchPage() {
             </span>
           </div>
           <h2 id="p1-title" style={{ fontSize: 18, fontWeight: 700, lineHeight: 1.3 }}>
-            Automated multiple sclerosis lesion maps in healthy adults: dissemination in space across sites and scanners
+            Unreviewed automated lesion segmentation and the 2024 McDonald criteria for multiple sclerosis: dissemination in space in healthy adults
           </h2>
           <p className="text-gray-400 mt-1" style={{ fontSize: 13 }}>Nicolás Bonilla Vargas, MSc · Daita AI, Munich, Germany</p>
 

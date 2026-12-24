@@ -32,6 +32,9 @@ M = {  # name: ([(file, anchor, replacement)], what it re-introduces, [bound tes
     "RC139_M7_old_comparison": (
         [(RS, "in 4,790 automatic marks and expert-marked lesions from 339 scans", "in 9,203 lesions from 352 scans")],
         "the comparison of the application with the study counts the data of the withdrawn confirmation", [TEST]),
+    "RC139_M8_plan_misdated": (
+        [(RS, "under a plan timestamped before those images were downloaded", "under a plan published before those images were downloaded")],
+        "the page says that the plan was published before the images were downloaded, which the study corrected in public", [TEST]),
 }
 
 if __name__ == "__main__":

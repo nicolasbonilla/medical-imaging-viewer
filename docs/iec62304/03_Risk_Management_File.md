@@ -1720,7 +1720,7 @@ extended).*
 
 RC-139 is extended *(information for safety)*: the page names no cause for the difference between the sites, gives the
 independent test with the two criteria it did not meet, and states the cost in people with MS beside the gain in healthy
-adults; tests in `ResearchPage.rc139.test.tsx`, negative controls RC139_M4 .. RC139_M7. Severity, probability and
+adults; tests in `ResearchPage.rc139.test.tsx`, negative controls RC139_M4 .. RC139_M8. Severity, probability and
 acceptability of HAZ-008 and HAZ-026 are not changed. No calculation, label or count of the application changed.
 
 *End of Risk Management File*

@@ -58,11 +58,11 @@ Version 3 built 2026-11-19 (NEJM AI submission after paper 1's DOI and the owner
 | 2.8 | v4 (registered; provisional, 4 models): with the unreviewed draft, MSTool-AI's assistant, holding the per-lesion regions of the automatic marking, suggested MS in 21-26% of healthy people under 50 although the DIS block said "not evaluated" (registered rule F4: > 5%) | No region reaches the assistant before a radiologist has confirmed the classified segmentation; counts and volumes only; fail closed | this change (branch `feat/p2-f3-f4-region-qualifier`) | RC-141, REQ-SAFE-066 (SRS/RMF Addendum K) |
 | 2.9 | v4: after a confirmation without edits, unqualified code-written region lines made 27.6% of the production model's reports for 297 people without MS suggest MS (registered rule F3: > 3%). This is the rule (c) region line that 2.7 left as a factual list; it is changed now because the change and its rule were registered before the v4 study, not tuned to its data | The region line states in its own sentence that the counts are a count of lesion locations, not the diagnostic criteria and not evidence of multiple sclerosis | this change (branch `feat/p2-f3-f4-region-qualifier`) | RC-142, REQ-SAFE-067 (SRS/RMF Addendum K) |
 
-## Independent paper 1 — "Automated multiple sclerosis lesion maps in healthy adults: dissemination in space across sites and scanners" (working title)
+## Independent paper 1 — "Unreviewed automated lesion segmentation and the 2024 McDonald criteria for multiple sclerosis: dissemination in space in healthy adults"
 
 **Status 2026-12-23: MANUSCRIPT, NOT PEER REVIEWED** (target Journal of Neurology; not submitted). Protocol v6 timestamped
-2026-11-27 before any cohort image was downloaded; public repository github.com/nicolasbonilla/flair-volunteers-protocol.
-The post hoc zone rule was tested on open data new to the study under a plan published before those images were downloaded
+2026-11-27 before any image of the people analyzed was downloaded; public repository github.com/nicolasbonilla/flair-volunteers-protocol.
+The post hoc zone rule was tested on open data new to the study under a plan timestamped before those images were downloaded
 (results 2026-12-08): main criterion met, both secondary criteria not met. The earlier confirmation of 2026-12-04 was
 withdrawn on 2026-12-05 and none of its numbers is used. PRB-033: (a) numbers shown in the product come only from CC0 data and
 MSLesSeg (CC BY 4.0); (b) the zone finding was seen again in independent data, with a smaller share of the marks (44% against

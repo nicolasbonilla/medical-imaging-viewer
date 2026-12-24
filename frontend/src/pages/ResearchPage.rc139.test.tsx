@@ -58,6 +58,13 @@ describe('ResearchPage (RC-139)', () => {
     expect(text).toMatch(/16 of 20 people with MS still met the pattern, down from 20/i);
   });
 
+  it('rc139 prb039 dates the plans as they were: timestamped before the images, not published before them', () => {
+    const text = page();
+    expect(text).toMatch(/under a plan timestamped before those images were downloaded/i);
+    expect(text).toMatch(/before any image of the people analyzed was downloaded/i);
+    expect(text).not.toMatch(/plan published before those images|before any cohort image/i);
+  });
+
   it('rc139 prb039 compares the application with the study on the cases of the current manuscript', () => {
     const text = screen.queryByTestId('equivalence')?.textContent ?? page();
     expect(text).toMatch(/4,790 automatic marks and expert-marked lesions from 339 scans/i);
