@@ -15,15 +15,20 @@ app count every lesion marked, also in a segmentation confirmed without looking.
 Real routes and the real SegmentationService with the datastore stubbed (PRB-002: nothing reaches a store or a cloud
 service). Negative controls: scripts/safety/prb040_negative_controls.py.
 """
+import json
+
 import numpy as np
 import pytest
 
 from app.models.schemas import ClinicianReview, ClinicianReviewEvent, LabelInfo
 from app.services import dis_review_gate as gate
+from app.services import verified_report as VR
 from tests.unit.test_prb003_dis_requires_confirmed_segmentation import (  # noqa: F401  (fixture)
-    CONCLUSION_KEYS, D, FILE, H, W, _assert_not_evaluated, _classification, _clinician_review, _dis, _drawn, _seed,
-    _service, _sha, client_for,
+    D, FILE, H, W, _assert_not_evaluated, _clinician_review, _dis, _drawn, _seed, _service, _sha, client_for,
 )
+from tests.unit.test_prb003_review1_findings import _report, e2e  # noqa: F401  (fixture)
+from tests.unit.test_rc134_dis_interpretation import LESIONS, _answer
+from tests.unit.test_rc141_rc142_paper2_f3_f4 import _no_region_anywhere, _run, ms_server  # noqa: F401  (fixture)
 
 SPACING = (3.0, 1.0, 1.0)            # that of `_Storage`: voxels of 3 mm³
 
@@ -501,3 +506,190 @@ def test_rc169_classifying_again_counts_the_typical_lesions_only(client_for, mon
     assert _count(stored, "Infratentorial", "confirmed_lesion_count") == 1
     assert [les["first_voxel"] for les in stored["typical_lesions"]] == [PV_BIG]
     assert stored["regions_without_typical_lesion"] == [2, 3]
+
+
+# ──────────────────────────────────────────────────────────── the report: numbers only, and in every language
+def _counted(*pairs):
+    """`region_details` as the DIS route gives it: (judged typical, that could count) for each region."""
+    return {name: {"region_id": i, "present": bool(typical), "qualifying_lesion_count": typical,
+                   "confirmed_lesion_count": could_count, "below_size_lesion_count": 0, "voxel_count": 977}
+            for i, (name, (typical, could_count)) in enumerate(
+                zip(("Periventricular", "Juxtacortical", "Infratentorial"), pairs), start=1)}
+
+
+def _evaluated(details, met, **more):
+    return {"evaluation_status": "evaluated", "dis_met": met, "total_dis_regions": 5, "region_details": details,
+            "regions_with_lesions": sum(d["present"] for d in details.values()), **more}
+
+
+def _view(dis, lang, lesion_analysis=True):
+    """The record of a report request, through the two projections the route applies (rendered part, RC-064)."""
+    request = {"dis_assessment": dis, **({"lesion_analysis": dict(LESIONS)} if lesion_analysis else {})}
+    findings, volumetry, _not_included = VR.rendered_request(request, None)
+    payload = VR.provider_payload(findings, volumetry)
+    return VR.build_view(payload.findings, payload.volumetry, lang)
+
+
+TYPICAL_LINES = {
+    "en": ("Lesions judged typical by the radiologist (no other lesion counts for this result): 3 in the periventricular "
+           "region, none in the juxtacortical region.", "Regions without any lesion that can count: infratentorial."),
+    "es": ("Lesiones que el radiólogo juzgó típicas (no cuenta ninguna otra para este resultado): 3 en la región "
+           "periventricular, ninguna en la región yuxtacortical.",
+           "Regiones sin ninguna lesión que pueda contar: infratentorial."),
+    "de": ("Radiologisch als typisch beurteilte Läsionen (andere zählen für dieses Ergebnis nicht): 3 in der "
+           "periventrikulären Region, keine in der juxtakortikalen Region.",
+           "Regionen ohne eine Läsion, die zählen kann: infratentoriell."),
+}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("lesion_analysis", [True, False], ids=["with-lesions", "dis-only"])
+@pytest.mark.parametrize("lang", ["en", "es", "de"])
+def test_rc169_the_report_says_how_many_lesions_of_each_region_were_judged_typical(lang, lesion_analysis):
+    """"None" is the radiologist's statement; a region where no lesion could count is named apart. The lines pass the
+    frozen claim check of the whole report (RC-103), also without a lesion analysis."""
+    view = _view(_evaluated(_counted((3, 5), (0, 2), (0, 0)), met=False), lang, lesion_analysis)
+    assert view["dis"]["typical_lesions"] == {"Periventricular": 3, "Juxtacortical": 0}
+    assert view["dis"]["regions_without_a_lesion_that_can_count"] == ["Infratentorial"]
+    findings, _comparison, impression, _limitations = VR.skeleton(view, lang)
+    for line in TYPICAL_LINES[lang]:
+        assert line in findings and line not in impression
+    assembled, fails = VR.check(view, lang, _answer(lang))
+    assert fails == [], fails
+    assert all(line in assembled for line in TYPICAL_LINES[lang])
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("lang,judged", [("en", "judged typical"), ("es", "juzgó típicas"), ("de", "als typisch beurteilt")])
+def test_rc169_every_text_of_an_evaluated_result_says_which_lesions_count(lang, judged):
+    t = VR.T[lang]
+    for text in (t["dis_ev"], t["dis_ev_met"], t["dis_ev_nc"], t["dis_ev_nc_met"], VR.DIS_INTERPRETATION[lang],
+                 VR.DIS_INTERPRETATION_NOT_MET[lang]):
+        assert judged in text, text
+    for met in (True, False):
+        view = _view(_evaluated(_counted((3, 5), (1, 2) if met else (0, 2), (0, 0)), met=met), lang)
+        findings, _comparison, impression, _limitations = VR.skeleton(view, lang)
+        assert any(judged in x and "3" in x for x in findings) and judged in " ".join(impression)
+        assert "judged typical" in view["dis"]["rule"] and "judged typical" in view["dis"]["interpretation"]
+
+
+@pytest.mark.unit
+def test_rc169_a_missing_count_is_not_computed_and_a_block_without_counts_has_no_line():
+    details = _counted((2, 2), (1, 1), (0, 0))
+    details["Juxtacortical"]["qualifying_lesion_count"] = "many"
+    findings = VR.skeleton(_view(_evaluated(details, met=True), "en"), "en")[0]
+    line = next(x for x in findings if x.startswith("Lesions judged typical by the radiologist ("))
+    assert line.endswith(": 2 in the periventricular region, not computed in the juxtacortical region.")
+    bare = {name: {"present": d["present"]} for name, d in details.items()}
+    view = _view(_evaluated(bare, met=True), "en")
+    assert "typical_lesions" not in view["dis"] and "regions_without_a_lesion_that_can_count" not in view["dis"]
+    assert not any(x.startswith(("Lesions judged typical by the radiologist (", "Regions without any"))
+                   for x in VR.skeleton(view, "en")[0])
+
+
+@pytest.mark.unit
+def test_rc169_no_lesion_number_slice_or_position_reaches_the_report_service():
+    """RC-064: the judged lesions travel as numbers per region, never as lesions."""
+    lesion = {"lesion": 41, "small_component": False, "slice": 97, "first_voxel": [97, 113, 131], "voxels": 853,
+              "region": 1, "region_name": "Periventricular"}
+    dis = _evaluated(_counted((1, 1), (0, 0), (0, 0)), met=False, typical_lesions=[lesion],
+                     regions_without_typical_lesion=[2], regions={"dis_lesions": [lesion]})
+    findings, volumetry, _not_included = VR.rendered_request({"dis_assessment": dis}, None)
+    assert set(findings["dis_assessment"]) == {"evaluation_status", "dis_met", "regions_with_lesions", "region_details"}
+    sent = json.dumps(VR.provider_payload(findings, volumetry).findings) + VR.first_user_message(_view(dis, "en"), "en")
+    for value in ("41", "97", "113", "131", "853", "977", "first_voxel", "slice\""):
+        assert value not in sent, value
+
+
+@pytest.mark.unit
+def test_rc169_the_words_of_the_new_lines_are_device_words():
+    """RC-065: every branch of the text the device writes is in the synthetic records its word list is built from."""
+    from app.services.brain_report_service import fixed_prompt_words
+    from app.services.report_payload_guard import words_of
+    for lang, t in ((lang, VR.T[lang]) for lang in VR.LANGUAGES):
+        shapes = [_counted((3, 5), (0, 2), (0, 0)), _counted((0, 0), (1, 1), (None, 1)), _counted((0, 0), (0, 0), (2, 2))]
+        lines = [x for details in shapes for x in VR._typical_lines(_view(_evaluated(details, met=False), lang)["dis"], t)]
+        words = {w for line in lines for w in words_of(line) if not w.isdigit()}
+        assert len(lines) == 6 and words <= fixed_prompt_words(), (lang, words - fixed_prompt_words())
+
+
+@pytest.mark.unit
+def test_rc169_the_report_of_a_confirmed_segmentation_states_the_judgement(e2e):
+    """End to end: the real route, the real report service (only the model provider is replaced)."""
+    client, svc, provider, _authorized = e2e
+    mask = _lesions_mask()
+    entry = _seed(svc, mask=mask)
+    entry["metadata"].analysis_data = {"classification": {"method": "msmask", **gate.classification_record(mask, SPACING)}}
+    stored = _clinician_review(_sha(mask))
+    stored["typical_lesions"] = [{"first_voxel": PV_BIG, "region": 1}, {"first_voxel": JC, "region": 2}]
+    stored["regions_without_typical_lesion"] = [3]
+    entry["metadata"].clinician_review = ClinicianReview(**stored)
+    r = _report(client)
+    assert r.status_code == 200, r.text[:300]
+    line = ("Lesions judged typical by the radiologist (no other lesion counts for this result): 1 in the periventricular "
+            "region, 1 in the juxtacortical region, none in the infratentorial region.")
+    assert line in r.json()["content"]
+    prompt = provider.calls[0]["messages"][0]["content"]
+    record = json.loads(prompt.split("```json\n", 1)[1].split("\n```", 1)[0])
+    assert record["dis"]["typical_lesions"] == {"Periventricular": 1, "Juxtacortical": 1, "Infratentorial": 0}
+    assert record["dis"]["brain_regions_with_lesions"] == 2 and "first_voxel" not in prompt
+
+
+# ───────────────────────────────────────────────────────────── the assistant: tied to the same state (RC-141)
+def _assistant_on(ms_server, monkeypatch, client):
+    """The assistant's tools reading the real routes."""
+    async def api_get(path, params=None):
+        r = client.get(f"/api/v1{path}", params=params)
+        assert r.status_code == 200, r.text[:300]
+        return r.json()
+    monkeypatch.setattr(ms_server, "api_get", api_get)
+    return {name: _run(getattr(ms_server, name)("seg-1"))
+            for name in ("get_region_classification", "summarize_dis_items", "analyze_lesions")}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("confirmed_before_the_rule", [True, False])
+def test_rc169_without_a_judgement_the_assistant_receives_no_region_of_any_lesion(
+        client_for, ms_server, monkeypatch, confirmed_before_the_rule):
+    """The DIS state lists the lesions to judge, with their region, for the radiologist's screen: until the
+    judgement is recorded none of it reaches the assistant."""
+    svc, entry = _classified()
+    if confirmed_before_the_rule:
+        old = _clinician_review(_sha(entry["masks_3d"]))
+        del old["typical_lesions"], old["regions_without_typical_lesion"]
+        entry["metadata"].clinician_review = ClinicianReview(**old)
+    client = client_for(svc)
+    assert len(_dis(client)["regions"]["dis_lesions"]) == 4
+    out = _assistant_on(ms_server, monkeypatch, client)
+    assert out["get_region_classification"]["classification"] is None
+    assert out["get_region_classification"]["withheld"] is True
+    dis = out["summarize_dis_items"]["dis_assessment"]
+    assert dis["evaluation_status"] == "not_evaluated" and "dis_interpretation" not in out["summarize_dis_items"]
+    assert dis["not_evaluated_reason"] == ("lesions_not_judged" if confirmed_before_the_rule
+                                           else "segmentation_not_confirmed")
+    for answer in out.values():
+        assert _no_region_anywhere(answer) and "Infratentorial" not in repr(answer)
+        assert "dis_lesions" not in repr(answer)
+
+
+@pytest.mark.unit
+def test_rc169_with_the_judgement_the_assistant_receives_the_typical_lesions(client_for, ms_server, monkeypatch):
+    svc, entry = _classified()
+    client = client_for(svc)
+    assert _confirm(client, entry, [PV_BIG, JC], [3]).status_code == 200
+    out = _assistant_on(ms_server, monkeypatch, client)
+    summary = out["summarize_dis_items"]
+    assert [les["first_voxel"] for les in summary["dis_assessment"]["typical_lesions"]] == [PV_BIG, JC]
+    assert summary["dis_assessment"]["regions_without_typical_lesion"] == [3]
+    assert summary["dis_interpretation"] == VR.DIS_INTERPRETATION["en"]
+    assert out["get_region_classification"]["classification"] is not None
+    assert out["analyze_lesions"]["region_status"]["confirmed"] is True
+
+
+@pytest.mark.unit
+def test_rc169_the_assistant_is_told_which_lesions_the_rule_counts(ms_server):
+    for text in (ms_server.mcp.instructions, ms_server.summarize_dis_items.__doc__, ms_server.ms_review_workflow()):
+        words = " ".join(text.split())
+        assert "RC-169" in words and "judged typical of multiple sclerosis, one by one" in words, words[:200]
+    assert "never judge a lesion typical or atypical yourself" in " ".join(ms_server.mcp.instructions.split())
+    assert "only those count" in ms_server.NOT_EVALUATED_DIS_MESSAGE
