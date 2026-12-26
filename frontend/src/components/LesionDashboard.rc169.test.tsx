@@ -146,6 +146,23 @@ describe('RC-169: the lesions that can count are listed by region, nothing judge
     for (const box of within(await screen.findByTestId('dis-lesions-to-judge')).getAllByRole('checkbox')) expect(box).toBeDisabled();
   });
 
+  it('rc169 while the segmentation is open but not drawn, the card says which view to use', async () => {
+    seed('seg-1', null);
+    show();
+    expect(await screen.findByTestId('dis-judge-not-drawn')).toHaveTextContent(/Switch to the Standard view .* with Segmentation mode on/);
+    act(() => { seed('seg-1', 'seg-1'); });
+    await waitFor(() => expect(screen.queryByTestId('dis-judge-not-drawn')).not.toBeInTheDocument());
+    expect(screen.getByTestId('dis-lesions-to-judge')).toBeInTheDocument();
+  });
+
+  it('rc169 while the segmentation is not open, the card asks to open it', async () => {
+    seed('seg-2', 'seg-2');
+    show();
+    expect(await screen.findByTestId('dis-lesions-to-judge')).toBeInTheDocument();
+    expect(screen.getByTestId('dis-open-to-confirm')).toBeInTheDocument();
+    expect(screen.queryByTestId('dis-judge-not-drawn')).not.toBeInTheDocument();
+  });
+
   it('rc169 more lesions than the list holds, or a size that was not checked, is said', async () => {
     getDISAssessment.mockResolvedValue(pending({ dis_lesion_counts: counts(57, 1, 0, 40), dis_lesions_size_checked: false }));
     show();

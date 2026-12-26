@@ -1146,6 +1146,12 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                     <p className="font-semibold">
                       {t('disReview.judgeTitle', 'Only lesions typical of multiple sclerosis count toward dissemination in space. In each region, open the lesions and tick the typical ones, or state that none of them is typical:')}
                     </p>
+                    {/* Confirm is off until the judgement is complete, so the reason why nothing can be ticked is said here */}
+                    {isOpen && !drawnOnScreen && (
+                      <p className="text-amber-300" data-testid="dis-judge-not-drawn">
+                        {t('disReview.undrawnNotOnScreen', 'The view on screen does not draw this segmentation with its region labels. Switch to the Standard view (2D, one panel) with Segmentation mode on to confirm.')}
+                      </p>
+                    )}
                     {pendingRegions?.dis_lesions_size_checked === false && (
                       <p className="text-amber-300" data-testid="dis-judge-size-not-checked">
                         {t('disReview.judgeSizeNotChecked', 'The size of these lesions was not checked (the regions were classified before this check existed): a lesion under 3 mm does not count, even when it is ticked. A new region classification checks it.')}
