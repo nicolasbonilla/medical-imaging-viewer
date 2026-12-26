@@ -1,6 +1,6 @@
 # MSTool-AI: Instructions for Use
 
-**Document ID**: IFU-001 | **Version**: 1.2 | **Date**: September 28, 2026
+**Document ID**: IFU-001 | **Version**: 1.3 DRAFT (*pending owner approval*; in force: 1.2, September 28, 2026) | **Date**: December 26, 2026
 **Standard**: EU MDR 2017/745 Annex I Chapter III, EN ISO 20417:2021
 
 ---
@@ -10,6 +10,7 @@
 | 1.0 | 2026-04-12 | Development Team | — | Initial release |
 | 1.1 | 2026-09-28 | Development Team | — | MAGNIMS region classification: no per-lesion confidence is reported; region evidence and the "No WM zone — DWM by default" warning described (HAZ-005, REQ-SAFE-010 amended, RC-010 (amended)) |
 | 1.2 | 2026-09-28 | Development Team | N. G. Bonilla Vargas — approved 2026-10-17 (PR #43) | CAPA-006, HAZ-005: Section 10.3 method description corrected. Versions 1.0–1.1 stated distance thresholds of 3 mm (PV), 4 mm (JC) and 3 mm (IT) and a two-tier cascade (parcellation, geometric fallback). These were wrong when this document was issued and are withdrawn. The code applied 3.0/4.0/3.0 mm only in commit cf780f4 (2026-02-22, with a Harvard-Oxford zone map); commit 67fa336 (2026-02-28) changed it to 1.5 mm and added the MSMask atlas, and the four-path order dates from commit a637cdf (2026-03-14). Version 1.0 of this document was issued on 2026-04-12 (commit 9ac536d) already stating 3/4/3 mm, six weeks after the code had moved to 1.5 mm and on the day the DDS was issued stating 1.5 mm: the labelling had not been reviewed against the code or the DDS. The 3/4/3 mm values were never published MAGNIMS thresholds. Section 10.3 now gives: (a) the MAGNIMS contact criterion and the priority used by each path; (b) the four classification paths in the order used, including that the LST-AI path copies LST-AI's zones voxel by voxel with no contact rule and no priority; (c) the parcellation test (a whole-brain FreeSurfer-label parcellation of the same image) and the limits of the 1.5 mm rule; (d) the five MNI grid conditions of the atlas path and the limits of that check; (e) the geometric path's preconditions; (f) the on-screen warnings; (g) the difference between a refusal and an internal error. It also gives the figures of the misalignment experiment. Spinal cord and optic nerve: "not evaluated from the images". Section 6.1: replaced sentence marked; bullet on MNI-registered images added. Sections 9.3 and 10.1: SynthSeg "disabled by default (not enabled by the deployment pipeline)"; "Segmentation model hosted on Google Vertex AI" withdrawn. MNI and LST-AI added to Section 11 |
+| 1.3 (draft) | 2026-12-26 | Development Team | *pending owner approval* | §9.4: how a DIS result is obtained. It needs the regions classified, the lesions that can count judged one by one by a radiologist (only those typical of multiple sclerosis count) and the segmentation confirmed (REQ-SAFE-038, REQ-SAFE-039, REQ-SAFE-087; PRB-040). The confirmation, in force since 2026-10-30, was not described here |
 
 ---
 
@@ -164,8 +165,13 @@ The standard clinical workflow follows these steps:
 2. Click "Analyze Lesions" to run connected-component analysis
 3. Click "Auto-Classify Regions" to apply MAGNIMS region classification
 4. Review the region assigned to each lesion and its evidence (see Section 10.3). Any lesion marked **"No WM zone — DWM by default"** must have its location verified on the images.
-5. Review DIS (Dissemination in Space) assessment only after the lesion locations it depends on have been verified
-6. For longitudinal studies: select baseline and follow-up segmentations for comparison
+5. Dissemination in Space (DIS) is shown as **not evaluated** until a radiologist has done the following, with the segmentation open, drawn in the Standard view and saved:
+   - In each region (periventricular, juxtacortical, infratentorial), open the slice of the lesions listed on the DIS card and tick **"typical of MS"** beside those that are typical of multiple sclerosis, or state that **none of the lesions of that region is typical**. The card lists the lesions that can count: at least 3 mm in their largest extent, the 40 largest of each region.
+   - Press **"I have checked every lesion and region — confirm this segmentation"** and read the summary before accepting it. By confirming, the radiologist takes responsibility for the lesions, for their regions and for which of them are typical.
+6. Read the DIS result with its limits. It counts only the locations of the lesions judged typical. It is not the full diagnostic criteria: the spinal cord and the optic nerve are not assessed on the images, and age and vascular risk are not taken into account. A result that is met is not evidence of multiple sclerosis without a physician's review of the case as a whole; a result that is not met does not exclude multiple sclerosis.
+7. To correct the judgement, press **"Judge the lesions again"** on the result. Any change of the lesions or of their regions asks for a new confirmation. If a confirmation ends in an error, look at the card before trying again: it reads what is stored and shows that.
+8. If the classification card says that the segmentation or the record of the classification **was not stored**, classify the regions again before going on.
+9. For longitudinal studies: select baseline and follow-up segmentations for comparison
 
 ### 9.5 Step 4: Brain Volumetry
 

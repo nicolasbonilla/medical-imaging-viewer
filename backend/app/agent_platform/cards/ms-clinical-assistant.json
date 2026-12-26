@@ -2,7 +2,7 @@
  "schema": "mstool.agent-card/1",
  "status": "DRAFT, PENDING owner approval (REQ-AGT-005; RC-117; SOUP-AI-002)",
  "agent_id": "ms-clinical-assistant",
- "card_version": "2026-12-16.1",
+ "card_version": "2026-12-26.1",
  "model": {
   "id": null,
   "control": "client",
@@ -182,8 +182,8 @@
    "source": "backend/app/mcp/imaging_server.py"
   },
   "mcp.ms_clinical_server.instructions": {
-   "sha256": "8c2dfd850619d5ab32f085e293f71b8acf277ec9ca0df0997638bedbeab50c9b",
-   "chars": 3835,
+   "sha256": "b401475935ee680c66417f4ae223b2b2519c7874170f856c8bbd9102f0c932a0",
+   "chars": 4281,
    "source": "backend/app/mcp/ms_clinical_server.py"
   },
   "mcp.ms_clinical_server.resource[prompts://ms-longitudinal-workflow]": {
@@ -192,8 +192,8 @@
    "source": "backend/app/mcp/ms_clinical_server.py"
   },
   "mcp.ms_clinical_server.resource[prompts://ms-review-workflow]": {
-   "sha256": "041ab5a7280184e9e20b1dfd20a211d8eb38f6be8b42f9a370ab4962ed1ce26a",
-   "chars": 1931,
+   "sha256": "836f6fd4076680420d4fbfd8b57687757b5952444fd5be9c420ebb39759dae1c",
+   "chars": 2101,
    "source": "backend/app/mcp/ms_clinical_server.py"
   },
   "mcp.ms_clinical_server.tool[analyze_lesions].definition": {
@@ -207,8 +207,8 @@
    "source": "backend/app/mcp/ms_clinical_server.py"
   },
   "mcp.ms_clinical_server.tool[get_region_classification].definition": {
-   "sha256": "868a3660fcae5d5f5885cb8dccac2534b2b732b52c045492125362db209b7247",
-   "chars": 1353,
+   "sha256": "4c60a173a2289623c8683008e6796f9cce5f97049ca6fd7b108f34c94b3cf3b4",
+   "chars": 1418,
    "source": "backend/app/mcp/ms_clinical_server.py"
   },
   "mcp.ms_clinical_server.tool[open_study_session].definition": {
@@ -217,8 +217,8 @@
    "source": "backend/app/mcp/ms_clinical_server.py"
   },
   "mcp.ms_clinical_server.tool[summarize_dis_items].definition": {
-   "sha256": "b644acabbfb5bf86f87f47dd0ef0b431353a74b04995f5fe26e3a2a46a586271",
-   "chars": 1331,
+   "sha256": "f45163e8ad351152c6c066a4a2af24c73d848d448d560f5d3471fc583c4adc3c",
+   "chars": 1619,
    "source": "backend/app/mcp/ms_clinical_server.py"
   }
  },
@@ -315,6 +315,12 @@
    "date": "2026-12-16",
    "card_version": "2026-12-16.1",
    "what": "RC-153 (REQ-SAFE-076, PRB-036 F4), DRAFT - PENDING owner approval (PR #95): the longitudinal matching rule is now an overlap fraction of the smaller lesion (was IoU >= 0.3). The measured false-candidate rate (RC-061) was measured on the IoU rule, so current_rule_parameters() no longer equals its asset and assistant_rate_sentence() withholds it: the server instructions now say 'No measured false-candidate rate is available for this rule: treat every candidate as unconfirmed.' instead of quoting the old figure. More conservative wording only: no tool, argument, scope or data path changed. Re-validation for a T-3 change (RVP-AGT-001): R-3 = CI run 49713739581 (only this template reported); A-1..A-3 offline suites in the same run (620 passed); A-4 not applicable (no model change). Template hash refreshed.",
+   "approved_by": null
+  },
+  {
+   "date": "2026-12-26",
+   "card_version": "2026-12-26.1",
+   "what": "RC-169 (REQ-SAFE-087, PRB-040), DRAFT - PENDING owner approval: brain DIS counts only the lesions a radiologist judged typical of multiple sclerosis, one by one, when confirming the segmentation. The instructions, the descriptions of summarize_dis_items and get_region_classification and the review-workflow resource say so, and ask the assistant to report that judgement as the radiologist's and never to judge a lesion typical or atypical itself; dis_interpretation and the 'not evaluated' message say what is counted now. An evaluated DIS block also carries the typical lesions and the regions declared without any. While DIS is not evaluated, its `regions` state (corrections, geometric-fallback regions, the lesions that can count, each with its region) is no longer passed on: RC-141 withheld the regions elsewhere but not there. No tool, argument or scope added; no other data path changed. T-3 change (RVP-AGT-001): the offline suites in CI (A-1 to A-3), the reviews (R-7) and the owner's decision (R-8) are pending; A-4 not applicable (no model change). Template hashes refreshed.",
    "approved_by": null
   }
  ]

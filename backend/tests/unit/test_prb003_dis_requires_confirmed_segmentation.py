@@ -39,6 +39,7 @@ from app.security import get_current_active_user
 from app.security.models import User, UserRole
 import app.security.resource_access as ra
 from app.services.segmentation_service import SegmentationService
+from tests.unit.firestore_rules import refuse_what_firestore_refuses
 
 PID = "11111111-1111-1111-1111-111111111111"
 STUDY = "44444444-4444-4444-4444-444444444444"
@@ -83,12 +84,14 @@ def _prov(**over):
     return AIProvenance(**base)
 
 
-def _clinician_review(mask_sha, by="dr_rev", labels=None):
+def _clinician_review(mask_sha, by="dr_rev", labels=None, mask=None):
     """A clinician confirmation record (RC-071), bound to the mask and the label scheme (review of PR #68).
-    Built as a dict: on the base the field does not exist."""
+    Built as a dict: on the base the field does not exist. PRB-040 (RC-169): the record also says which lesions are
+    typical — here every lesion of `mask` (default `_mask()`), because these tests check another rule."""
     from app.services import dis_review_gate as gate
     return {"reviewed_by": by, "reviewed_by_id": "u-1", "reviewed_at": "2026-10-24T10:00:00Z",
-            "reviewed_mask_sha256": mask_sha, "reviewed_labels_sha256": gate.labels_sha256(labels or MAGNIMS)}
+            "reviewed_mask_sha256": mask_sha, "reviewed_labels_sha256": gate.labels_sha256(labels or MAGNIMS),
+            "typical_lesions": _typical(_mask() if mask is None else mask), "regions_without_typical_lesion": []}
 
 
 def _lesion_regions(mask):
@@ -104,6 +107,18 @@ def _lesion_regions(mask):
     return sorted(out)
 
 
+def _stored_regions(mask):
+    """The same lesions as the classification record stores them (PRB-041: one map per lesion)."""
+    return [{"first": first, "voxels": voxels, "region": region} for first, voxels, region in _lesion_regions(mask)]
+
+
+def _typical(mask):
+    """PRB-040 (RC-169): every lesion of `mask` in the three DIS regions judged typical, as a confirmation stores it
+    (first voxel and region). The judgement itself is tested in test_rc169_typical_lesions.py."""
+    return [{"first_voxel": [int(v) for v in np.unravel_index(first, mask.shape)], "region": region}
+            for first, _voxels, region in _lesion_regions(mask) if region in (1, 2, 3)]
+
+
 def _classification(mask, voxel_volume_mm3=3.0):
     """The record classify-regions stores for the lesions of `mask` (review of PR #68, blocker 1; second review,
     N1: with each lesion's region; third review, m-1: with the voxel volume, default that of `_Storage`).
@@ -112,13 +127,14 @@ def _classification(mask, voxel_volume_mm3=3.0):
     from app.services import dis_review_gate as gate
     return {"classification": {"method": "msmask", "classified_lesion_footprint_sha256": gate.footprint_sha256(mask),
                                "classified_mask_sha256": _sha(mask),
-                               "classified_lesion_regions": _lesion_regions(mask), "lesion_connectivity": 18,
+                               "classified_lesion_regions": _stored_regions(mask), "lesion_connectivity": 18,
                                "voxel_volume_mm3": voxel_volume_mm3}}
 
 
 class _FakeDB:
     """The metadata store: whole-document `set`, and field `update` with an optional update-time precondition
-    (second review of PR #68, N6). `writes` records every write as (kind, document id, data)."""
+    (second review of PR #68, N6). `writes` records every write as (kind, document id, data). It refuses what Firestore
+    refuses (PRB-041)."""
 
     def __init__(self):
         self.docs, self.times, self.writes = {}, {}, []
@@ -141,6 +157,7 @@ class _FakeDB:
 
                 class _D:
                     def set(self, data):
+                        refuse_what_firestore_refuses(data)
                         db.writes.append(("set", doc_id, data))
                         db.docs[doc_id] = data
                         db.times[doc_id] = db.times.get(doc_id, 0) + 1
@@ -154,6 +171,7 @@ class _FakeDB:
                             raise NotFound("no such document")
                         if option is not None and option["last_update_time"] != db.times.get(doc_id):
                             raise FailedPrecondition("the document changed since it was read")
+                        refuse_what_firestore_refuses(data)
                         db.writes.append(("update", doc_id, data))
                         db.docs[doc_id] = {**db.docs[doc_id], **data}
                         db.times[doc_id] = db.times.get(doc_id, 0) + 1
@@ -418,11 +436,19 @@ def _drawn(client, sid="seg-1"):
     return drawn_labels_sha256(stored_labels(labels or []))
 
 
+def _judged(client, sid="seg-1"):
+    """PRB-040 (RC-169): the radiologist marks as typical every lesion the DIS state lists, one by one — the judgement
+    these tests send, because they check another rule (its own tests: test_rc169_typical_lesions.py)."""
+    r = client.get(f"/api/v1/segmentation/{sid}/dis-assessment")
+    listed = ((r.json().get("regions") or {}).get("dis_lesions") or []) if r.status_code == 200 else []
+    return {"typical_lesions": [les["first_voxel"] for les in listed], "regions_without_typical_lesion": []}
+
+
 def _confirm(client, digest, sid="seg-1"):
     # PRB-030: the image the standard 2D view drew under the mask (the segmentation's own image).
     return client.post(f"/api/v1/segmentation/{sid}/review/confirm",
                        json={"mask_sha256": digest, "drawn_labels_sha256": _drawn(client, sid),
-                             "displayed_image_file_id": FILE})
+                             "displayed_image_file_id": FILE, **_judged(client, sid)})
 
 
 @pytest.mark.unit

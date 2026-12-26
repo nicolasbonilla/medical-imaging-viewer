@@ -107,13 +107,21 @@ export const segmentationAPI = {
    * when there are any; second review of PR #68, N1). `onScreen` (next safety round): the digest of the
    * geometric-fallback regions checked one by one (PRB-028, RC-090; 409 without it when the DIS state lists any) and
    * the image under the mask on screen (PRB-030, RC-092; 409 unless on the mask's grid, in the same study).
+   * PRB-040 (RC-169): with the lesions judged typical of multiple sclerosis (first voxels, among the `dis_lesions` of
+   * the DIS state) and the regions declared without any; 409 unless every region with lesions that can count has one or
+   * the other. DIS then counts the typical lesions only.
    */
   async confirmSegmentationReview(
     segmentationId: string,
     maskSha256: string,
     regionCorrectionsSha256: string | null | undefined,
     drawnLabels: ReadonlyArray<Pick<LabelInfo, 'id' | 'name' | 'color'>>,
-    onScreen: { geometricRegionsReviewedSha256?: string | null; displayedImageFileId: string | null },
+    onScreen: {
+      geometricRegionsReviewedSha256?: string | null;
+      displayedImageFileId: string | null;
+      typicalLesions: ReadonlyArray<readonly [number, number, number]>;
+      regionsWithoutTypicalLesion: ReadonlyArray<number>;
+    },
   ): Promise<ClinicianReview> {
     // Release 2026-10-25 (final check of PR #69, R2): the label table the mask was drawn with; the server refuses
     // a confirmation drawn with another table than the stored one.
@@ -123,6 +131,8 @@ export const segmentationAPI = {
       {
         mask_sha256: maskSha256,
         drawn_labels_sha256: drawnLabelsSha256Hex,
+        typical_lesions: onScreen.typicalLesions,
+        regions_without_typical_lesion: onScreen.regionsWithoutTypicalLesion,
         displayed_image_file_id: onScreen.displayedImageFileId,
         ...(regionCorrectionsSha256 ? { region_corrections_sha256: regionCorrectionsSha256 } : {}),
         ...(onScreen.geometricRegionsReviewedSha256

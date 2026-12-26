@@ -3,7 +3,7 @@
 ## IEC 62304 Clause 5.4 — Class C Software Unit Design
 
 **Document ID**: DD-001
-**Version**: 1.4 DRAFT (2026-10-25 — release integration: DD-RPT-001 amended (template variants, order in the route); N. G. Bonilla Vargas — approved 2026-10-30 (PR #72)) — previous: 1.3 DRAFT (2026-10-24 — DD-LES-003 added, DD-LES-002 and DD-RPT-001 annotated, PRB-003 / CAPA-016; N. G. Bonilla Vargas — approved 2026-10-30 (PR #72)), 1.2 DRAFT (2026-10-24 — DD-RPT-001 amended, DD-RPT-002 added, CAPA-014, updated after the second and third reviews and the final check; N. G. Bonilla Vargas — approved 2026-10-30 (PR #72)) — all integrated on `release/owner-signoff-2026-10-25` — last approved: 1.1
+**Version**: 1.5 DRAFT (2026-12-26 — DD-LES-003 amended: the judgement of each lesion, the form of the stored record, PRB-040 / PRB-041; *pending owner approval*) — previous: 1.4 DRAFT (2026-10-25 — release integration: DD-RPT-001 amended (template variants, order in the route); N. G. Bonilla Vargas — approved 2026-10-30 (PR #72)) — previous: 1.3 DRAFT (2026-10-24 — DD-LES-003 added, DD-LES-002 and DD-RPT-001 annotated, PRB-003 / CAPA-016; N. G. Bonilla Vargas — approved 2026-10-30 (PR #72)), 1.2 DRAFT (2026-10-24 — DD-RPT-001 amended, DD-RPT-002 added, CAPA-014, updated after the second and third reviews and the final check; N. G. Bonilla Vargas — approved 2026-10-30 (PR #72)) — all integrated on `release/owner-signoff-2026-10-25` — last approved: 1.1
 **Effective Date**: September 28, 2026 (v1.0: April 12, 2026)
 **Software Safety Class**: IEC 62304 Class C
 
@@ -14,6 +14,7 @@
 | 1.2 (draft) | 2026-10-24 | Development Team | N. G. Bonilla Vargas — approved 2026-10-30 (PR #72) | CAPA-014. DD-RPT-001 amended: its statements that report generation was de-identified and that no name, date of birth or record number reached the provider were not true before CAPA-014 (the clinician's free text and the exact age were sent) — withdrawn. Now (redesign after the review of PR #67): structured payload only, the clinician's text merged by the route, a detection-only check before the call, counts logged. DD-RPT-002 added (`report_payload_guard.py`, RC-064/RC-065). Updated after the second independent review (N1–N10): numbered placeholders and the draft layout, "not available", physical ranges, record-number matching, the device's own words and pairs. Updated after the third review (R1–R4, M2): the patient's own numbers refused in number fields, range exceptions, boxes the model cannot produce, bidirectional controls, cut text marked. Updated after the final check: the entry and the notes as response fields rendered outside Markdown |
 | 1.3 (draft) | 2026-10-24 | Development Team | N. G. Bonilla Vargas — approved 2026-10-30 (PR #72) | PRB-003 / CAPA-016. DD-LES-003 added (`dis_review_gate.py`, RC-070/RC-071: DIS only on a segmentation a radiologist confirmed for its current mask). DD-LES-002: called only after DD-LES-003 (unit unchanged). DD-RPT-001: the DIS block of the prompt passes a result only when it is marked evaluated, otherwise NOT EVALUATED and a rule against deriving DIS; Amended 2026-10-24 after the independent review of PR #68 at 4c601f2: DIS only on MAGNIMS regions assigned by the classification to the current lesions; DIS confirmation for every segmentation (AI drafts after their own review), bound to mask and labels, idempotent, with history, metadata-only, durable; report bound to its own segmentation, no regions and no DIS instruction to the model without an evaluated DIS, model DIS lines replaced; region caveat; notice for lesion-detection tools only; Amended again 2026-10-24 after the second independent review of PR #68 at 29abe29: DD-LES-003 amended (one region per connected lesion, region corrections acknowledged, confirmer name and history by role, review fields written alone, report lesion table on the server, per-sentence model-text check, templates without per-region sections) |
 | 1.4 (draft) | 2026-10-25 | Development Team | N. G. Bonilla Vargas — approved 2026-10-30 (PR #72) | Release integration of PRs #67 and #68 (`release/owner-signoff-2026-10-25`). DD-RPT-001: the provider receives one of the fixed template variants (RC-064 amended, REQ-SEC-021 (f)), chosen on the DIS block of the payload; in the route, PRB-003's output check runs on the model's text before CAPA-014's draft assembly (`draft_parts` / `draft_text`); one `segmentation_id` request field serves both PRs (patient record for the identifier check; DIS state and lesion table derived on the server). Record: `records/releases/RELEASE-2026-10-25_integration_notes.md`. *Amended 2026-10-28 after the independent integration review of PR #69 at 6d1fde2 (`records/releases/RELEASE-2026-10-25_integration_notes.md` §9): DD-RPT-001 — rows without a region and a fixed "regions not confirmed" line when the regions are unconfirmed; format characters removed from the model's text before the DIS output check; `dis_review_gate.is_evaluated` is the one "evaluated" rule; the geometry 422 starts with `GEOMETRY_UNREADABLE_PHRASE`.* *Amended 2026-10-28 after the browser capture session of the release build (`records/releases/RELEASE-2026-10-25_integration_notes.md` §10): classify-regions returns `labels` (the stored scheme) and `removed_small_components` (route-level comparison of the mask before and after; the Class C classifier is unchanged); the viewer store applies the server's labels to what it draws (`applyServerLabels`).* *Amended 2026-10-28 after the second independent review of PR #69 (`records/releases/RELEASE-2026-10-25_integration_notes.md` §11): `utils/drawnLabels.ts` (what the 2D canvas draws, the fallback colour for a value without a label — cyan `#00FFFF`, as #71's `UNLISTED_LABEL_HEX` — the check before a confirmation); the store's `maskValuesCallback` / `maskLabelValues` and its opacity floor when a session is restored; `ViewerApp` opens a segmentation from `getSegmentation()`; `dis_review_gate.regions_state` returns `removed_small_components` for the current lesion footprint only; classify-regions carries an earlier removal forward (`includes_earlier_classifications`); the assistant's filter requires a boolean `dis_met`; a lesion-table failure other than the voxel geometry starts with `LESION_TABLE_FAILED_PHRASE`. NiiVue's views are not changed (PR #71 overlap). Film capture "DWM: 1 lesions": DD-RPT-001 — the findings prompt writes "1 lesion" for a count of one (`_lesions`), and the synthetic payloads of the device's own words print both forms (RC-065); the lesion dashboard takes its lesion counts from `lesions.countOne/Other` and `lesions.dwmCountOne/Other` (en/es/de).* *Placement corrected: the capture-session sentence above had been written into the approval column of this row; moved here, text unchanged.* *Amended 2026-10-29 after the final check of PR #69 (`records/releases/RELEASE-2026-10-25_integration_notes.md` §12): `ImageViewer2D` publishes the segmentation the standard 2D view draws (`overlayOnScreen`, store); `undrawnMaskValues` also checks the view on screen and, on a classified segmentation, the stored labels as the viewer draws them (`regions.stored_labels`, served by `dis_review_gate.regions_state`; since the release of 2026-10-30, merge with PR #71: the four MAGNIMS region names take the shared region colour, while ids, names and every other colour are compared as stored); the overlay controls lock the label preset on a classified segmentation; the confirmation sends `drawn_labels_sha256` (`utils/drawnLabels.ts` / `dis_review_gate.drawn_labels_sha256`, same canonical text), checked by `POST /segmentation/{id}/review/confirm`.* |
+| 1.5 (draft) | 2026-12-26 | Development Team | *pending owner approval* | PRB-040 / PRB-041. DD-LES-003 amended: DIS counts only the lesions a radiologist judged typical, one by one (RC-169: the lesions listed, the judgement, the mask that DD-LES-002 reads, the stored result); the record of the region classification holds one map per lesion, a form that the metadata store accepts (RC-151). DD-LES-002 unchanged. |
 
 ---
 
@@ -303,12 +304,16 @@ labels_are_magnims(labels) -> ids 1-4 = PV, JC, IT, DWM names; every other id a 
 regions_state(metadata, mask) -> {classified, label_scheme, edited_after_classification, method, lesion_count,
                                    lesions_valid, invalid_lesions, corrections, correction_count, corrections_sha256}
 classification_record(classified_mask, voxel_spacing) -> footprint + mask digests + classified_lesion_regions
-                          [[first voxel, voxels, region]] + voxel_volume_mm3
+                          [{first, voxels, region}] + voxel_volume_mm3 + voxel spacing   (amended 2026-12-26)
 _table_entries(mask, voxel_volume) -> the lesion table's entries (as analyze_lesions: per-label components, size order,
                           table number, slice of the row; below the floor: small component)   (third review, m-1)
 review_state(metadata, mask) -> {confirmed, status, reason, source, lesion_detection, regions, reviewed_by, reviewed_at,
                                  reviewed_mask_sha256, current_mask_sha256, current_labels_sha256}
 not_evaluated(segmentation_id, state, reason=None) / evaluated(result, state) / is_evaluated(block)
+typical_judgement(regions, typical, none) -> complete judgement, or refusal naming the regions   (2026-12-26, RC-169)
+recorded_judgement(record, regions) -> the judgement of a stored confirmation if it fits the lesions of now, else None
+only_typical_lesions(mask, typical_lesions) -> the mask the DIS rule reads
+with_confirmed_counts(result, whole) / same_judgement(one, other)
 region_status(state) / without_stored_dis(metadata) / without_region_breakdown(lesion_analysis)
 scrub_unevaluated_dis(text, language) -> (text, statements replaced or removed)   (per sentence; backstop)
 dis_for_viewer(block, user) / metadata_for_viewer(metadata, user) / without_reviewer_identity(block) / capped_history(events)
@@ -343,7 +348,31 @@ server (`segmentation_analysis.lesion_table`). *Third review (m-1):* every list 
 number and the slice its row opens; components below the lesion-size floor are "small components"; a lesion with two
 labels is listed part by part.
 
-**Implements**: REQ-SAFE-038, REQ-SAFE-039 (RC-070, RC-071); tests UT-PRB003, UT-PRB003-R1, UT-PRB003-R2, UI-PRB003,
+*Amended 2026-12-26 (PRB-040, RC-169, REQ-SAFE-087; PRB-041, RC-151, REQ-SAFE-074; pending owner approval):*
+```
+dis_lesions = the lesions that can count: one label in 1-3, not a small component, at least 3 mm in largest extent
+              (3 mm not checked when the classification holds no voxel spacing: said in dis_lesions_size_checked);
+              largest first, 40 per region at most, with the number of every region (dis_lesion_counts)
+judgement   = for each region with such lesions: at least one of them typical XOR the statement that none is
+confirmed   = ... AND the judgement recorded with the confirmation is complete for the lesions of now
+reason      = ... | geometric_regions_not_reviewed (PRB-028) | lesions_not_judged
+DD-LES-002 reads only_typical_lesions(mask): in regions 1-3, the components judged typical; the rest of the mask as it is
+served      = a stored result only if same_judgement(stored result, confirmation in force)
+```
+`compute_dis_criteria` (DD-LES-002) is not changed: it reads another mask. The result carries, per region, the lesions that
+count and those that could have counted. `ClinicianReview` holds the judgement; each confirmation in the history holds the lesions
+judged typical, as text "z,y,x", and the regions declared without any. No value of the record is a list inside a list: the
+metadata store refuses it (PRB-041). A record that could not be stored is said in the answer of the classification
+(`regions_recorded`), and on screen. On screen the radiologist can judge again once a result is shown; the earlier result
+stays recorded until the new confirmation.
+
+The published service can run on up to five instances, each with its own copy of a segmentation. A confirmation is a field update of
+the metadata document, so the version of the mask object does not reveal it. `SegmentationService._take_stored_review` puts the
+stored confirmation and the merged history in the copy: in `get_current` (DIS, report, assistant, confirmation), right before a
+whole-document save, and before a change of labels or of the AI review. A voiding made in this copy and not stored yet stands.
+A document that cannot be read is never written over: the save is reported as not durable.
+
+**Implements**: REQ-SAFE-038, REQ-SAFE-039 (RC-070, RC-071), REQ-SAFE-087 (RC-169); tests UT-RC169, UT-PRB003, UT-PRB003-R1, UT-PRB003-R2, UI-PRB003,
 UI-PRB003-R1, UI-PRB003-R2
 
 ---

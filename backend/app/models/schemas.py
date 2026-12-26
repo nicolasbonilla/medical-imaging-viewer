@@ -251,6 +251,9 @@ class ClinicianReview(BaseModel):
     acknowledges in the confirmation (`region_corrections`, bound by `reviewed_region_corrections_sha256`; N1).
     `reviewed_by` / `reviewed_by_id` are returned only to radiologists and administrators; other roles and the
     AI assistant see the role and the time (N5) — the route always records them.
+
+    PRB-040 (RC-169, REQ-SAFE-087): the radiologist also states which lesions are typical of multiple sclerosis, one by
+    one; only those count toward DIS. None: a confirmation recorded before this rule — it makes no DIS evaluable.
     """
     reviewed_by: Optional[str] = Field(None, max_length=200)
     reviewed_by_id: Optional[str] = Field(None, max_length=200)
@@ -266,6 +269,10 @@ class ClinicianReview(BaseModel):
     reviewed_geometric_regions_sha256: Optional[str] = Field(None, pattern=r"^[0-9a-f]{64}$")
     geometric_region_count: int = Field(0, ge=0)
     geometric_regions: List[Dict[str, Any]] = Field(default_factory=list, max_length=100)
+    # PRB-040 (RC-169): the lesions judged typical (the records the DIS state lists: at most 40 in each of 3 regions) and
+    # the ids of the DIS regions declared without any typical lesion.
+    typical_lesions: Optional[List[Dict[str, Any]]] = Field(None, max_length=120)
+    regions_without_typical_lesion: List[int] = Field(default_factory=list, max_length=3)
 
 
 class ClinicianReviewEvent(BaseModel):
@@ -282,6 +289,11 @@ class ClinicianReviewEvent(BaseModel):
     reason: Optional[Literal["mask_changed", "labels_changed"]] = None
     previous_reviewer: Optional[str] = Field(None, max_length=200)
     region_correction_count: Optional[int] = Field(None, ge=0)
+    # PRB-040 (RC-169); None: before that rule. Which lesions counted from this moment: the first voxel of each, as
+    # "z,y,x" (text: the metadata store refuses a list inside a list, PRB-041), and the regions declared without any.
+    typical_lesion_count: Optional[int] = Field(None, ge=0)
+    typical_lesion_voxels: Optional[List[str]] = Field(None, max_length=120)
+    regions_without_typical_lesion: Optional[List[int]] = Field(None, max_length=3)
 
 
 class SegmentationMetadata(BaseModel):

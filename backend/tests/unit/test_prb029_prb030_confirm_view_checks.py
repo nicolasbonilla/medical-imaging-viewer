@@ -28,7 +28,7 @@ from app.main import app
 from app.models.schemas import LabelInfo
 from app.services import dis_review_gate as gate
 from tests.unit.test_prb003_dis_requires_confirmed_segmentation import (  # noqa: F401  (fixture)
-    D, FILE, H, PID, STUDY, W, _classification, _drawn, _mask, _prov, _seed, _service, _sha, client_for,
+    D, FILE, H, PID, STUDY, W, _classification, _drawn, _judged, _mask, _prov, _seed, _service, _sha, client_for,
 )
 
 OTHER_SERIES = "66666666-6666-6666-6666-666666666666"
@@ -96,7 +96,8 @@ def _atlas_classified(svc, mask=None):
 
 
 def _confirm_dis(client, entry, displayed=FILE, drawn=None):
-    body = {"mask_sha256": _sha(entry["masks_3d"]), "drawn_labels_sha256": drawn or _drawn(client)}
+    body = {"mask_sha256": _sha(entry["masks_3d"]), "drawn_labels_sha256": drawn or _drawn(client),
+            **_judged(client)}                                        # PRB-040 (RC-169): every lesion listed is typical
     if displayed is not None:
         body["displayed_image_file_id"] = displayed
     return client.post("/api/v1/segmentation/seg-1/review/confirm", json=body)

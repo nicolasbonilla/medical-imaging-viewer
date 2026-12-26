@@ -63,16 +63,19 @@ describe('R2: the label table the mask was drawn with, as the server digests it'
   it('rc071 release final the confirmation sends the digest of the drawn table', async () => {
     // Next safety round: the call also states the image under the mask (PRB-030) and, when the DIS state lists any,
     // the geometric-fallback regions checked one by one (PRB-028); the drawn-table digest is unchanged.
-    const onScreen = { displayedImageFileId: 'f.nii.gz' };
+    // PRB-040 (RC-169): and the lesions judged typical, with the regions declared without any, also when there are none.
+    const onScreen = { displayedImageFileId: 'f.nii.gz', typicalLesions: [], regionsWithoutTypicalLesion: [] };
     await segmentationAPI.confirmSegmentationReview('seg-1', 'a'.repeat(64), null, DEFAULT_LABEL_PRESETS.magnims as never, onScreen);
     expect(post).toHaveBeenCalledTimes(1);
     expect(post.mock.calls[0][1]).toEqual({ mask_sha256: 'a'.repeat(64), drawn_labels_sha256: MAGNIMS_SHA,
-      displayed_image_file_id: 'f.nii.gz' });
+      displayed_image_file_id: 'f.nii.gz', typical_lesions: [], regions_without_typical_lesion: [] });
     await segmentationAPI.confirmSegmentationReview('seg-1', 'a'.repeat(64), 'c'.repeat(64), DEFAULT_LABEL_PRESETS.default as never,
-      { ...onScreen, geometricRegionsReviewedSha256: 'd'.repeat(64) });
+      { ...onScreen, geometricRegionsReviewedSha256: 'd'.repeat(64), typicalLesions: [[2, 2, 2], [6, 2, 2]],
+        regionsWithoutTypicalLesion: [3] });
     expect(post.mock.calls[1][1]).toEqual({
       mask_sha256: 'a'.repeat(64), region_corrections_sha256: 'c'.repeat(64), drawn_labels_sha256: DEFAULT_SHA,
       displayed_image_file_id: 'f.nii.gz', geometric_regions_reviewed_sha256: 'd'.repeat(64),
+      typical_lesions: [[2, 2, 2], [6, 2, 2]], regions_without_typical_lesion: [3],
     });
   });
 

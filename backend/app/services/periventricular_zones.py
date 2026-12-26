@@ -1,9 +1,10 @@
 """Periventricular review zones (REQ-SAFE-065, RC-139) - a REVIEW AID, never a filter.
 
-Source: the independent paper 1 study (manuscript, not peer reviewed; protocol v6, post hoc zone rule confirmed on
-independent data under a plan published before counting; public code posthoc/zones.py). In healthy adults, most of the
-automated marks that completed the brain dissemination-in-space (DIS) pattern lay in two periventricular zones where FLAIR
-hyperintensity is a recognized normal finding: the frontal horn caps and the posterior periventricular white matter.
+Source: the independent paper 1 study (manuscript, not peer reviewed; protocol v6; zone rule written post hoc, then
+tested on open data new to the study under a plan timestamped before the images were downloaded: main criterion met, two
+secondary criteria not met; public code posthoc/zones.py). In healthy adults younger than 50, 62% of the marks of one
+tool (FLAMeS), and 44% in the independent controls, lay in two periventricular zones where FLAIR hyperintensity is a
+recognized normal finding: the frontal horn caps and the posterior periventricular white matter (PRB-039).
 
 This module only LABELS a lesion component that lies in one of those zones, so that the reviewing physician looks at it
 before counting it. It never removes a lesion, never changes a region, a count, or a DIS result (HAZ-026: a true MS
