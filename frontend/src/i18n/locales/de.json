@@ -1314,6 +1314,7 @@
     "regions": "Regionen",
     "criterionMet": "Kriterium erfüllt",
     "criterionNotMet": "Nicht erfüllt",
+    "disBrain": "DIS (Gehirn-MRT)",
     "disInterpretation": "Dieses Ergebnis zählt allein die Lokalisation der Läsionen, die radiologisch einzeln als typisch beurteilt wurden; es entspricht nicht den vollständigen diagnostischen Kriterien: Lebensalter und vaskuläres Risiko werden nicht berücksichtigt, und solche Lokalisationsregeln sind auch bei vielen älteren Erwachsenen erfüllt und können bei Menschen mit vaskulärer Erkrankung der weißen Substanz erfüllt sein. Ohne ärztliche Prüfung des Gesamtbilds ist es kein Nachweis einer Multiplen Sklerose.",
     "disInterpretationNotMet": "Dieses Ergebnis zählt allein die Lokalisation der Läsionen, die radiologisch einzeln als typisch beurteilt wurden; es entspricht nicht den vollständigen diagnostischen Kriterien, und ein nicht erfülltes Ergebnis schließt eine Multiple Sklerose nicht aus: Rückenmark und Sehnerv wurden nicht beurteilt, und Läsionen, die unter der Mindestgröße liegen oder nicht als typisch beurteilt wurden, werden nicht gezählt.",
     "qualifyingLesionsTooltip": "Vom Radiologen als typisch beurteilte Läsionen dieser Region mit mindestens 3 mm größter Ausdehnung, gemessen zwischen Voxelmittelpunkten (Größe nach MAGNIMS 2021); die Region zählt für die DIS, wenn es 1 oder mehr sind",

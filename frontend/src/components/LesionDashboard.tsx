@@ -1315,17 +1315,17 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
       ) : disOk ? (
         // RC-134 (REQ-SAFE-061): a met location rule is not good news and not a diagnosis — it is
         // shown in an attention colour (amber), never as a success (green), and a not-met result as neutral (gray)
-        <div className={`flex items-center gap-2 p-2 rounded-lg ${
+        <div className={`flex items-start gap-2 p-2 rounded-lg ${
           (disOk.dis_met_brain ?? disOk.dis_met) ? 'bg-amber-900/25 border border-amber-700/50' : 'bg-gray-800/50 border border-gray-700/50'
         }`} data-testid="dis-result">
           {(disOk.dis_met_brain ?? disOk.dis_met) ? (
-            <Info className="w-4 h-4 text-amber-400 shrink-0" />
+            <Info className="w-4 h-4 mt-px text-amber-400 shrink-0" />
           ) : (
-            <Info className="w-4 h-4 text-gray-400 shrink-0" />
+            <Info className="w-4 h-4 mt-px text-gray-400 shrink-0" />
           )}
           <div className="flex-1 min-w-0">
             <div className={`text-xs font-bold ${(disOk.dis_met_brain ?? disOk.dis_met) ? 'text-amber-200' : 'text-gray-300'}`}>
-              DIS (Brain MRI): {disOk.brain_regions_with_lesions ?? disOk.regions_with_lesions}/{disOk.brain_regions_evaluated ?? 3} {t('lesions.regions', 'regions')}
+              {t('lesions.disBrain', 'DIS (Brain MRI)')}: {disOk.brain_regions_with_lesions ?? disOk.regions_with_lesions}/{disOk.brain_regions_evaluated ?? 3} {t('lesions.regions', 'regions')}
               {(disOk.dis_met_brain ?? disOk.dis_met) ? ` \u2014 ${t('lesions.criterionMet', 'Criterion Met')}` : ` \u2014 ${t('lesions.criterionNotMet', 'Not Met')}`}
             </div>
             <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-1">
