@@ -425,14 +425,17 @@ export const segmentationAPI = {
 
   /**
    * Save CVS/PRL annotations for individual lesions (McDonald 2024 biomarkers).
+   * RC-171 (PRB-043): only the fields the reader changed, and which lesions the table on screen numbers (409 when the
+   * stored ones are others). The answer carries every stored reading.
    */
   async annotateLesions(
     segmentationId: string,
     annotations: Partial<LesionAnnotation>[],
-  ): Promise<{ cvs_summary: CVSSummary; prl_summary: PRLSummary; annotations_count: number }> {
+    lesionFootprintSha256: string | undefined,
+  ): Promise<{ lesion_annotations: LesionAnnotation[]; cvs_summary: CVSSummary; prl_summary: PRLSummary; annotations_count: number }> {
     const { data } = await apiClient.post(
       `${API_PREFIX}/segmentation/${segmentationId}/lesion-annotations`,
-      { annotations },
+      { annotations, lesion_footprint_sha256: lesionFootprintSha256 ?? null },
     );
     return data;
   },

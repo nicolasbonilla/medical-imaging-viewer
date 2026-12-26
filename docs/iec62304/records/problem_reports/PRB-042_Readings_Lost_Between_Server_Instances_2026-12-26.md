@@ -9,11 +9,15 @@ owner action.*
 **Version**: `main` @ `504b027` (published).
 **Severity**: **Major** proposed — *pending owner approval*. What a radiologist recorded can disappear without notice. No
 dissemination-in-space result is changed by it.
-**Status**: OPEN — **not corrected**. The branch `feat/typical-lesions-dis` corrects the same fault for the confirmation of
-dissemination in space only (PRB-040, finding 4). *pending owner approval*.
+**Status**: OPEN — fixed on branch `fix/lesion-records-kept` (2026-12-27), not merged, not deployed. The branch
+`feat/typical-lesions-dis`, on which it is based, corrects the same fault for the confirmation of dissemination in space
+(PRB-040, finding 4). *pending owner approval*.
 
-Requirement: REQ-SAFE-074. Hazard: HAZ-028 (existing). Risk control to extend: RC-151. Reproduction:
-`backend/tests/unit/test_prb042_records_between_instances.py`, three tests that fail today (strict xfail).
+Requirement: REQ-SAFE-074 (f), new part (SRS Addendum R). Hazard: HAZ-028 (existing), cause (bx) (RMF Addendum R). Risk
+control: RC-170 (new). Tests: `backend/tests/unit/test_prb042_records_between_instances.py`; its first three were written as the
+reproduction and failed on the code of 2026-12-26. Negative controls: the mutations named `RC170_…` of
+`scripts/safety/prb042_negative_controls.py`, record
+`docs/iec62304/records/risk_verification/PRB-042_negative_controls_2026-12-27.json`.
 
 ## 1. Finding and cause
 
@@ -34,13 +38,30 @@ browser on one instance while it can (`--session-affinity`). It is not known to 
 another instance is not seen until the segmentation is loaded again, and judged it safe; it is not when that instance then
 saves.
 
-## 2. Correction proposed
+## 2. Correction
 
-Read these fields from the store, as the confirmation is read now (`SegmentationService._take_stored_review`), before a record
-is added to them and before the document is written whole; keep the ones that belong to a mask only while the mask is the same.
-It is a change of its own, with its tests, negative controls and review, after the change of PRB-040.
+| # | What the server does now (`services/segmentation_service.py`) |
+|---|---|
+| 1 | Before a segmentation is used, added to or written whole, the metadata document is read. Each field, and each entry of the analysis data, that this instance has not changed since it last read or wrote the document takes the stored value (`_take_stored_records`). The confirmation of dissemination in space keeps its own rule |
+| 2 | Every write says when the document it was compared with was read. If something else was written in between, the store refuses it and it is compared and tried again, five times at most (`_update_document`, `_write_document`) |
+| 3 | Two records of the same field at the same time: the second is refused and said (409 or 503), and the page shows what is stored. Results that are computed can be computed again and do not refuse a record |
+| 4 | The list of segmentations and the segmentation that is opened give what is stored, not the copy of the instance that answers |
 
-## 3. Owner actions
+A change of the label names through an instance that holds an earlier version is refused, as before (RC-163): the names were
+chosen for the version on the screen.
 
-1. Severity, and when it is corrected (proposed: in the next change of the application, before any clinical use).
-   *pending owner approval*.
+## 3. Verification
+
+{{VERIFICATION}}
+
+## 4. Limits
+
+- Two pages open on the same instance are not compared with each other.
+- While the metadata store cannot be read, an instance goes on with its own copy. A record made in that state is refused.
+- A document that keeps changing while it is being saved is tried five times; the save is then answered as not durable.
+- The rules of the store were reproduced in memory (update times, refused writes). Nothing was written on the published
+  database for this work.
+
+## 5. Owner actions
+
+1. Severity, part (f) of REQ-SAFE-074, RC-170, and whether a CAPA is needed (proposed: none). *pending owner approval*.

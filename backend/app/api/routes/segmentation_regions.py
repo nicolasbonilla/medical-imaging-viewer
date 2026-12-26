@@ -59,6 +59,7 @@ from app.utils import load_nifti_from_bytes
 from app.api.routes.segmentation_analysis import _voxel_spacing_from_source_image
 from app.api.routes.segmentation_analysis import patient_age_for_dis   # REQ-SAFE-064 / RC-138
 from app.services import dis_review_gate as dis_gate   # PRB-003 (RC-070)
+from app.services import lesion_readings   # PRB-043 (RC-171)
 
 
 def removed_small_components(before, after, voxel_spacing) -> dict:
@@ -654,6 +655,11 @@ async def classify_regions(
                         "The segmentation with its regions was saved, but the record of the classification could NOT be "
                         "stored: after a restart of the server, dissemination in space is not evaluated until the regions "
                         "are classified again.")}
+
+        if classified_mask is not None:
+            # PRB-043 (RC-171): the lesions may be numbered otherwise from now on: the stored readings go with the
+            # answer, each on the lesion it was made on (not part of the stored record of the classification).
+            response_data = {**response_data, **lesion_readings.for_this_mask(metadata.analysis_data, classified_mask)}
 
         logger.info(
             "[ClassifyRegions] Region classification completed",

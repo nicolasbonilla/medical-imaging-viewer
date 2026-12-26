@@ -96,11 +96,15 @@ M = {  # name: ([(file, anchor, replacement), ...], what it re-introduces)
     "G5_stored_state_served_as_a_result": ([(SA, '            and dis_gate.is_evaluated(cached.get("dis_assessment"))\n',
                                              '            and "dis_assessment" in cached\n')],
                                            "a stored DIS block (not evaluated, or from before the fix) served as a result"),
-    "G6_metadata_route_serves_stored_dis": ([(SEG, 'dis_gate.metadata_for_viewer(dis_gate.without_stored_dis(metadata), current_user)',
-                                              'dis_gate.metadata_for_viewer(metadata, current_user)')],
+    "G6_metadata_route_serves_stored_dis": ([(SEG, 'dis_gate.metadata_for_viewer(dis_gate.without_stored_dis(\n            '      # re-anchored, PRB-043
+                                              'lesion_readings.metadata_for_this_mask(metadata, seg_data["masks_3d"])), current_user)',
+                                              'dis_gate.metadata_for_viewer(\n            '
+                                              'lesion_readings.metadata_for_this_mask(metadata, seg_data["masks_3d"]), current_user)')],
                                             "the stored DIS block reaches the viewer with the segmentation metadata"),
-    "G7_list_route_serves_stored_dis": ([(SEG, 'dis_gate.metadata_for_viewer(dis_gate.without_stored_dis(r.metadata), current_user)',
-                                          'dis_gate.metadata_for_viewer(r.metadata, current_user)')],
+    "G7_list_route_serves_stored_dis": ([(SEG, 'dis_gate.metadata_for_viewer(dis_gate.without_stored_dis(\n                '      # re-anchored, PRB-043
+                                          'lesion_readings.metadata_for_this_mask(r.metadata, mask)), current_user)',
+                                          'dis_gate.metadata_for_viewer(\n                '
+                                          'lesion_readings.metadata_for_this_mask(r.metadata, mask), current_user)')],
                                         "the stored DIS block reaches the viewer with the segmentation list"),
     "G8_classify_regions_stores_ungated_dis": ([(SR, '                if review["confirmed"]:\n', '                if True:\n')],
                                                "classify-regions stores a DIS conclusion for any mask (the defect as found)"),

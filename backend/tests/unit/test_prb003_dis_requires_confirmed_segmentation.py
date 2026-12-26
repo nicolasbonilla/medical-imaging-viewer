@@ -200,6 +200,7 @@ def _seed(svc, sid="seg-1", mask=None, classified=False, **meta):
     if isinstance(getattr(svc, "_db", None), _FakeDB):     # the stored metadata document (it exists in production)
         svc._db.docs[sid] = metadata.model_dump(mode="json")
         svc._db.times[sid] = 1
+        svc.segmentations_cache[sid]["as_stored"] = metadata.model_dump(mode="json")   # as loading it does (RC-170)
     return svc.segmentations_cache[sid]
 
 

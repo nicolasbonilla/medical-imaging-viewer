@@ -2140,6 +2140,34 @@
       "change": "branch feat/typical-lesions-dis (2026-12-26), PRB-040",
       "negative_control": "Executed 2026-12-26 by scripts/safety/prb040_negative_controls.py on abf6d70 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-040_negative_controls_2026-12-26.json): 39 of 39 mutations for this control detected (RC169_S1_confirmation_without_judgement_counts_all, RC169_S2_region_not_judged_accepted, RC169_S3_marked_and_declared_accepted, RC169_S4_lesion_not_in_the_list_accepted, RC169_S5_lesions_under_3_mm_offered, RC169_S6_every_lesion_reaches_the_rule, RC169_S7_dis_route_counts_every_lesion, RC169_S8_classification_route_counts_every_lesion, RC169_S9_lesions_not_counted_not_stated, RC169_S10_result_of_another_judgement_served, RC169_S11_new_judgement_taken_as_a_repetition, RC169_S15_history_without_the_lesions, RC169_S18_stored_confirmation_not_read, RC169_S19_earlier_confirmation_written_back, RC169_S20_new_labels_keep_a_confirmation_not_seen, RC169_S21_voiding_not_stored_yet_undone, RC169_S22_confirmed_on_an_older_copy, RC169_S12_report_without_the_judgement, RC169_S13_report_says_automatic_count, RC169_S14_regions_of_the_lesions_to_judge_given, RC169_U1_typical_without_opening_the_slice, RC169_U2_judged_while_not_open_or_not_saved, RC169_U3_confirm_with_an_incomplete_judgement, RC169_U4_typical_and_none_in_one_region, RC169_U5_judgement_not_sent, RC169_U6_judgement_outlives_the_mask, RC169_U7_dialog_does_not_name_the_judgement, RC169_U8_result_does_not_name_the_lesions, RC169_U9_not_drawn_not_explained, RC169_U11_old_result_shown_while_judging_again, RC169_U12_not_met_without_its_limits, RC169_U14_judgement_interrupted_by_any_reading, RC169_U15_left_as_it_was_from_memory, RC169_U16_error_not_followed_by_a_reading, RC169_U17_evidence_left_out_of_a_reading, RC169_U18_evidence_not_read_stays_marked, RC169_U19_not_assessed_said_of_what_is_marked, RC169_U20_same_judgement_again_never_ends, RC169_U10_request_without_the_judgement); baseline 123 passed, restored 123 passed / 0 failed.",
       "note": "SRS/RMF Addendum Q; traceability Annex Q: pending owner approval. lesion_analysis_service.compute_dis_criteria (Class C) and the frozen claim check are not changed."
+    },
+    "RC-170": {
+      "description": "What a clinician records is not lost between the instances of the server. The stored metadata are read before they are used, added to or written whole (_take_stored_records): each field, and each entry of analysis_data, that this instance has not changed since it last read or wrote the document takes the stored value; the DIS confirmation keeps its own rule (RC-071). Every write carries the update time of the document it was compared with and is made again on what is stored when that changed (5 times; then the save is answered as not durable). A record (labels, readings, follow-up decisions, review of an AI draft) whose stored value is not the one this instance last read is refused: 409 or 503, never written over in silence. The list and the opened segmentation give what is stored.",
+      "hazard": "HAZ-028",
+      "status": "implemented",
+      "implementation": "backend/app/services/segmentation_service.py (_take_stored_records, _update_document, _write_document, get_current, persist_analysis, persist_metadata_fields, list_segmentations); backend/app/api/routes/segmentation.py; backend/app/api/routes/segmentation_analysis.py",
+      "tests": [
+        "tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "requirement": "REQ-SAFE-074",
+      "change": "branch fix/lesion-records-kept (2026-12-27), PRB-042",
+      "negative_control": "{{NC170}}",
+      "note": "pending owner approval. SRS/RMF Addendum R. Closes limits 9 and 10 of RMF Addendum Q."
+    },
+    "RC-171": {
+      "description": "A reading of the central vein or of the paramagnetic rim stays with the lesion it was made on and with its reader. Stored with a digest of the voxels of the lesion, and with who read each sign and when; the page says which lesions its table numbers and a reading for others is refused (409), as is a number that is no lesion (400). The server works out which lesion of the present mask each reading belongs to, with the numbering of the classification; none is shown while the stored lesions are not the classified ones; what has no lesion is neither shown nor counted, and the page and the assistant say how many there are. Only what changes is sent and signed; what is replaced, withdrawn or left without its lesion goes to a history (200). Residual limit: a lesion changed by one voxel has to be read again.",
+      "hazard": "HAZ-008",
+      "status": "implemented",
+      "implementation": "backend/app/services/lesion_readings.py; backend/app/api/routes/segmentation_analysis.py (annotate_lesions); backend/app/api/routes/segmentation.py; backend/app/api/routes/segmentation_regions.py; backend/app/mcp/ms_clinical_server.py; frontend/src/components/LesionDashboard.tsx; frontend/src/api/segmentation.ts; frontend/src/i18n/locales/{en,es,de}.json",
+      "tests": [
+        "tests/unit/test_rc171_lesion_readings.py",
+        "frontend/src/components/LesionDashboard.rc171.test.tsx",
+        "frontend/src/api/segmentation.rc171.test.ts"
+      ],
+      "requirement": "REQ-SAFE-088",
+      "change": "branch fix/lesion-records-kept (2026-12-27), PRB-043",
+      "negative_control": "{{NC171}}",
+      "note": "pending owner approval. SRS/RMF Addendum R. Hazards: HAZ-007, HAZ-008, HAZ-028."
     }
   },
   "unverified_controls_note": [

@@ -1296,6 +1296,8 @@
     "outdatedTip": "Die Maske wurde seit dieser Analyse bearbeitet. Analysieren Sie erneut.",
     "outdatedUnsavedTip": "Die Maske hat nicht gespeicherte Bearbeitungen: Diese Tabelle gehört zur gespeicherten Maske. Speichern Sie und analysieren Sie dann erneut.",
     "annotationSaveFailed": "Die CVS-/PRL-Befundung wurde nicht gespeichert; die vorherigen Werte werden wieder angezeigt.",
+    "readingsOfOtherLesions": "Die CVS-/PRL-Befundung wurde nicht gespeichert: Die Läsionen haben sich geändert, seit diese Tabelle erstellt wurde; ihre Nummern stimmen nicht mehr. Klassifizieren Sie die Regionen erneut und tragen Sie die Befundung dann ein.",
+    "readingsWaiting": "Gespeicherte CVS-/PRL-Befundungen, die nicht angezeigt oder gezählt werden: {{n}}. Die jeweilige Läsion hat sich seit der Befundung geändert, oder die Regionen wurden nach der letzten Änderung nicht klassifiziert. Klassifizieren Sie die Regionen und befunden Sie die Läsionen ohne Befundung erneut.",
     "exportSegUnavailable": "Der DICOM-SEG-Export ist noch nicht verfügbar: Position, Ausrichtung und Pixelabstand der ursprünglichen DICOM-Serie werden nicht mit der Segmentierung gespeichert, und eine Datei ohne sie würde in einem PACS-Viewer falsch platziert. Die Läsionstabelle kann weiterhin als CSV exportiert werden.",
     "title": "Läsionsanalyse",
     "analyze": "Analysieren",

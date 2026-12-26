@@ -1289,6 +1289,8 @@
     "outdatedTip": "The mask was edited since this analysis. Analyse again.",
     "outdatedUnsavedTip": "The mask has edits that are not saved: this table is of the saved mask. Save, then analyse again.",
     "annotationSaveFailed": "The CVS / PRL reading was not saved; the previous values are shown again.",
+    "readingsOfOtherLesions": "The CVS / PRL reading was not saved: the lesions changed after this table was made, so its numbers are no longer theirs. Classify the regions again, then enter the reading.",
+    "readingsWaiting": "Stored CVS / PRL readings that are not shown or counted: {{n}}. The lesion of each one has changed since it was read, or the regions have not been classified after the last change. Classify the regions; then read again the lesions left without a reading.",
     "exportSegUnavailable": "DICOM-SEG export is not available yet: the position, orientation and pixel spacing of the original DICOM series are not stored with the segmentation, and a file without them would be placed wrongly in a PACS viewer. The lesion table can still be exported as CSV.",
     "title": "Lesion Analysis",
     "analyze": "Analyze",

@@ -1289,6 +1289,8 @@
     "outdatedTip": "La máscara se editó después de este análisis. Analice de nuevo.",
     "outdatedUnsavedTip": "La máscara tiene ediciones sin guardar: esta tabla es de la máscara guardada. Guarde y luego analice de nuevo.",
     "annotationSaveFailed": "La lectura de CVS / PRL no se guardó; se vuelven a mostrar los valores anteriores.",
+    "readingsOfOtherLesions": "La lectura de CVS / PRL no se guardó: las lesiones cambiaron después de hacerse esta tabla y sus números ya no son los suyos. Clasifique otra vez las regiones y registre la lectura.",
+    "readingsWaiting": "Lecturas de CVS / PRL guardadas que no se muestran ni se cuentan: {{n}}. La lesión de cada una ha cambiado desde que se leyó, o las regiones no se han clasificado después del último cambio. Clasifique las regiones y vuelva a leer las lesiones que queden sin lectura.",
     "exportSegUnavailable": "La exportación DICOM-SEG todavía no está disponible: la posición, la orientación y el tamaño de píxel de la serie DICOM original no se guardan con la segmentación, y un archivo sin ellos quedaría mal situado en un visor PACS. La tabla de lesiones se puede seguir exportando en CSV.",
     "title": "Análisis de lesiones",
     "analyze": "Analizar",

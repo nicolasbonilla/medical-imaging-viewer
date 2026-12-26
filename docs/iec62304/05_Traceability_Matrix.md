@@ -34,6 +34,7 @@
 | 1.25 (draft) | 2026-12-16 | Development Team | Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038): REQ-SAFE-083 → RC-164; REQ-SAFE-084 → RC-165; REQ-SAFE-085 → RC-166; REQ-SAFE-086 → RC-167; REQ-SAFE-078 (a) → RC-168; HAZ-029 (new); RC-139, RC-141, RC-142 bound to their tests in the manifest (Annex O below). Branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.26 (draft) | 2026-12-23 | Development Team | Statements of the Research page (PRB-039): REQ-SAFE-065 extended → RC-139 extended → UT-RC139 (Annex P below). Branch `fix/research-page-statements`, not merged, not deployed. *pending owner approval* |
 | 1.27 (draft) | 2026-12-26 | Development Team | Dissemination in space counts only the lesions a radiologist judged typical (PRB-040): REQ-SAFE-087 → RC-169 and RC-071 (extended) → UT-RC169; REQ-SAFE-061, REQ-SAFE-062 and REQ-SAFE-066 amended → RC-134, RC-136, RC-141; the record of the region classification (PRB-041): REQ-SAFE-074 (d) extended → RC-151 (Annex Q below). Branch `feat/typical-lesions-dis`, not merged, not deployed. *pending owner approval* |
+| 1.28 (draft) | 2026-12-27 | Development Team | What a clinician records is kept, on its own lesion: REQ-SAFE-074 (f) → RC-170 → UT-RC170 (PRB-042); REQ-SAFE-088 → RC-171 → UT-RC171 (PRB-043) (Annex R below). Branch `fix/lesion-records-kept`, not merged, not deployed. *pending owner approval* |
 
 ---
 
@@ -646,3 +647,13 @@ by `backend/tests/unit/test_risk_control_manifest.py`.
 | REQ-SAFE-061, REQ-SAFE-062 (amended) | HAZ-008, HAZ-003 | RC-134, RC-136 | `backend/app/services/verified_report.py` (`DIS_INTERPRETATION`, `DIS_INTERPRETATION_NOT_MET`, `DIS_RULE_LABEL`), `LesionDashboard.tsx`, the three languages | UT-RC134, UT-RC136: `backend/tests/unit/test_rc134_dis_interpretation.py`; `backend/tests/unit/test_rc136_dis_qualifier_in_sentence.py`; `backend/tests/unit/test_rc102_verified_report_flow.py` | *pending owner approval* |
 | REQ-SAFE-066 (extended) | HAZ-008 | RC-141 | `backend/app/mcp/ms_clinical_server.py` (`DIS_REGION_STATE_KEYS`) | UT-RC141: `backend/tests/unit/test_rc141_rc142_paper2_f3_f4.py`; `backend/tests/unit/test_rc169_typical_lesions.py` | *pending owner approval* |
 | REQ-SAFE-074 (d) (extended) | HAZ-028 | RC-151 | `backend/app/services/dis_review_gate.py` (`classification_record`), `backend/app/api/routes/segmentation_regions.py`, `frontend/src/components/LesionDashboard.tsx`, `frontend/src/i18n/locales/{en,es,de}.json` | UT-RC151: `backend/tests/unit/test_prb041_classification_stored.py`; `frontend/src/components/LesionDashboard.prb041.test.tsx` | *pending owner approval* |
+
+---
+*Annex R — branch `fix/lesion-records-kept`, 2026-12-27. SRS and RMF Addendum R; PRB-042, PRB-043. Negative controls:
+`scripts/safety/prb042_negative_controls.py`, record `docs/iec62304/records/risk_verification/PRB-042_negative_controls_2026-12-27.json`.*
+
+| Requirement | Hazard | Risk control | Design | Tests | Verified? |
+|---|---|---|---|---|---|
+| REQ-SAFE-074 (f) | HAZ-028 | RC-170 | `backend/app/services/segmentation_service.py`, `backend/app/api/routes/segmentation.py`, `segmentation_analysis.py` | UT-RC170: `backend/tests/unit/test_prb042_records_between_instances.py` | *pending owner approval* |
+| REQ-SAFE-088 (a–d) | HAZ-007, HAZ-008, HAZ-028 | RC-171 | `backend/app/services/lesion_readings.py`, `backend/app/api/routes/segmentation_analysis.py`, `segmentation.py`, `segmentation_regions.py`, `backend/app/mcp/ms_clinical_server.py` | UT-RC171: `backend/tests/unit/test_rc171_lesion_readings.py` | *pending owner approval* |
+| REQ-SAFE-088 (a, b, e) | HAZ-007, HAZ-008, HAZ-028 | RC-171 | `frontend/src/components/LesionDashboard.tsx`, `frontend/src/api/segmentation.ts`, `frontend/src/types/lesion.ts`, `frontend/src/types/segmentation.ts`, `frontend/src/i18n/locales/{en,es,de}.json` | UT-RC171: `frontend/src/components/LesionDashboard.rc171.test.tsx`; `frontend/src/api/segmentation.rc171.test.ts` | *pending owner approval* |

@@ -137,7 +137,8 @@ describe('RC-160: a CVS / PRL reading that was not stored is said so and undone 
   it('rc160 the server stores it: no error and the new value stays', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
-      annotateLesions.mockResolvedValue({ cvs_summary: null, prl_summary: null });
+      annotateLesions.mockResolvedValue({ cvs_summary: null, prl_summary: null,
+        lesion_annotations: [{ lesion_id: 1, cvs_status: 'positive', prl_status: null }] });
       seedClassified();
       render(<LesionDashboard segmentationId="seg-1" />);
       const cvs = (await screen.findAllByRole('combobox'))[0] as HTMLSelectElement;

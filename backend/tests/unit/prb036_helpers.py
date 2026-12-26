@@ -114,6 +114,9 @@ class FakeDB:
                         from google.api_core.exceptions import NotFound
                         if doc_id not in db.docs:
                             raise NotFound("no such document")
+                        if option is not None and option["last_update_time"] != db.times.get(doc_id):
+                            from google.api_core.exceptions import FailedPrecondition
+                            raise FailedPrecondition("the document changed since it was read")
                         refuse_what_firestore_refuses(data)
                         db.writes.append(("update", doc_id, data))
                         doc = db.docs[doc_id]

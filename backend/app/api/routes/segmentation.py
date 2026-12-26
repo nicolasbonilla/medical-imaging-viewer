@@ -38,6 +38,7 @@ from app.core.interfaces.storage_interface import IStorageService
 from app.core.container import get_segmentation_service, get_imaging_service, get_storage_service
 from app.services.segmentation_service import SegmentationService
 from app.services import dis_review_gate as dis_gate   # PRB-003 (RC-070, RC-071)
+from app.services import lesion_readings   # PRB-043 (RC-171)
 from app.core.config import get_settings
 from app.core.exceptions import ConflictException
 
@@ -166,7 +167,10 @@ async def list_segmentations(
         out = []
         from app.services.lesion_review_record import slim   # RC-131: listings carry the record without its lists
         for r in listed:
-            shown, count = dis_gate.metadata_for_viewer(dis_gate.without_stored_dis(r.metadata), current_user)
+            # RC-171: the readings on the lesions they were made on, as the lesion table of this segmentation numbers them
+            mask = (segmentation_service.get_cached(r.segmentation_id) or {}).get("masks_3d")
+            shown, count = dis_gate.metadata_for_viewer(dis_gate.without_stored_dis(
+                lesion_readings.metadata_for_this_mask(r.metadata, mask)), current_user)
             if getattr(shown, "ai_review_record", None):
                 shown = shown.model_copy(update={"ai_review_record": slim(shown.ai_review_record)})
             out.append(r.model_copy(update={"metadata": shown, "clinician_review_history_count": count}))
@@ -233,20 +237,21 @@ async def get_segmentation(
     Custom exceptions will be caught by global exception handler.
     """
     try:
-        metadata = await segmentation_service.get_metadata(segmentation_id)
-        if metadata is None:
+        # PRB-042 (RC-170): what is stored, also when it was recorded through another instance of the server
+        seg_data = segmentation_service.get_current(segmentation_id)
+        if seg_data is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Segmentation {segmentation_id} not found"
             )
-
-        # Get image shape from the cached entry (metadata was already fetched above)
-        seg_data = segmentation_service.get_cached(segmentation_id)
-        total_slices = seg_data["masks_3d"].shape[0] if seg_data else 0  # D,H,W convention
+        metadata = seg_data["metadata"]
+        total_slices = seg_data["masks_3d"].shape[0]  # D,H,W convention
 
         # PRB-003 (RC-070): no stored DIS conclusion in the metadata (gated DIS route only); who confirmed and the
         # confirmation history only to radiologists and administrators (second review of PR #68, N5).
-        shown, history_count = dis_gate.metadata_for_viewer(dis_gate.without_stored_dis(metadata), current_user)
+        # PRB-043 (RC-171): each reading of the vein or the rim on the lesion it was made on, or not shown.
+        shown, history_count = dis_gate.metadata_for_viewer(dis_gate.without_stored_dis(
+            lesion_readings.metadata_for_this_mask(metadata, seg_data["masks_3d"])), current_user)
         return SegmentationResponse(
             segmentation_id=segmentation_id,
             file_id=metadata.file_id,
@@ -657,12 +662,15 @@ async def update_labels(
             detail="Only clinical staff (radiologist, technician) can change label definitions.",
         )
     try:
-        metadata = await segmentation_service.get_metadata(segmentation_id)
-        if metadata is None:
+        # The names were chosen for the version on the screen: over an earlier copy of this instance they are refused
+        # (409, `persist_metadata_fields`: RC-163 another mask, RC-170 other labels), not put on what is stored now.
+        entry = segmentation_service.get_loaded(segmentation_id)
+        if entry is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail=f"Segmentation {segmentation_id} not found"
             )
+        metadata = entry["metadata"]
 
         # Update labels
         metadata.labels = labels
@@ -723,8 +731,9 @@ async def confirm_ai_review(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only a radiologist can confirm the review of an AI draft.",
         )
-    # Mutate the authoritative in-memory entry (get_metadata may return a cached copy).
-    entry = segmentation_service.get_loaded(segmentation_id)
+    # Mutate the authoritative in-memory entry (get_metadata may return a cached copy). RC-170: as it is stored now —
+    # a review confirmed through another instance is seen, not signed over.
+    entry = segmentation_service.get_current(segmentation_id)
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Segmentation not found")
     metadata = entry["metadata"]

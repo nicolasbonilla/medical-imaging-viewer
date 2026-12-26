@@ -429,8 +429,10 @@ export interface SegmentationAnalysisData {
   analysis_mask_modified_at?: string;
   // McDonald 2024 biomarker annotations
   lesion_annotations?: LesionAnnotation[];
-  cvs_summary?: CVSSummary;
-  prl_summary?: PRLSummary;
+  cvs_summary?: CVSSummary | null;
+  prl_summary?: PRLSummary | null;
+  /** RC-171: how many stored readings are not shown nor counted (their lesion changed, or is not classified). */
+  readings_waiting?: number;
 }
 
 /**

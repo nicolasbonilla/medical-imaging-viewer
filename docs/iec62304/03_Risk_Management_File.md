@@ -74,6 +74,7 @@
 | 1.34 (draft) | 2026-12-16 | Development Team | Addendum O — release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038): causes (bg)–(bs) (HAZ-029 new: the running software is not the verified one; HAZ-027, HAZ-010, HAZ-001, HAZ-013, HAZ-012, HAZ-028), RC-164..RC-168; RC-139, RC-141 and RC-142 added to the test manifest with their real tests and negative controls; rows 1.29 and 1.30 corrected as a fact (PR #92 and PR #94 merged and published; the proposed acceptabilities of HAZ-020..HAZ-026 unchanged); SRS Addendum O (REQ-SAFE-083..086); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.35 (draft) | 2026-12-23 | Development Team | Addendum P — statements of the Research page (PRB-039): cause (bt) (HAZ-008, HAZ-026), RC-139 extended; no severity, probability or acceptability changed; branch `fix/research-page-statements`, not merged, not deployed. *pending owner approval* |
 | 1.36 (draft) | 2026-12-26 | Development Team | Addendum Q — dissemination in space counts only the lesions a radiologist judged typical, one by one (PRB-040), and the record of the region classification can be stored (PRB-041): causes (bu) and (bw) (HAZ-008) and (bv) (HAZ-028), RC-169 (new), RC-071, RC-134, RC-136, RC-141 and RC-151 extended; no severity, probability or acceptability changed; SRS Addendum Q (REQ-SAFE-087); branch `feat/typical-lesions-dis`, not merged, not deployed. *pending owner approval* |
+| 1.37 (draft) | 2026-12-27 | Development Team | Addendum R — records of a clinician lost between the instances of the server (PRB-042) and readings shown on another lesion (PRB-043): causes (bx) (HAZ-028) and (by) (HAZ-007, HAZ-008, HAZ-028), RC-170 and RC-171 (new); limits 9 and 10 of Addendum Q closed; no severity, probability or acceptability changed; SRS Addendum R (REQ-SAFE-088, REQ-SAFE-074 (f)); branch `fix/lesion-records-kept`, not merged, not deployed. *pending owner approval* |
 
 ---
 
@@ -1773,6 +1774,42 @@ Residual risk and limits (proposed):
     this protection yet: PRB-042, open.
 
 Severity, probability and acceptability of HAZ-008 and HAZ-028 are not changed.
+
+## Addendum R — What a clinician records is kept, on its own lesion (PRB-042, PRB-043) (pending owner approval)
+
+*Proposed 2026-12-27 on branch `fix/lesion-records-kept`; not merged, not deployed. SRS Addendum R (REQ-SAFE-088; REQ-SAFE-074
+extended). It closes limits 9 and 10 of Addendum Q. Nothing in this addendum is approved until the owner records it.*
+
+| Cause | Hazard | Evidence | Control |
+|---|---|---|---|
+| (bx) The server runs on several instances and each one keeps its own copy of a segmentation. A reading, a decision on a follow-up, the review of an AI draft or new label names change neither the mask nor its version, so a copy loaded before never learnt of them: its next save wrote the metadata whole, with the earlier values, and a second reading was added to the list it held | HAZ-028 | PRB-042: three tests that failed on the published code. It takes two sessions on the same segmentation served by different instances | RC-170 |
+| (by) A reading of the central vein or of the rim was stored with the number of the lesion only. A lesion drawn, erased or changed moves the numbers, so after the next classification the reading was shown on another lesion, or was shown on none and still counted. The page also sent every reading at each change: all were signed by whoever changed one, and values read earlier replaced those of another reader | HAZ-007, HAZ-008, HAZ-028 | PRB-043, found in the published code while correcting PRB-042. The readings do not enter the dissemination-in-space result; the 2024 criteria use them as supporting evidence, which the physician weighs | RC-171 |
+
+| RC | Measure | Type | Requirement | Implementation | Verification |
+|---|---|---|---|---|---|
+| RC-170 | What the metadata store holds is what counts on every instance. It is read before the metadata are used, added to or written whole; each field, and each analysis entry, that this instance has not changed takes the stored value. Every write of the document carries the time at which it was read, and is made again on what is stored when something else was written in between. Of two records of the same field, the second is refused and said | Protective measure | REQ-SAFE-074 (f) | `services/segmentation_service.py` (`_take_stored_records`, `_update_document`, `_write_document`, `get_current`, `persist_analysis`, `persist_metadata_fields`, `list_segmentations`); `api/routes/segmentation.py`, `segmentation_analysis.py` | UT-RC170 (`test_prb042_records_between_instances.py`); negative controls `scripts/safety/prb042_negative_controls.py` (`RC170_…`) |
+| RC-171 | A reading is stored with a digest of the voxels of its lesion, its reader and its time. The page says which lesions its table numbers, and a reading for others is refused. The server works out, each time, which lesion of the present mask each reading belongs to; the ones without a lesion are shown and counted nowhere, and their number is said on screen and to the assistant. What is replaced goes to a history | Protective measure; information for safety | REQ-SAFE-088 | `services/lesion_readings.py`; `api/routes/segmentation_analysis.py` (`annotate_lesions`), `segmentation.py`, `segmentation_regions.py`; `mcp/ms_clinical_server.py`; `LesionDashboard.tsx`, `api/segmentation.ts` and the texts in en, es and de | UT-RC171 (`test_rc171_lesion_readings.py`, `LesionDashboard.rc171.test.tsx`, `segmentation.rc171.test.ts`); negative controls, as above (`RC171_…`) |
+
+No Class C module is modified. The numbering of the lesions is the one of the classifier (`ms_region_classifier.py`), read and
+compared in the tests for its three methods.
+
+Residual risk and limits (proposed):
+
+1. A lesion changed by one voxel is another lesion: its reading is kept, is no longer shown, and has to be made again. Whether
+   the change is small enough for the reading to hold is a judgement, and the application does not make it.
+2. When two people record a reading of the same segmentation through two instances at the same moment, the second is told that
+   it was not saved and sees the earlier values; it has to be entered again.
+3. Two pages open on the same instance are not compared with each other: the later choice for the same lesion and the same sign
+   replaces the earlier one, which stays in the history with its reader.
+4. While the metadata store cannot be read, an instance goes on with its own copy, as in Addendum Q (limit 7); a record made in
+   that state is refused, not kept in memory.
+5. A document that keeps changing while it is being saved is tried five times; the save is then answered as not durable, and
+   the viewer says so.
+6. The history of readings holds the 200 most recent entries.
+7. Readings stored before this change have a number only. They are kept and said, and none is put on a lesion. The logs of the
+   published server that could be read on 2026-12-26 hold no region classification, which a reading needs.
+
+Severity, probability and acceptability of HAZ-007, HAZ-008 and HAZ-028 are not changed.
 
 *End of Risk Management File*
 

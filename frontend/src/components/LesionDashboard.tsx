@@ -45,6 +45,7 @@ import {
   type RemovedSmallComponents,
   type ClassificationMethod,
   type LesionAnnotation,
+  type SegmentationAnalysisData,
   type CVSSummary,
   type PRLSummary,
   isDisEvaluated,
@@ -293,9 +294,13 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   // RC-160 (PRB-037 item 15): the CVS / PRL readings as last stored, and as chosen now (read when the save runs). A save
   // that fails puts the drop-downs back to the stored values and says so — it failed silently, the drop-down kept
   // showing a reading that was never recorded.
+  // RC-171 (PRB-043): what is chosen here and not stored yet is kept apart, for the lesions of the table it was chosen
+  // on: only that is sent (every reading was, and all were then signed by whoever changed one).
   const storedAnnotationsRef = useRef<Record<number, Partial<LesionAnnotation>>>({});
   const chosenAnnotationsRef = useRef<Record<number, Partial<LesionAnnotation>>>({});
+  const chosenOnLesionsRef = useRef<string | undefined>(undefined);
   const [annotationError, setAnnotationError] = useState<string | null>(null);
+  const [readingsWaiting, setReadingsWaiting] = useState(0);
   // McDonald 2024 external evidence the brain MRI can't supply (spinal cord /
   // optic nerve) + supportive specificity markers. A checked box = present (true);
   // unchecked = not provided. Changing it re-queries the DIS endpoint.
@@ -380,6 +385,24 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     [disEvidence, applyDisEvidence],
   );
 
+  const drawReadings = useCallback(() => {
+    const shown = { ...storedAnnotationsRef.current };
+    for (const [id, chosen] of Object.entries(chosenAnnotationsRef.current)) {
+      shown[Number(id)] = { ...shown[Number(id)], ...chosen };
+    }
+    setLesionAnnotations(shown);
+  }, []);
+
+  /** RC-171: the readings the server says are stored, with the numbers of the table on screen. */
+  const showStoredReadings = useCallback((from: Pick<SegmentationAnalysisData,
+    'lesion_annotations' | 'cvs_summary' | 'prl_summary' | 'readings_waiting'>) => {
+    storedAnnotationsRef.current = Object.fromEntries((from.lesion_annotations ?? []).map((a) => [a.lesion_id, a]));
+    setCvsSummary(from.cvs_summary ?? null);
+    setPrlSummary(from.prl_summary ?? null);
+    setReadingsWaiting(from.readings_waiting ?? 0);
+    drawReadings();
+  }, [drawReadings]);
+
   // Auto-populate from persisted analysis_data
   useEffect(() => {
     // Review of PR #69, M1: only the data of THIS dashboard's segmentation — never the open segmentation of another.
@@ -391,6 +414,7 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
       setDis(null);
       setClassification(null);
       setExpanded(false);
+      showStoredReadings({});
       return;
     }
     if (cached.lesion_analysis) {
@@ -399,18 +423,8 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     }
     // PRB-003 (RC-070): a DIS block stored in the metadata is never shown (see the effect below).
     if (cached.classification) setClassification(cached.classification);
-    if (cached.lesion_annotations) {
-      const map: Record<number, Partial<LesionAnnotation>> = {};
-      for (const ann of cached.lesion_annotations) {
-        map[ann.lesion_id] = ann;
-      }
-      setLesionAnnotations(map);
-      storedAnnotationsRef.current = map;   // RC-160
-      chosenAnnotationsRef.current = map;
-    }
-    if (cached.cvs_summary) setCvsSummary(cached.cvs_summary);
-    if (cached.prl_summary) setPrlSummary(cached.prl_summary);
-  }, [segmentationId, currentSegmentation?.segmentation_id, currentSegmentation?.metadata?.analysis_data]);
+    showStoredReadings(cached);
+  }, [segmentationId, currentSegmentation?.segmentation_id, currentSegmentation?.metadata?.analysis_data, showStoredReadings]);
 
   // PRB-003 (RC-070): read the DIS state from the gated route whenever a segmentation with stored analysis is
   // opened or its mask is saved again (modified_at) — never from the stored metadata.
@@ -632,6 +646,31 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     }
   }, [segmentationId, patchAnalysisData, fetchDis]);
 
+  /** Store the readings chosen and not stored yet. RC-160: a failed save is shown and undone on screen. */
+  const storeChosenReadings = useCallback(async () => {
+    if (annotationDebounceRef.current) clearTimeout(annotationDebounceRef.current);
+    annotationDebounceRef.current = null;
+    const chosen = Object.values(chosenAnnotationsRef.current);
+    if (!chosen.length) return;
+    chosenAnnotationsRef.current = {};      // what is chosen while this is being stored goes with the next one
+    try {
+      const result = await segmentationAPI.annotateLesions(segmentationId, chosen, chosenOnLesionsRef.current);
+      const stored = { lesion_annotations: result.lesion_annotations, cvs_summary: result.cvs_summary,
+        prl_summary: result.prl_summary, readings_waiting: 0 };
+      showStoredReadings(stored);
+      patchAnalysisData(stored);
+    } catch (err: any) {
+      console.error('[LesionDashboard] Failed to save annotations:', err?.message || err);
+      // RC-160: back to what is stored, and said so (with the server's reason when it gave one)
+      drawReadings();
+      const reason = err?.response?.data?.detail || err?.response?.data?.error?.message || err?.message || '';
+      setAnnotationError(err?.response?.status === 409
+        ? t('lesions.readingsOfOtherLesions', 'The CVS / PRL reading was not saved: the lesions changed after this table was made, so its numbers are no longer theirs. Classify the regions again, then enter the reading.')
+        : `${t('lesions.annotationSaveFailed',
+          'The CVS / PRL reading was not saved; the previous values are shown again.')}${reason ? ` (${reason})` : ''}`);
+    }
+  }, [segmentationId, patchAnalysisData, showStoredReadings, drawReadings, t]);
+
   const handleClassifyRegions = useCallback(async () => {
     // Review of PR #69, m2: only the open segmentation without unsaved changes (it reloads the open mask).
     const st = useSegmentationStore.getState();
@@ -639,10 +678,12 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     setIsClassifying(true);
     setError(null);
     try {
+      await storeChosenReadings();      // RC-171: chosen a moment ago, on the lesions of the table on screen
       const result = await segmentationAPI.classifyRegions(segmentationId, {
         method: classifyMethod,
       });
       setClassification(result);
+      showStoredReadings(result);       // RC-171: the numbers of the lesions may have moved
       // Review of PR #69, B1 (1): the sidebar list (and the per-file lists) were fetched before the classification;
       // they are refreshed so that no later open uses the labels from before it.
       void queryClient?.invalidateQueries({ queryKey: ['segmentations'] });
@@ -681,6 +722,10 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
       patchAnalysisData({
         classification: result,
         lesion_analysis: analysisResult,
+        lesion_annotations: result.lesion_annotations,
+        cvs_summary: result.cvs_summary,
+        prl_summary: result.prl_summary,
+        readings_waiting: result.readings_waiting,
       });
     } catch (err: any) {
       setError(err?.response?.data?.detail || err?.message || String(err));
@@ -688,7 +733,7 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
       setIsClassifying(false);
     }
   }, [segmentationId, classifyMethod, onMaskUpdated, reloadMaskCallback, patchAnalysisData, refreshReviewRecords, fetchDis,
-      queryClient, t]);
+      queryClient, storeChosenReadings, showStoredReadings, t]);
 
   const handleLesionClick = useCallback((lesion: LesionInfo) => {
     const current = useSegmentationStore.getState().selectedLesion;
@@ -720,44 +765,22 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     URL.revokeObjectURL(url);
   }, [analysis, segmentationId]);
 
-  /** Save CVS/PRL annotation change (debounced 1s). RC-160: a failed save is shown and undone on screen. */
+  /** Save CVS/PRL annotation change (debounced 1s): only the field changed, for the lesions of this table (RC-171). */
   const handleAnnotationChange = useCallback((
     lesionId: number,
     field: 'cvs_status' | 'prl_status',
     value: string | null,
   ) => {
-    const chosen = {
+    chosenAnnotationsRef.current = {
       ...chosenAnnotationsRef.current,
-      [lesionId]: { ...chosenAnnotationsRef.current[lesionId], lesion_id: lesionId, [field]: value, annotated_by: 'manual' },
-    } as Record<number, Partial<LesionAnnotation>>;
-    chosenAnnotationsRef.current = chosen;
-    setLesionAnnotations(chosen);
+      [lesionId]: { ...chosenAnnotationsRef.current[lesionId], lesion_id: lesionId, [field]: value },
+    };
+    chosenOnLesionsRef.current = classification?.classified_lesion_footprint_sha256;
+    drawReadings();
     setAnnotationError(null);
     if (annotationDebounceRef.current) clearTimeout(annotationDebounceRef.current);
-    annotationDebounceRef.current = setTimeout(async () => {
-      const toStore = chosenAnnotationsRef.current;
-      try {
-        const allAnnotations = Object.values(toStore);
-        const result = await segmentationAPI.annotateLesions(segmentationId, allAnnotations as LesionAnnotation[]);
-        storedAnnotationsRef.current = toStore;
-        setCvsSummary(result.cvs_summary);
-        setPrlSummary(result.prl_summary);
-        patchAnalysisData({
-          lesion_annotations: allAnnotations,
-          cvs_summary: result.cvs_summary,
-          prl_summary: result.prl_summary,
-        });
-      } catch (err: any) {
-        console.error('[LesionDashboard] Failed to save annotations:', err?.message || err);
-        // RC-160: back to what is stored, and said so (with the server's reason when it gave one)
-        chosenAnnotationsRef.current = storedAnnotationsRef.current;
-        setLesionAnnotations(storedAnnotationsRef.current);
-        const reason = err?.response?.data?.detail || err?.response?.data?.error?.message || err?.message || '';
-        setAnnotationError(`${t('lesions.annotationSaveFailed',
-          'The CVS / PRL reading was not saved; the previous values are shown again.')}${reason ? ` (${reason})` : ''}`);
-      }
-    }, 1000);
-  }, [segmentationId, patchAnalysisData, t]);
+    annotationDebounceRef.current = setTimeout(() => { void storeChosenReadings(); }, 1000);
+  }, [classification, drawReadings, storeChosenReadings]);
 
   const maxRegionVol = analysis
     ? Math.max(...Object.values(analysis.regions).map((r) => r.total_volume_mm3), 1)
@@ -1592,6 +1615,16 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
               T1 {t('lesions.blackHoles', 'Black Holes')}
             </span>
           )}
+        </div>
+      )}
+
+      {/* RC-171 (PRB-043): readings made on lesions that are no longer in the table are kept, never put on another one */}
+      {readingsWaiting > 0 && (
+        <div className="flex items-start gap-1 rounded border border-amber-600/50 bg-amber-950/40 px-1.5 py-1 text-[10px] text-amber-200" role="status" data-testid="readings-waiting">
+          <AlertTriangle className="w-3 h-3 shrink-0 mt-0.5" />
+          <span>
+            {t('lesions.readingsWaiting', 'Stored CVS / PRL readings that are not shown or counted: {{n}}. The lesion of each one has changed since it was read, or the regions have not been classified after the last change. Classify the regions; then read again the lesions left without a reading.', { n: readingsWaiting })}
+          </span>
         </div>
       )}
 

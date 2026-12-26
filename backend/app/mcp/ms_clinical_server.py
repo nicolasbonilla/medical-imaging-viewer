@@ -151,6 +151,12 @@ def _without_age(dis):
     return {**dis, "additional_evidence_2024": {k: v for k, v in block.items() if k != "age_years"}}
 
 
+READINGS_NOT_COUNTED = (       # RC-171 (PRB-043)
+    "{n} stored central vein / paramagnetic rim reading(s) are not in these counts: the lesion of each one has changed "
+    "since it was read, or the regions have not been classified after the last change. They have to be read again."
+)
+
+
 REGIONS_ARE_NOT_DIS = (
     "Regions not confirmed by a radiologist are candidates to verify; not a DIS assessment. Never derive "
     "dissemination in space from them: DIS is reported only by summarize_dis_items, when a radiologist "
@@ -316,6 +322,9 @@ async def summarize_dis_items(segmentation_id: str) -> dict:
         "lesion_analysis": analysis,
         "clinician_recorded_cvs": analysis_data.get("cvs_summary"),
         "clinician_recorded_prl": analysis_data.get("prl_summary"),
+        # RC-171 (PRB-043): stored readings that are in neither count are said, never passed over as "none recorded"
+        **({"clinician_readings_not_counted": READINGS_NOT_COUNTED.format(n=analysis_data["readings_waiting"])}
+           if analysis_data.get("readings_waiting") else {}),
         "criteria_version": "McDonald 2024 (Montalban et al., Lancet Neurology 2025)",
         "not_evaluable_from_brain_mri": ["spinal cord", "optic nerve"],
         # Review of PR #68, finding 3: the lesion analysis carries regions; they are not a DIS assessment.

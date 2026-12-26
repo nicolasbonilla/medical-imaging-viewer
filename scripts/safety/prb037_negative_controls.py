@@ -134,8 +134,8 @@ M = {  # name: ([(file, anchor, replacement), ...], what it re-introduces, [boun
           "  const outdatedByUnsavedEdits = false;\n")],
         "the lesion table looks current while the open mask has strokes not saved", [T["LESIONS"]]),
     "RC160_M2_failed_reading_kept_on_screen": (
-        [(LD, "        chosenAnnotationsRef.current = storedAnnotationsRef.current;\n"
-              "        setLesionAnnotations(storedAnnotationsRef.current);\n", "")],
+        [(LD, "      // RC-160: back to what is stored, and said so (with the server's reason when it gave one)\n"
+              "      drawReadings();\n", "")],      # re-anchored, PRB-043
         "a CVS / PRL reading the server did not store stays shown as chosen", [T["LESIONS"]]),
     "RC160_M3_failed_reading_not_said": (
         [(LD, "      {annotationError && (\n", "      {false && annotationError && (\n")],
