@@ -289,7 +289,11 @@ class ClinicianReviewEvent(BaseModel):
     reason: Optional[Literal["mask_changed", "labels_changed"]] = None
     previous_reviewer: Optional[str] = Field(None, max_length=200)
     region_correction_count: Optional[int] = Field(None, ge=0)
-    typical_lesion_count: Optional[int] = Field(None, ge=0)      # PRB-040 (RC-169); None: before that rule
+    # PRB-040 (RC-169); None: before that rule. Which lesions counted from this moment: the first voxel of each, as
+    # "z,y,x" (text: the metadata store refuses a list inside a list, PRB-041), and the regions declared without any.
+    typical_lesion_count: Optional[int] = Field(None, ge=0)
+    typical_lesion_voxels: Optional[List[str]] = Field(None, max_length=120)
+    regions_without_typical_lesion: Optional[List[int]] = Field(None, max_length=3)
 
 
 class SegmentationMetadata(BaseModel):

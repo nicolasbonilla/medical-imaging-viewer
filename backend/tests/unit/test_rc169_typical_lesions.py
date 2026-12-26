@@ -312,6 +312,10 @@ def test_rc169_the_same_judgement_again_is_a_repetition_another_one_is_a_new_con
     assert [les["first_voxel"] for les in review.typical_lesions] == [JC, PV_SMALL]
     assert [(e.event, e.by, e.typical_lesion_count) for e in entry["metadata"].clinician_review_history] == [
         ("confirmed", "dr_first", 2), ("confirmation_repeated", "dr_second", 2), ("confirmed", "dr_second", 2)]
+    # the history says which lesions counted from each moment (first voxel "z,y,x", largest lesion first), also as stored
+    assert [e["typical_lesion_voxels"] for e in svc._db.docs["seg-1"]["clinician_review_history"]] == [
+        ["2,2,2", "6,12,12"], ["2,2,2", "6,12,12"], ["6,12,12", "6,2,2"]]
+    assert {tuple(e["regions_without_typical_lesion"]) for e in svc._db.docs["seg-1"]["clinician_review_history"]} == {(3,)}
 
 
 @pytest.mark.unit

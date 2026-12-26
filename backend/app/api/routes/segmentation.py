@@ -1155,6 +1155,8 @@ async def confirm_segmentation_review(
         event="confirmation_repeated" if already else "confirmed", by=current_user.username, by_id=actor_id,
         at=now, mask_sha256=stored_digest, labels_sha256=state["current_labels_sha256"],
         region_correction_count=regions["correction_count"], typical_lesion_count=len(judgement["typical_lesions"]),
+        typical_lesion_voxels=[",".join(map(str, les["first_voxel"])) for les in judgement["typical_lesions"]],
+        regions_without_typical_lesion=judgement["regions_without_typical_lesion"],
     )
     metadata.clinician_review = review
     metadata.clinician_review_history = dis_gate.capped_history([*previous[1], event])   # N5: bounded
@@ -1175,7 +1177,7 @@ async def confirm_segmentation_review(
     logger.info("DIS confirmation recorded", extra={
         "segmentation_id": segmentation_id, "reviewed_by": current_user.username, "event": event.event,
         "mask_sha256": stored_digest,
-        # RC-169: which lesions counted from this moment (the history keeps their number only)
+        # RC-169: which lesions counted from this moment (also in the history)
         "typical_lesions": [les["first_voxel"] for les in judgement["typical_lesions"]],
         "regions_without_typical_lesion": judgement["regions_without_typical_lesion"],
     })
