@@ -107,6 +107,13 @@ export const DIS_INTERPRETATION_EN =
   'also met in many older adults and can be met in people with vascular white matter disease. It is not evidence of ' +
   'multiple sclerosis without a physician\'s review of the case as a whole.';
 
+/** PRB-040: a result that is not met, in the words of the report (backend `verified_report.DIS_INTERPRETATION_NOT_MET`; a
+ *  backend test checks that the locales equal it): only the lesions judged typical count, so it is not reassurance. */
+export const DIS_INTERPRETATION_NOT_MET_EN =
+  'This result counts only the locations of the lesions that a radiologist judged typical, one by one; it is not the ' +
+  'full diagnostic criteria, and a result that is not met does not exclude multiple sclerosis: the spinal cord and ' +
+  'optic nerve were not assessed, and lesions below the minimum size or not judged typical are not counted.';
+
 /** RC-133 (REQ-FUNC-121): what the per-region count means (MAGNIMS 2021 size: 3 mm in the largest extent, measured
  *  between voxel centres — up to one voxel shorter than the edge-to-edge length on screen); RC-169: of the lesions
  *  judged typical. */
@@ -150,7 +157,11 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   const isOpen = currentSegmentation?.segmentation_id === segmentationId;
   // The result belongs to the SAVED mask: while the open mask has unsaved changes it is not shown.
   const disHeldForUnsavedChanges = isDisEvaluated(dis) && isOpen && hasUnsavedMaskChanges;
-  const disOk = isDisEvaluated(dis) && !disHeldForUnsavedChanges ? dis : null;
+  // PRB-040: a judgement can be corrected. While he judges the lesions again the result given before is not on screen; it
+  // stays recorded until he confirms, and comes back if he leaves it as it was.
+  const [judgingAgain, setJudgingAgain] = useState(false);
+  useEffect(() => { setJudgingAgain(false); }, [dis, isOpen]);
+  const disOk = isDisEvaluated(dis) && !disHeldForUnsavedChanges && !judgingAgain ? dis : null;
   const disPending = dis && !disOk ? dis : null;
   // Finding 8: every DIS request takes a ticket; only the reply of the latest request is shown.
   const disSeq = useRef(0);
@@ -917,6 +928,21 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                 </span>
               </div>
             )}
+            {/* PRB-041 (RC-151): the server says when it could not store the classified mask or its record. */}
+            {(classification.durable === false || classification.regions_recorded === false) && (
+              <div
+                className="flex items-start gap-1 text-[9px] text-amber-300 bg-amber-900/20 border border-amber-700/40 rounded px-1.5 py-1"
+                role="alert"
+                data-testid="classification-not-stored"
+              >
+                <AlertTriangle className="w-3 h-3 flex-shrink-0 mt-px" aria-hidden="true" />
+                <span>
+                  {classification.durable === false
+                    ? t('classify.maskNotStored', 'The classified segmentation was not saved: the server holds a temporary copy only. Classify the regions again before going on.')
+                    : t('classify.recordNotStored', 'The segmentation with its regions is saved, but the record of the classification is not: if the server restarts, DIS is not evaluated until the regions are classified again.')}
+                </span>
+              </div>
+            )}
             {removedText && (
               <div
                 className="flex items-start gap-1 text-[9px] text-amber-300 bg-amber-900/20 border border-amber-700/40 rounded px-1.5 py-1"
@@ -957,7 +983,9 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
             <span className="text-xs font-bold text-amber-200">
-              {t('disReview.title', 'DIS (brain MRI): not evaluated')}
+              {judgingAgain && !disHeldForUnsavedChanges
+                ? t('disReview.judgeAgainTitle', 'DIS (brain MRI): judging the lesions again')
+                : t('disReview.title', 'DIS (brain MRI): not evaluated')}
             </span>
           </div>
           <p className="text-[10px] text-amber-100 leading-snug">
@@ -973,7 +1001,7 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
             // Blocker 1: the confirmation is offered only once the regions are classified (and, for an AI draft,
             // after its own review); finding 7: only on the open segmentation.
             const confirmable = !disHeldForUnsavedChanges
-              && (reason === 'segmentation_not_confirmed' || reason === 'confirmation_outdated'
+              && (judgingAgain || reason === 'segmentation_not_confirmed' || reason === 'confirmation_outdated'
                 || reason === 'lesions_not_judged'
                 || reason === 'geometric_regions_not_reviewed');
             if (confirmedUnread) {
@@ -999,6 +1027,17 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                 {disHeldForUnsavedChanges ? (
                   <p className="text-[10px] text-amber-100/80" data-testid="dis-unsaved-changes">
                     {t('disReview.reasonUnsaved', 'The mask on screen has unsaved changes: the confirmation and the result apply to the saved mask only. Saving a changed mask cancels the confirmation.')}
+                  </p>
+                ) : judgingAgain ? (
+                  <p className="text-[10px] text-amber-100/80" data-testid="dis-judging-again">
+                    {t('disReview.judgeAgainNote', 'Judge every lesion listed from the start. The result given before stays recorded until you confirm.')}{' '}
+                    <button
+                      type="button"
+                      className="underline text-amber-300 hover:text-amber-200"
+                      onClick={() => { setConfirmError(null); setConfirmRefusal(null); setJudgingAgain(false); }}
+                    >
+                      {t('disReview.judgeAgainCancel', 'Leave it as it was')}
+                    </button>
                   </p>
                 ) : reason === 'regions_not_classified' ? (
                   <p className="text-[10px] text-amber-100/80" data-testid="dis-regions-not-classified">
@@ -1325,6 +1364,16 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                     </li>
                   ))}
                 </ul>
+                {isOpen && (disOk.regions?.dis_lesion_counts ?? []).some((c) => c.count > 0) && (
+                  <button
+                    type="button"
+                    className="underline text-amber-300 hover:text-amber-200 text-[10px]"
+                    data-testid="dis-judge-again"
+                    onClick={() => { setConfirmError(null); setConfirmRefusal(null); setJudgingAgain(true); }}
+                  >
+                    {t('disReview.judgeAgain', 'Judge the lesions again')}
+                  </button>
+                )}
               </div>
             )}
             {/* RC-133 (REQ-FUNC-121): lesions under 3 mm in their largest extent are shown, never silently dropped */}
@@ -1339,6 +1388,12 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
             {(disOk.dis_met_brain ?? disOk.dis_met) && (
               <p className="text-[10px] text-amber-100/90 mt-1.5 leading-snug" data-testid="dis-interpretation">
                 {t('lesions.disInterpretation', DIS_INTERPRETATION_EN)}
+              </p>
+            )}
+            {/* PRB-040: nor a result that is not met, which now also depends on which lesions he judged typical */}
+            {!(disOk.dis_met_brain ?? disOk.dis_met) && (
+              <p className="text-[10px] text-gray-300 mt-1.5 leading-snug" data-testid="dis-interpretation-not-met">
+                {t('lesions.disInterpretationNotMet', DIS_INTERPRETATION_NOT_MET_EN)}
               </p>
             )}
             {/* RC-138 (REQ-SAFE-064): under a met result, the 2024 rule for people older than 50 years or with vascular

@@ -604,6 +604,10 @@ export interface RegionClassificationResult {
   processing_time_ms: number;
   mask_updated: boolean;
   labels_updated: boolean;
+  /** RC-151: false when the classified mask was not saved durably (the server keeps a temporary copy only). */
+  durable?: boolean;
+  /** PRB-041 (RC-151): false when the mask was saved but the record of the classification was not. */
+  regions_recorded?: boolean;
   /** The label scheme the server stored with the classified mask (release 2026-10-25, capture finding F08). */
   labels?: Array<{ id: number; name: string; color: string; opacity: number; visible: boolean }>;
   /** Lesion components the classification removed from the mask (below the minimum lesion size; finding F09). */

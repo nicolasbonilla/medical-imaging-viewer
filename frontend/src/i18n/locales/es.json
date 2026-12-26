@@ -1277,7 +1277,11 @@
     "judgedTypical": "{{region}} ({{n}} de {{count}} que pueden contar): {{lesions}}",
     "judgedNone": "{{region}} (0 de {{count}} que pueden contar): ninguna es típica",
     "judgedNothing": "{{region}}: ninguna lesión que pueda contar",
-    "typicalTitle": "Lesiones que el radiólogo juzgó típicas de EM, una a una (solo cuentan estas):"
+    "typicalTitle": "Lesiones que el radiólogo juzgó típicas de EM, una a una (solo cuentan estas):",
+    "judgeAgain": "Volver a juzgar las lesiones",
+    "judgeAgainTitle": "DIS (RM cerebral): juzgando de nuevo las lesiones",
+    "judgeAgainNote": "Juzgue desde el principio todas las lesiones de la lista. El resultado anterior sigue registrado hasta que confirme.",
+    "judgeAgainCancel": "Dejarlo como estaba"
   },
   "lesions": {
     "outdated": "Desactualizada",
@@ -1304,6 +1308,7 @@
     "criterionMet": "Criterio Cumplido",
     "criterionNotMet": "No Cumplido",
     "disInterpretation": "Este resultado cuenta solo la localización de las lesiones que un radiólogo juzgó típicas, una a una; no equivale a los criterios diagnósticos completos: no tiene en cuenta la edad ni el riesgo vascular, y las reglas de localización como esta también se cumplen en muchos adultos mayores y pueden cumplirse en personas con enfermedad vascular de la sustancia blanca. No es una prueba de esclerosis múltiple sin la revisión del caso en su conjunto por un médico.",
+    "disInterpretationNotMet": "Este resultado cuenta solo la localización de las lesiones que un radiólogo juzgó típicas, una a una; no equivale a los criterios diagnósticos completos, y un resultado que no se cumple no excluye la esclerosis múltiple: la médula espinal y el nervio óptico no se evaluaron, y no se cuentan las lesiones inferiores al tamaño mínimo ni las que no se juzgaron típicas.",
     "qualifyingLesionsTooltip": "Lesiones de esta región que el radiólogo juzgó típicas y de al menos 3 mm en su mayor extensión, medida entre centros de vóxel (tamaño MAGNIMS 2021); la región cuenta para la DIS cuando hay 1 o más",
     "belowSizeNotCounted": "Lesiones de las regiones de la DIS de menos de 3 mm en su mayor extensión (entre centros de vóxel), que no cuentan para la DIS: {{count}}",
     "active": "Activa",
@@ -1327,6 +1332,8 @@
     "geometricWarning": "Heurísticas geométricas: reglas de coordenadas, no referencias anatómicas; su precisión no se ha medido y sus regiones a menudo difieren del atlas. Antes de la confirmación de DIS hay que comprobar (o corregir) la región de cada lesión una a una.",
     "needsOpenSaved": "Abra esta segmentación y guarde sus cambios para clasificarla: la clasificación trabaja sobre la máscara guardada y recarga la abierta.",
     "reloadFailed": "No se pudo recargar la máscara clasificada: la vista puede mostrar la máscara de antes de la clasificación. Vuelva a abrir la segmentación antes de revisarla o confirmarla.",
+    "maskNotStored": "La segmentación clasificada no se ha guardado: el servidor solo tiene una copia temporal. Vuelva a clasificar las regiones antes de seguir.",
+    "recordNotStored": "La segmentación con sus regiones está guardada, pero el registro de la clasificación no: si el servidor se reinicia, la DIS no se evalúa hasta que se vuelvan a clasificar las regiones.",
     "removedComponents": "La clasificación por regiones eliminó de la máscara {{components}} componente(s) de lesión menores de {{min}} mm³ ({{voxels}} vóxeles, {{volume}} mm³): están por debajo del tamaño mínimo de lesión y no se clasifican. Compruebe antes de confirmar que ninguno era una lesión.",
     "atlasError": "No se pudieron calcular las regiones del atlas (error interno), así que se aplicó el respaldo geométrico. Antes de la confirmación de DIS hay que comprobar (o corregir) la región de cada lesión una a una.",
     "noConfidence": "Las regiones siguen una regla MAGNIMS determinista; no se reporta confianza por lesión.",

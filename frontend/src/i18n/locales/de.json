@@ -1284,7 +1284,11 @@
     "judgedTypical": "{{region}} ({{n}} von {{count}}, die zählen können): {{lesions}}",
     "judgedNone": "{{region}} (0 von {{count}}, die zählen können): keine ist typisch",
     "judgedNothing": "{{region}}: keine Läsion, die zählen kann",
-    "typicalTitle": "Vom Radiologen einzeln als typisch für MS beurteilte Läsionen (nur diese zählen):"
+    "typicalTitle": "Vom Radiologen einzeln als typisch für MS beurteilte Läsionen (nur diese zählen):",
+    "judgeAgain": "Läsionen erneut beurteilen",
+    "judgeAgainTitle": "DIS (Gehirn-MRT): erneute Beurteilung der Läsionen",
+    "judgeAgainNote": "Beurteilen Sie alle aufgeführten Läsionen von Anfang an. Das bisherige Ergebnis bleibt gespeichert, bis Sie bestätigen.",
+    "judgeAgainCancel": "Unverändert lassen"
   },
   "lesions": {
     "outdated": "Veraltet",
@@ -1311,6 +1315,7 @@
     "criterionMet": "Kriterium erfüllt",
     "criterionNotMet": "Nicht erfüllt",
     "disInterpretation": "Dieses Ergebnis zählt allein die Lokalisation der Läsionen, die radiologisch einzeln als typisch beurteilt wurden; es entspricht nicht den vollständigen diagnostischen Kriterien: Lebensalter und vaskuläres Risiko werden nicht berücksichtigt, und solche Lokalisationsregeln sind auch bei vielen älteren Erwachsenen erfüllt und können bei Menschen mit vaskulärer Erkrankung der weißen Substanz erfüllt sein. Ohne ärztliche Prüfung des Gesamtbilds ist es kein Nachweis einer Multiplen Sklerose.",
+    "disInterpretationNotMet": "Dieses Ergebnis zählt allein die Lokalisation der Läsionen, die radiologisch einzeln als typisch beurteilt wurden; es entspricht nicht den vollständigen diagnostischen Kriterien, und ein nicht erfülltes Ergebnis schließt eine Multiple Sklerose nicht aus: Rückenmark und Sehnerv wurden nicht beurteilt, und Läsionen, die unter der Mindestgröße liegen oder nicht als typisch beurteilt wurden, werden nicht gezählt.",
     "qualifyingLesionsTooltip": "Vom Radiologen als typisch beurteilte Läsionen dieser Region mit mindestens 3 mm größter Ausdehnung, gemessen zwischen Voxelmittelpunkten (Größe nach MAGNIMS 2021); die Region zählt für die DIS, wenn es 1 oder mehr sind",
     "belowSizeNotCounted": "Läsionen der DIS-Regionen unter 3 mm größter Ausdehnung (zwischen Voxelmittelpunkten), die nicht für die DIS zählen: {{count}}",
     "active": "Aktiv",
@@ -1334,6 +1339,8 @@
     "geometricWarning": "Geometrische Heuristik: Koordinatenregeln, keine anatomischen Landmarken; ihre Genauigkeit wurde nicht gemessen, und ihre Regionen weichen oft vom Atlas ab. Vor der DIS-Bestätigung muss die Region jeder Läsion einzeln geprüft (oder korrigiert) werden.",
     "needsOpenSaved": "Öffnen Sie diese Segmentierung und speichern Sie Ihre Änderungen, um sie zu klassifizieren: Die Klassifikation arbeitet auf der gespeicherten Maske und lädt die geöffnete neu.",
     "reloadFailed": "Die klassifizierte Maske konnte nicht neu geladen werden: Die Ansicht zeigt möglicherweise die Maske vor der Klassifikation. Öffnen Sie die Segmentierung erneut, bevor Sie sie prüfen oder bestätigen.",
+    "maskNotStored": "Die klassifizierte Segmentierung wurde nicht gespeichert: Der Server hat nur eine temporäre Kopie. Klassifizieren Sie die Regionen erneut, bevor Sie fortfahren.",
+    "recordNotStored": "Die Segmentierung mit ihren Regionen ist gespeichert, der Eintrag der Klassifikation aber nicht: Startet der Server neu, wird die DIS erst wieder ausgewertet, wenn die Regionen erneut klassifiziert wurden.",
     "removedComponents": "Die Regionenklassifikation hat {{components}} Läsionskomponente(n) kleiner als {{min}} mm³ aus der Maske entfernt ({{voxels}} Voxel, {{volume}} mm³): Sie liegen unter der Mindestgröße einer Läsion und werden nicht klassifiziert. Prüfen Sie vor der Bestätigung, dass keine davon eine Läsion war.",
     "atlasError": "Atlas-Regionen konnten nicht berechnet werden (interner Fehler), daher wurde der geometrische Ersatz angewendet. Vor der DIS-Bestätigung muss die Region jeder Läsion einzeln geprüft (oder korrigiert) werden.",
     "noConfidence": "Regionen folgen einer deterministischen MAGNIMS-Regel; es wird keine Konfidenz pro Läsion angegeben.",

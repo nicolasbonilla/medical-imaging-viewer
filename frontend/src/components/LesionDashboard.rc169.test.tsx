@@ -336,6 +336,80 @@ describe('RC-169: the result names the lesions it counts', () => {
     expect(screen.queryByTestId('dis-lesions-to-judge')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /confirm this segmentation/ })).not.toBeInTheDocument();
   });
+
+  const judgeAgain = async () => fireEvent.click(await screen.findByRole('button', { name: 'Judge the lesions again' }));
+
+  it('rc169 a judgement can be corrected: from the start, and the result of the new one replaces the first', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    show();
+    await judgeAgain();
+    expect(screen.queryByTestId('dis-result')).not.toBeInTheDocument();          // no result while he judges again
+    expect(screen.getByTestId('dis-judging-again')).toHaveTextContent(/stays recorded until you confirm/);
+    for (const box of within(screen.getByTestId('dis-lesions-to-judge')).getAllByRole('checkbox')) expect(box).not.toBeChecked();
+    expect(await confirmButton()).toBeDisabled();
+    await openSlice(3);
+    fireEvent.click(await typicalTick(1));
+    fireEvent.click(await noneTick('Juxtacortical'));
+    getDISAssessment.mockResolvedValue(evaluated({ typical_lesions: [PV1] }));
+    fireEvent.click(await confirmButton());
+    await waitFor(() => expect(confirmSegmentationReview).toHaveBeenCalledTimes(1));
+    expect(confirmSegmentationReview.mock.calls[0][4]).toMatchObject({
+      typicalLesions: [PV1.first_voxel], regionsWithoutTypicalLesion: [2] });
+    expect(await screen.findByTestId('dis-typical-lesions')).toHaveTextContent(/Lesion 1 \(slice 3, 45 voxels\)/);
+    expect(screen.queryByTestId('dis-judging-again')).not.toBeInTheDocument();
+  });
+
+  it('rc169 leaving it as it was brings the first result back and records nothing', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    show();
+    await judgeAgain();
+    await openSlice(3);
+    fireEvent.click(await typicalTick(1));
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave it as it was' }));
+    expect(await screen.findByTestId('dis-typical-lesions')).toHaveTextContent(/Lesion 3 \(slice 7, 18 voxels\)/);
+    expect(confirmSegmentationReview).not.toHaveBeenCalled();
+    await judgeAgain();                                                          // and his first marks are not kept
+    for (const box of within(screen.getByTestId('dis-lesions-to-judge')).getAllByRole('checkbox')) expect(box).not.toBeChecked();
+  });
+
+  it('rc169 a new confirmation that could not be read back never shows the result of the first one', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    show();
+    await judgeAgain();
+    fireEvent.click(await noneTick('Periventricular'));
+    fireEvent.click(await noneTick('Juxtacortical'));
+    getDISAssessment.mockRejectedValue(new Error('offline'));
+    fireEvent.click(await confirmButton());
+    expect(await screen.findByTestId('dis-confirmed-unread')).toBeInTheDocument();
+    expect(screen.queryByTestId('dis-result')).not.toBeInTheDocument();
+  });
+
+  it('rc169 judging again is offered only on the open segmentation, and only when a lesion can count', async () => {
+    getDISAssessment.mockResolvedValue(evaluated({ regions: { ...pending().regions, dis_lesions: [], dis_lesion_counts: counts(0, 0, 0) } }));
+    show();
+    await screen.findByTestId('dis-result');
+    expect(screen.queryByTestId('dis-judge-again')).not.toBeInTheDocument();
+  });
+
+  it('rc169 judging again is not offered on a segmentation that is not open', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    seed('seg-2', 'seg-2');
+    show();
+    await screen.findByTestId('dis-result');
+    expect(screen.queryByTestId('dis-judge-again')).not.toBeInTheDocument();
+  });
+
+  it('rc169 a result that is not met says that it does not exclude multiple sclerosis; a met one keeps its own words', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    const { unmount } = render(<LesionDashboard segmentationId="seg-1" />);
+    expect(await screen.findByTestId('dis-interpretation-not-met')).toHaveTextContent(/does not exclude multiple sclerosis/);
+    expect(screen.queryByTestId('dis-interpretation')).not.toBeInTheDocument();
+    unmount();
+    getDISAssessment.mockResolvedValue(evaluated({ dis_met: true, dis_met_brain: true, brain_regions_with_lesions: 2 }));
+    render(<LesionDashboard segmentationId="seg-1" />);
+    expect(await screen.findByTestId('dis-interpretation')).toBeInTheDocument();
+    expect(screen.queryByTestId('dis-interpretation-not-met')).not.toBeInTheDocument();
+  });
 });
 
 describe('RC-169: the three languages', () => {
@@ -355,7 +429,8 @@ describe('RC-169: the three languages', () => {
   it('rc169 the judgement texts are written in each language', () => {
     const [en, es, de] = [read('en'), read('es'), read('de')];
     for (const key of ['reasonNotJudged', 'judgeTitle', 'judgeSizeNotChecked', 'judgeRegion', 'judgeNotAllListed', 'judgeTypical',
-      'judgeNone', 'confirmJudgement', 'judgedNone', 'judgedNothing', 'typicalTitle']) {
+      'judgeNone', 'confirmJudgement', 'judgedNone', 'judgedNothing', 'typicalTitle', 'judgeAgain', 'judgeAgainTitle',
+      'judgeAgainNote', 'judgeAgainCancel']) {
       expect(new Set([en[key], es[key], de[key]]).size, key).toBe(3);
     }
   });
