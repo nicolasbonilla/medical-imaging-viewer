@@ -27,6 +27,7 @@ from app.security.models import User, UserRole
 import app.security.resource_access as ra
 from app.services import lesion_review_record as lrr
 from app.services.segmentation_service import SegmentationService
+from tests.unit.firestore_rules import refuse_what_firestore_refuses
 
 PID = "11111111-1111-1111-1111-111111111111"
 STUDY = "44444444-4444-4444-4444-444444444444"
@@ -83,6 +84,7 @@ class _FakeDB:
                     # PRB-037 (RC-163): updated test double — the labels / AI-confirm routes now read the document and
                     # update fields of it (no mask re-upload); a document never stored takes the full first save.
                     def set(self, data):
+                        refuse_what_firestore_refuses(data)     # PRB-041
                         db.docs[doc_id] = data
 
                     def get(self):
@@ -91,6 +93,7 @@ class _FakeDB:
                         return _S()
 
                     def update(self, fields):
+                        refuse_what_firestore_refuses(fields)
                         db.docs.setdefault(doc_id, {}).update(fields)
                 return _D()
         return _C()

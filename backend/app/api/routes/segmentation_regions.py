@@ -647,6 +647,13 @@ async def classify_regions(
                 logger.warning(
                     "[ClassifyRegions] Failed to persist analysis data: %s", str(e)
                 )
+                # PRB-041 (RC-151): said in the answer, not only in the log. A copy: the record this server keeps in
+                # memory stays as the classification made it.
+                response_data = {
+                    **response_data, "regions_recorded": False, "storage_warning": (
+                        "The segmentation with its regions was saved, but the record of the classification could NOT be "
+                        "stored: after a restart of the server, dissemination in space is not evaluated until the regions "
+                        "are classified again.")}
 
         logger.info(
             "[ClassifyRegions] Region classification completed",

@@ -31,7 +31,7 @@ from app.models.schemas import LabelInfo, SegmentationResponse
 from app.security import get_current_active_user
 from app.security.models import UserRole
 from tests.unit.test_prb003_dis_requires_confirmed_segmentation import (  # noqa: F401  (fixtures)
-    D, H, W, FILE, MAGNIMS, _Storage, _assert_not_evaluated, _confirm, _dis, _drawn, _judged, _lesion_regions, _mask,
+    D, H, W, FILE, MAGNIMS, _Storage, _assert_not_evaluated, _confirm, _dis, _drawn, _judged, _mask, _stored_regions,
     _seed, _service, _sha, _user, client_for, ms_server, report_env, _run,
 )
 from tests.unit.test_prb003_review1_findings import (  # noqa: F401  (fixtures)
@@ -203,7 +203,7 @@ def test_rc070_n1_classify_regions_records_each_lesion_region(client_for, monkey
     r = client_for(svc).post("/api/v1/segmentation/seg-1/classify-regions", json={"method": "geometric"})
     assert r.status_code == 200, r.text[:300]
     rec = entry["metadata"].analysis_data["classification"]
-    assert rec["classified_lesion_regions"] == _lesion_regions(_two_lesions(1, 2))
+    assert rec["classified_lesion_regions"] == _stored_regions(_two_lesions(1, 2))
 
 
 # ───────────────────────────────────────────── N3: the output check (a backstop), per sentence

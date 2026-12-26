@@ -39,6 +39,7 @@ from app.security import get_current_active_user
 from app.security.models import User, UserRole
 import app.security.resource_access as ra
 from app.services.segmentation_service import SegmentationService
+from tests.unit.firestore_rules import refuse_what_firestore_refuses
 
 PID = "11111111-1111-1111-1111-111111111111"
 STUDY = "44444444-4444-4444-4444-444444444444"
@@ -106,6 +107,11 @@ def _lesion_regions(mask):
     return sorted(out)
 
 
+def _stored_regions(mask):
+    """The same lesions as the classification record stores them (PRB-041: one map per lesion)."""
+    return [{"first": first, "voxels": voxels, "region": region} for first, voxels, region in _lesion_regions(mask)]
+
+
 def _typical(mask):
     """PRB-040 (RC-169): every lesion of `mask` in the three DIS regions judged typical, as a confirmation stores it
     (first voxel and region). The judgement itself is tested in test_rc169_typical_lesions.py."""
@@ -121,13 +127,14 @@ def _classification(mask, voxel_volume_mm3=3.0):
     from app.services import dis_review_gate as gate
     return {"classification": {"method": "msmask", "classified_lesion_footprint_sha256": gate.footprint_sha256(mask),
                                "classified_mask_sha256": _sha(mask),
-                               "classified_lesion_regions": _lesion_regions(mask), "lesion_connectivity": 18,
+                               "classified_lesion_regions": _stored_regions(mask), "lesion_connectivity": 18,
                                "voxel_volume_mm3": voxel_volume_mm3}}
 
 
 class _FakeDB:
     """The metadata store: whole-document `set`, and field `update` with an optional update-time precondition
-    (second review of PR #68, N6). `writes` records every write as (kind, document id, data)."""
+    (second review of PR #68, N6). `writes` records every write as (kind, document id, data). It refuses what Firestore
+    refuses (PRB-041)."""
 
     def __init__(self):
         self.docs, self.times, self.writes = {}, {}, []
@@ -150,6 +157,7 @@ class _FakeDB:
 
                 class _D:
                     def set(self, data):
+                        refuse_what_firestore_refuses(data)
                         db.writes.append(("set", doc_id, data))
                         db.docs[doc_id] = data
                         db.times[doc_id] = db.times.get(doc_id, 0) + 1
@@ -163,6 +171,7 @@ class _FakeDB:
                             raise NotFound("no such document")
                         if option is not None and option["last_update_time"] != db.times.get(doc_id):
                             raise FailedPrecondition("the document changed since it was read")
+                        refuse_what_firestore_refuses(data)
                         db.writes.append(("update", doc_id, data))
                         db.docs[doc_id] = {**db.docs[doc_id], **data}
                         db.times[doc_id] = db.times.get(doc_id, 0) + 1

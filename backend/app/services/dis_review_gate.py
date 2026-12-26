@@ -289,12 +289,15 @@ def classification_record(classified_mask, voxel_spacing) -> Dict[str, Any]:
     """What classify-regions records about the lesions it classified (review of PR #68, blocker 1 and N1): the
     lesion footprint, the classified mask and, per lesion, its first voxel, voxel count and region; the voxel volume
     (third review, m-1), so that lesions are named as the lesion table names them; and the voxel spacing (PRB-040),
-    so that the lesions a radiologist judges are the ones the rule can count (3 mm in largest extent, RC-133)."""
+    so that the lesions a radiologist judges are the ones the rule can count (3 mm in largest extent, RC-133).
+    PRB-041: one map per lesion, never a list inside a list: the metadata store refuses that, and the classification
+    was then kept in the memory of one server only."""
     return {
         "classified_lesion_footprint_sha256": footprint_sha256(classified_mask),
         "classified_mask_sha256": SegmentationService.mask_sha256(classified_mask),
         "classified_lesion_regions": [
-            [les["first"], les["voxels"], les["labels"][0] if len(les["labels"]) == 1 else 0]
+            {"first": les["first"], "voxels": les["voxels"],
+             "region": les["labels"][0] if len(les["labels"]) == 1 else 0}
             for les in _lesions(classified_mask)],
         "lesion_connectivity": 18,
         "voxel_volume_mm3": float(np.prod(voxel_spacing)),
@@ -513,6 +516,8 @@ def regions_state(metadata: Any, masks_3d) -> Dict[str, Any]:
         return out
     by_first: Dict[int, Tuple[int, int]] = {}
     for item in recorded:
+        if isinstance(item, dict):                         # PRB-041; a list: the form before it (local copies only)
+            item = (item.get("first"), item.get("voxels"), item.get("region"))
         if isinstance(item, (list, tuple)) and len(item) == 3 and all(isinstance(v, int) for v in item):
             by_first[item[0]] = (item[1], item[2])
     lesions = _lesions(masks_3d)

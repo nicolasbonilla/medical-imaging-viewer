@@ -22,6 +22,7 @@ from app.security import get_current_active_user
 from app.security.models import User, UserRole
 import app.security.resource_access as ra
 from app.services.segmentation_service import SegmentationService
+from tests.unit.firestore_rules import refuse_what_firestore_refuses
 
 FILE = "patients/11111111-1111-1111-1111-111111111111/studies/s/series/x/flair.nii.gz"
 D, H, W = 10, 20, 20                 # internal mask (k, a0, a1)
@@ -76,7 +77,8 @@ class GenBucket:
 
 
 class FakeDB:
-    """Metadata store: whole-document `set`; field `update` with dotted paths into maps (Firestore semantics)."""
+    """Metadata store: whole-document `set`; field `update` with dotted paths into maps (Firestore semantics); refuses
+    what Firestore refuses (PRB-041)."""
 
     def __init__(self):
         self.docs, self.times, self.writes = {}, {}, []
@@ -100,6 +102,7 @@ class FakeDB:
 
                 class _D:
                     def set(self, data):
+                        refuse_what_firestore_refuses(data)
                         db.writes.append(("set", doc_id, data))
                         db.docs[doc_id] = data
                         db.times[doc_id] = db.times.get(doc_id, 0) + 1
@@ -111,6 +114,7 @@ class FakeDB:
                         from google.api_core.exceptions import NotFound
                         if doc_id not in db.docs:
                             raise NotFound("no such document")
+                        refuse_what_firestore_refuses(data)
                         db.writes.append(("update", doc_id, data))
                         doc = db.docs[doc_id]
                         for path, value in data.items():
