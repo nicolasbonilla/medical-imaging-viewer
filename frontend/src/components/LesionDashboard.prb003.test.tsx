@@ -216,7 +216,8 @@ describe('RC-071 confirming a segmentation without AI provenance', () => {
     fireEvent.click(await screen.findByRole('button', { name: /confirm this segmentation/ }));
     // final check of #69 (R2): the call also carries the label table the mask was drawn with
     await waitFor(() => expect(confirmSegmentationReview).toHaveBeenCalledWith('seg-1', DIGEST, null, DRAWN_LABELS,
-      { geometricRegionsReviewedSha256: null, displayedImageFileId: 'f.nii.gz' }));
+      // RC-169: with the judgement of the lesions that can count (this DIS state lists none)
+      { geometricRegionsReviewedSha256: null, displayedImageFileId: 'f.nii.gz', typicalLesions: [], regionsWithoutTypicalLesion: [] }));
     expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/any later change of the mask cancels/));
     expect(await screen.findByText(/Criterion Met/)).toBeInTheDocument();
   });

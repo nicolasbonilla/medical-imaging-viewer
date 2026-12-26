@@ -160,7 +160,8 @@ describe('N1: one region per lesion; region corrections are listed and acknowled
     fireEvent.click(button);
     // final check of #69 (R2): the call also carries the label table the mask was drawn with
     await waitFor(() => expect(confirmSegmentationReview).toHaveBeenCalledWith('seg-1', DIGEST, CORRECTIONS, DRAWN_LABELS,
-      { geometricRegionsReviewedSha256: null, displayedImageFileId: 'f.nii.gz' }));
+      // RC-169: with the judgement of the lesions that can count (this DIS state lists none)
+      { geometricRegionsReviewedSha256: null, displayedImageFileId: 'f.nii.gz', typicalLesions: [], regionsWithoutTypicalLesion: [] }));
     expect(window.confirm).toHaveBeenCalledWith(
       expect.stringMatching(/region correction\(s\)[\s\S]*Lesion 2 \(slice 7, 18 voxels\): Juxtacortical → Periventricular/));
   });
