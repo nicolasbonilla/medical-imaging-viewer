@@ -1004,6 +1004,9 @@ async def confirm_segmentation_review(
                                         'acknowledges, when the DIS state lists any>", '
                                         '"geometric_regions_reviewed_sha256": "<digest of the geometric-fallback '
                                         'regions he checked one by one, when the DIS state lists any>", '
+                                        '"typical_lesions": [[z, y, x], ...] (first voxels of the lesions he judged '
+                                        'typical, among the `dis_lesions` of the DIS state), '
+                                        '"regions_without_typical_lesion": [region ids he declares without any], '
                                         '"displayed_image_file_id": "<the image under the mask on screen>"}')),
     segmentation_service: SegmentationService = Depends(get_segmentation_service),
     storage_service: IStorageService = Depends(get_storage_service),
@@ -1028,10 +1031,15 @@ async def confirm_segmentation_review(
     - PRB-028 (RC-090): on a classification by the geometric fallback, every lesion left at its geometric region is
       checked one by one: the client sends `geometric_regions_reviewed_sha256`, the digest of the list the DIS state
       serves (409 otherwise, and always when there are more such lesions than the list can hold); recorded;
+    - PRB-040 (RC-169): the radiologist judges which lesions are typical of multiple sclerosis: in each region with
+      lesions that can count toward DIS (`dis_lesions` of the DIS state), at least one lesion marked as typical
+      (`typical_lesions`, first voxels) or the region declared without any (`regions_without_typical_lesion`), never
+      both (409 otherwise, naming the regions); recorded, and DIS counts only the lesions judged typical;
     - PRB-030 (RC-092): the image under the mask on screen (`displayed_image_file_id`) lies on the mask's grid, in
       the same study (409 otherwise; 404 for an image the user may not open);
-    - idempotent: an existing confirmation of the same mask and labels keeps its first confirmer; the repeat
-      is recorded in the history (the most recent 50 events) with the authenticated user and time;
+    - idempotent: an existing confirmation of the same mask, labels and judgement keeps its first confirmer; the
+      repeat is recorded in the history (the most recent 50 events) with the authenticated user and time. With another
+      judgement it is a new confirmation, with its own event;
     - stored as metadata only (the mask object is not rewritten); refused (503, undone) when it could not be
       stored durably; a mask saved meanwhile by another session gives 409 and the cached entry is discarded.
     Writes a record: deliberately NOT on the AI assistant's compute-only list (RC-033).
@@ -1122,10 +1130,17 @@ async def confirm_segmentation_review(
                     "anatomy). Check the region of every lesion listed one by one and tick it (correct it with the "
                     "brush and save if it is wrong), then confirm."),
         )
+    # PRB-040 (RC-169): the 2024 criteria count typical lesions — the radiologist judges the lesions that can count, one
+    # by one; an incomplete judgement (a region neither judged nor declared without any) is refused, naming the regions.
+    judgement, incomplete = dis_gate.typical_judgement(
+        regions, (body or {}).get("typical_lesions"), (body or {}).get("regions_without_typical_lesion"))
+    if incomplete:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=incomplete)
     now = datetime.utcnow().isoformat() + "Z"
     actor_id = str(getattr(current_user, "id", "") or "") or None
     previous = (metadata.clinician_review, list(metadata.clinician_review_history or []))
     already = bool(state["confirmed"])
+    already = already and dis_gate.same_judgement(state, judgement)   # RC-169: another judgement is a new confirmation
     review = metadata.clinician_review if already else ClinicianReview(
         reviewed_by=current_user.username, reviewed_by_id=actor_id, reviewed_by_role="radiologist",
         reviewed_at=now, reviewed_mask_sha256=stored_digest, reviewed_labels_sha256=state["current_labels_sha256"],
@@ -1133,11 +1148,13 @@ async def confirm_segmentation_review(
         region_correction_count=regions["correction_count"], region_corrections=regions["corrections"],
         reviewed_geometric_regions_sha256=regions["geometric_regions_sha256"],
         geometric_region_count=geometric_count, geometric_regions=regions["geometric_regions"],
+        typical_lesions=judgement["typical_lesions"],
+        regions_without_typical_lesion=judgement["regions_without_typical_lesion"],
     )
     event = ClinicianReviewEvent(
         event="confirmation_repeated" if already else "confirmed", by=current_user.username, by_id=actor_id,
         at=now, mask_sha256=stored_digest, labels_sha256=state["current_labels_sha256"],
-        region_correction_count=regions["correction_count"],
+        region_correction_count=regions["correction_count"], typical_lesion_count=len(judgement["typical_lesions"]),
     )
     metadata.clinician_review = review
     metadata.clinician_review_history = dis_gate.capped_history([*previous[1], event])   # N5: bounded
@@ -1158,6 +1175,9 @@ async def confirm_segmentation_review(
     logger.info("DIS confirmation recorded", extra={
         "segmentation_id": segmentation_id, "reviewed_by": current_user.username, "event": event.event,
         "mask_sha256": stored_digest,
+        # RC-169: which lesions counted from this moment (the history keeps their number only)
+        "typical_lesions": [les["first_voxel"] for les in judgement["typical_lesions"]],
+        "regions_without_typical_lesion": judgement["regions_without_typical_lesion"],
     })
     return {"success": True, "already_confirmed": already, "clinician_review": review.model_dump(),
             "history_length": len(metadata.clinician_review_history)}

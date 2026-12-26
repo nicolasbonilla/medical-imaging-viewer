@@ -83,12 +83,14 @@ def _prov(**over):
     return AIProvenance(**base)
 
 
-def _clinician_review(mask_sha, by="dr_rev", labels=None):
+def _clinician_review(mask_sha, by="dr_rev", labels=None, mask=None):
     """A clinician confirmation record (RC-071), bound to the mask and the label scheme (review of PR #68).
-    Built as a dict: on the base the field does not exist."""
+    Built as a dict: on the base the field does not exist. PRB-040 (RC-169): the record also says which lesions are
+    typical — here every lesion of `mask` (default `_mask()`), because these tests check another rule."""
     from app.services import dis_review_gate as gate
     return {"reviewed_by": by, "reviewed_by_id": "u-1", "reviewed_at": "2026-10-24T10:00:00Z",
-            "reviewed_mask_sha256": mask_sha, "reviewed_labels_sha256": gate.labels_sha256(labels or MAGNIMS)}
+            "reviewed_mask_sha256": mask_sha, "reviewed_labels_sha256": gate.labels_sha256(labels or MAGNIMS),
+            "typical_lesions": _typical(_mask() if mask is None else mask), "regions_without_typical_lesion": []}
 
 
 def _lesion_regions(mask):
@@ -102,6 +104,13 @@ def _lesion_regions(mask):
         values = np.unique(mask.ravel()[where])
         out.append([int(where[0]), int(where.size), int(values[0]) if values.size == 1 else 0])
     return sorted(out)
+
+
+def _typical(mask):
+    """PRB-040 (RC-169): every lesion of `mask` in the three DIS regions judged typical, as a confirmation stores it
+    (first voxel and region). The judgement itself is tested in test_rc169_typical_lesions.py."""
+    return [{"first_voxel": [int(v) for v in np.unravel_index(first, mask.shape)], "region": region}
+            for first, _voxels, region in _lesion_regions(mask) if region in (1, 2, 3)]
 
 
 def _classification(mask, voxel_volume_mm3=3.0):
@@ -418,11 +427,19 @@ def _drawn(client, sid="seg-1"):
     return drawn_labels_sha256(stored_labels(labels or []))
 
 
+def _judged(client, sid="seg-1"):
+    """PRB-040 (RC-169): the radiologist marks as typical every lesion the DIS state lists, one by one — the judgement
+    these tests send, because they check another rule (its own tests: test_rc169_typical_lesions.py)."""
+    r = client.get(f"/api/v1/segmentation/{sid}/dis-assessment")
+    listed = ((r.json().get("regions") or {}).get("dis_lesions") or []) if r.status_code == 200 else []
+    return {"typical_lesions": [les["first_voxel"] for les in listed], "regions_without_typical_lesion": []}
+
+
 def _confirm(client, digest, sid="seg-1"):
     # PRB-030: the image the standard 2D view drew under the mask (the segmentation's own image).
     return client.post(f"/api/v1/segmentation/{sid}/review/confirm",
                        json={"mask_sha256": digest, "drawn_labels_sha256": _drawn(client, sid),
-                             "displayed_image_file_id": FILE})
+                             "displayed_image_file_id": FILE, **_judged(client, sid)})
 
 
 @pytest.mark.unit

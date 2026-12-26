@@ -452,6 +452,8 @@ class SegmentationService:
             ours = [e.model_dump(mode="json") for e in (metadata.clinician_review_history or [])]
             merged, seen = [], set()
             for event in [*(stored.get("clinician_review_history") or []), *ours]:
+                if isinstance(event, dict):     # PRB-040: compared as the model reads it, so an event stored before a
+                    event = ClinicianReviewEvent(**event).model_dump(mode="json")   # field was added is not kept twice
                 key = json.dumps(event, sort_keys=True, default=str)
                 if isinstance(event, dict) and key not in seen:
                     seen.add(key)

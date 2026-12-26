@@ -74,8 +74,10 @@ class _FakeSeg:
             }
         # PRB-003 (RC-070/071): a MAGNIMS-classified segmentation (regions recorded for these lesions) that a
         # radiologist confirmed for this mask and label scheme — the only case where DIS is evaluated.
+        # PRB-040 (RC-169): and judged every lesion of it typical (only those count).
         from app.services import dis_review_gate as gate
         from app.services.segmentation_service import SegmentationService
+        from tests.unit.test_prb003_dis_requires_confirmed_segmentation import _typical
         mask = self._masks[sid]
         labels = [LabelInfo(id=0, name="Background", color="#000000")] + [
             LabelInfo(id=i, name=name, color="#ff0000") for i, name in gate.MAGNIMS_REGIONS.items() if i <= 4]
@@ -87,7 +89,8 @@ class _FakeSeg:
                 analysis_data={"classification": gate.classification_record(mask, (3.0, 1.0, 1.0))},
                 clinician_review={"reviewed_by": "dr_rev", "reviewed_at": "2026-10-24T10:00:00Z",
                                   "reviewed_mask_sha256": SegmentationService.mask_sha256(mask),
-                                  "reviewed_labels_sha256": gate.labels_sha256(labels)},
+                                  "reviewed_labels_sha256": gate.labels_sha256(labels),
+                                  "typical_lesions": _typical(mask)},
             ),
         }
 

@@ -24,13 +24,19 @@ metadata, the AI report, the AI assistant):
    MNI atlas cannot be; on MSLesSeg P51 it agreed with the atlas on 11 of 45 lesions and called 42 periventricular) is
    listed lesion by lesion, and the radiologist states in the confirmation that he checked each one (bound to the
    digest of the list); a lesion he relabelled is a correction (1c) instead;
+1e. PRB-040 (RC-169): the 2024 criteria count TYPICAL lesions. The lesions that can count (one region 1-3, at least the
+   volume floor and 3 mm in largest extent: RC-133) are listed, and the radiologist states in the confirmation which of
+   them are typical of multiple sclerosis, one by one, or that none of a region is. The rule then counts the typical
+   ones only (`only_typical_lesions`); a confirmation without that judgement — every one recorded before this rule —
+   does not make DIS evaluable;
 3. a radiologist's DIS confirmation (`clinician_review`, RC-071) is bound to the SHA-256 of the current
-   mask, of the label scheme, of the region corrections (review of PR #68, blocker 1, finding 6, N1) and of the
-   geometric-fallback regions he checked one by one (PRB-028).
+   mask, of the label scheme, of the region corrections (review of PR #68, blocker 1, finding 6, N1), of the
+   geometric-fallback regions he checked one by one (PRB-028) and to the lesions he judged typical (PRB-040).
 Otherwise the result is the explicit state "not evaluated: requires clinician review of the segmentation",
 with its reason: no met / not met, no region presence, no topography count.
 
-This module decides; it computes nothing about lesions.
+This module decides whether the rule may read a mask, and which of its lesions count (the ones a radiologist judged
+typical); the rule itself is `compute_dis_criteria`, called by the routes.
 
 @module services.dis_review_gate
 """
@@ -45,7 +51,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import numpy as np
 
-from app.services.lesion_analysis_service import MAGNIMS_REGIONS
+from app.services.lesion_analysis_service import DIS_BRAIN_REGIONS, MAGNIMS_REGIONS, largest_extent_at_least
 from app.services.segmentation_service import SegmentationService
 
 EVALUATED = "evaluated"
@@ -63,6 +69,7 @@ REASON_OUTDATED = "confirmation_outdated"
 REASON_NOT_IDENTIFIED = "segmentation_not_identified"
 REASON_FAILED = "assessment_failed"
 REASON_GEOMETRIC_REVIEW = "geometric_regions_not_reviewed"   # PRB-028 (RC-090)
+REASON_NOT_JUDGED = "lesions_not_judged"                     # PRB-040 (RC-169)
 
 # PRB-028 (RC-090): the classification method whose regions the radiologist checks lesion by lesion before DIS.
 GEOMETRIC_METHOD = "geometric"
@@ -76,6 +83,9 @@ MAGNIMS_REQUIRED_IDS = (1, 2, 3, 4)
 DIS_REGION_IDS = frozenset(MAGNIMS_REQUIRED_IDS)
 # Lesions listed in a response or a confirmation record (counts and digests always cover every lesion).
 LESION_LIST_CAP = 100
+# PRB-040 (RC-169): lesions listed per DIS region for the radiologist's judgement (typical of multiple sclerosis or
+# not), the largest first; the number of every region is given apart. One typical lesion is enough for a region.
+TYPICAL_LIST_CAP = 40
 # DIS confirmation history kept on the segmentation (every event is also in the server log) (N5).
 REVIEW_HISTORY_CAP = 50
 # Roles that see who confirmed (names, ids, history); every other role sees the role and the time only (N5).
@@ -84,7 +94,8 @@ REVIEWER_IDENTITY_ROLES = frozenset({"radiologist", "admin"})
 NOT_EVALUATED_MESSAGE = (
     "Not evaluated: requires clinician review of the segmentation. Dissemination in space is evaluated "
     "only on a segmentation whose lesions went through the MAGNIMS region classification and that a "
-    "radiologist has confirmed, lesion by lesion and region by region, for this exact saved mask."
+    "radiologist has confirmed, lesion by lesion and region by region, for this exact saved mask, "
+    "stating which lesions are typical of multiple sclerosis: only those count."
 )
 REASON_DETAIL = {
     REASON_REGIONS: ("The lesions have not been assigned MAGNIMS regions by the region classification (or "
@@ -102,6 +113,10 @@ REASON_DETAIL = {
     REASON_GEOMETRIC_REVIEW: ("The regions come from the geometric fallback (coordinate rules, not anatomy) and the "
                               "confirmation does not state that each lesion's region was checked one by one. Check "
                               "(or correct) the region of every lesion listed, then confirm again."),
+    REASON_NOT_JUDGED: ("The confirmation does not state which lesions are typical of multiple sclerosis, and only "
+                        "typical lesions count toward dissemination in space. In every region with lesions that can "
+                        "count, open the lesions listed and mark the typical ones, or state that none of them is "
+                        "typical; then confirm again."),
 }
 
 REGIONS_NOT_CONFIRMED_NOTE = "Regions not confirmed by a radiologist; not a DIS assessment."
@@ -272,8 +287,9 @@ def _table_entries(masks_3d, voxel_volume_mm3: float) -> List[Dict[str, Any]]:
 
 def classification_record(classified_mask, voxel_spacing) -> Dict[str, Any]:
     """What classify-regions records about the lesions it classified (review of PR #68, blocker 1 and N1): the
-    lesion footprint, the classified mask and, per lesion, its first voxel, voxel count and region; and the voxel
-    volume (third review, m-1), so that lesions are named as the lesion table names them."""
+    lesion footprint, the classified mask and, per lesion, its first voxel, voxel count and region; the voxel volume
+    (third review, m-1), so that lesions are named as the lesion table names them; and the voxel spacing (PRB-040),
+    so that the lesions a radiologist judges are the ones the rule can count (3 mm in largest extent, RC-133)."""
     return {
         "classified_lesion_footprint_sha256": footprint_sha256(classified_mask),
         "classified_mask_sha256": SegmentationService.mask_sha256(classified_mask),
@@ -282,6 +298,7 @@ def classification_record(classified_mask, voxel_spacing) -> Dict[str, Any]:
             for les in _lesions(classified_mask)],
         "lesion_connectivity": 18,
         "voxel_volume_mm3": float(np.prod(voxel_spacing)),
+        "voxel_spacing_mm": [float(v) for v in voxel_spacing],     # (dz, dy, dx), the axis order of the mask
     }
 
 
@@ -315,10 +332,155 @@ def geometric_regions_sha256(lesions: List[Dict[str, Any]]) -> str:
 NO_GEOMETRIC_REGIONS_SHA256 = geometric_regions_sha256([])
 
 
+# ─────────────────────────────────────────── the lesions a radiologist judges typical (PRB-040, RC-169)
+def _recorded_spacing(record: Dict[str, Any]) -> Optional[Tuple[float, ...]]:
+    """(dz, dy, dx) in mm of the classified mask, or None: a classification recorded before PRB-040 has none."""
+    spacing = record.get("voxel_spacing_mm")
+    if (isinstance(spacing, (list, tuple)) and len(spacing) == 3
+            and all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0
+                    for v in spacing)):
+        return tuple(float(v) for v in spacing)
+    return None
+
+
+def _to_judge(lesions: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """(listed, counts): the lesions that can count toward DIS, the largest first and at most TYPICAL_LIST_CAP per
+    region; and, for each of the three regions, how many there are and how many are listed."""
+    counts = {region: 0 for region in sorted(DIS_BRAIN_REGIONS)}
+    listed = []
+    for lesion in sorted(lesions, key=lambda les: -les["voxels"]):      # stable: raster order between equal sizes
+        counts[lesion["region"]] += 1
+        if counts[lesion["region"]] <= TYPICAL_LIST_CAP:
+            listed.append(lesion)
+    return listed, [{"region": region, "region_name": MAGNIMS_REGIONS[region], "count": n,
+                     "listed": min(n, TYPICAL_LIST_CAP)} for region, n in counts.items()]
+
+
+def _voxel(value: Any) -> Optional[Tuple[int, int, int]]:
+    if (isinstance(value, (list, tuple)) and len(value) == 3
+            and all(isinstance(v, int) and not isinstance(v, bool) for v in value)):
+        return (value[0], value[1], value[2])
+    return None
+
+
+def typical_judgement(regions: Dict[str, Any], typical: Any,
+                      without: Any) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    """PRB-040 (RC-169): a radiologist's judgement checked against the lesions listed for him (`regions`, the state of
+    `regions_state`). `typical`: the first voxels [z, y, x] of the lesions he judged typical of multiple sclerosis;
+    `without`: the ids of the regions he declared to have none.
+
+    Complete when every region with lesions that can count has at least one typical lesion OR is declared without any —
+    never both, never neither — and every lesion marked is in the list. Returns the full records of the typical
+    lesions with the declared regions, or the problem in words (nothing is accepted in part)."""
+    typical, without = [] if typical is None else typical, [] if without is None else without
+    voxels = [_voxel(v) for v in typical] if isinstance(typical, (list, tuple)) else [None]
+    if any(v is None for v in voxels):
+        return None, ("The typical lesions must be given as a list of voxel positions [z, y, x]. Reload the page, judge "
+                      "the lesions listed again, then confirm.")
+    if not isinstance(without, (list, tuple)) or any(
+            isinstance(r, bool) or not isinstance(r, int) or r not in DIS_BRAIN_REGIONS for r in without):
+        return None, ("The regions without any typical lesion must be given as region ids: 1 periventricular, "
+                      "2 juxtacortical, 3 infratentorial.")
+    chosen, declared = set(voxels), set(without)
+    records = [les for les in regions["dis_lesions"] if tuple(les["first_voxel"]) in chosen]
+    unknown = len(chosen) - len(records)
+    if unknown:
+        return None, (f"{unknown} lesion(s) marked as typical are not among the lesions that can count (listed by the "
+                      "dissemination in space state): the list changed, or the lesion is under the size that counts or "
+                      "in no region of the rule. Reload, judge the lesions listed, then confirm.")
+    count_of = {c["region"]: c["count"] for c in regions["dis_lesion_counts"]}
+    with_typical = {les["region"] for les in records}
+    both, empty, missing = [], [], []
+    for region in sorted(DIS_BRAIN_REGIONS):
+        name, n = MAGNIMS_REGIONS[region], count_of.get(region, 0)
+        if region in declared and region in with_typical:
+            both.append(name)
+        elif region in declared and not n:
+            empty.append(name)
+        elif n and region not in declared and region not in with_typical:
+            missing.append(f"{name} ({n})")
+    if both:
+        return None, (f"{', '.join(both)}: a lesion is marked as typical and the region is also declared without any "
+                      "typical lesion. Keep one of the two, then confirm.")
+    if empty:
+        return None, (f"{', '.join(empty)}: declared without any typical lesion, but no lesion there can count. The list "
+                      "changed since it was shown: reload, judge the lesions listed, then confirm.")
+    if missing:
+        return None, ("Only lesions typical of multiple sclerosis count toward dissemination in space. Regions still to "
+                      f"judge (lesions that can count): {', '.join(missing)}. In each one, mark at least one lesion as "
+                      "typical or state that none of them is, then confirm.")
+    return {"typical_lesions": records, "regions_without_typical_lesion": sorted(declared)}, None
+
+
+def recorded_judgement(record: Any, regions: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The judgement stored in a confirmation, when it is there and complete for the lesions of now; None for every
+    confirmation recorded before PRB-040 (`typical_lesions` None), also when no lesion could count."""
+    typical = getattr(record, "typical_lesions", None)
+    if not isinstance(typical, (list, tuple)):
+        return None
+    judgement, _ = typical_judgement(
+        regions, [les.get("first_voxel") if isinstance(les, dict) else None for les in typical],
+        getattr(record, "regions_without_typical_lesion", None))
+    return judgement
+
+
+def _judgement_key(block: Any) -> Optional[Tuple[list, list]]:
+    typical = block.get("typical_lesions") if isinstance(block, dict) else None
+    declared = block.get("regions_without_typical_lesion") if isinstance(block, dict) else None
+    if not isinstance(typical, (list, tuple)) or not isinstance(declared, (list, tuple)):
+        return None
+    marked = [(_voxel(les.get("first_voxel")), les.get("region")) if isinstance(les, dict) else (None, None)
+              for les in typical]
+    if any(voxel is None or not isinstance(region, int) for voxel, region in marked) \
+            or not all(isinstance(region, int) for region in declared):
+        return None                                        # not a judgement this module wrote
+    return sorted(marked), sorted(declared)
+
+
+def same_judgement(one: Any, other: Any) -> bool:
+    """Do two blocks (a state, a judgement or a stored DIS result) rest on the same typical lesions and the same
+    regions declared without any? False when either carries no judgement: a result stored before PRB-040, computed
+    on every lesion, is never the result of a judgement."""
+    key = _judgement_key(one)
+    return key is not None and key == _judgement_key(other)
+
+
+def only_typical_lesions(masks_3d, typical_lesions: Iterable[Dict[str, Any]]) -> np.ndarray:
+    """PRB-040 (RC-169): a copy of the mask in which the three DIS regions keep only the lesions judged typical (the
+    18-connected components of the footprint, RC-030); labels 4-6 are not changed. This is the mask the DIS rule
+    reads. A lesion that is not in the mask is an error, never dropped in silence."""
+    from app.services.lesion_metrics import label_lesions
+
+    out = np.array(masks_3d, copy=True)
+    components, count = label_lesions(out > 0)
+    typical = [int(components[tuple(les["first_voxel"])]) for les in typical_lesions]
+    if 0 in typical:
+        raise ValueError("a lesion judged typical is not in this mask")
+    keep = np.zeros(count + 1, dtype=bool)
+    keep[typical] = True
+    out[np.isin(out, sorted(DIS_BRAIN_REGIONS)) & ~keep[components]] = 0
+    return out
+
+
+def with_confirmed_counts(result: Dict[str, Any], whole: Dict[str, Any]) -> Dict[str, Any]:
+    """The DIS result computed on the typical lesions (`result`) with what the whole confirmed mask has (`whole`, the
+    same computation on it): per region every lesion that counts by size (`confirmed_lesion_count`) next to the
+    typical ones (`qualifying_lesion_count`), the region's voxels and the lesions under 3 mm (RC-133) — a lesion that
+    is not counted is stated, never lost."""
+    details = {}
+    for name, detail in result["region_details"].items():
+        full = whole["region_details"][name]
+        details[name] = {**detail, "confirmed_lesion_count": full["qualifying_lesion_count"],
+                         "voxel_count": full["voxel_count"],
+                         "below_size_lesion_count": full["below_size_lesion_count"]}
+    return {**result, "region_details": details, "below_size_lesion_count": whole["below_size_lesion_count"]}
+
+
 # ─────────────────────────────────────────────────────────────────────────────────────────── the gate
 def regions_state(metadata: Any, masks_3d) -> Dict[str, Any]:
     """Are the mask's labels MAGNIMS regions assigned by the region classification to exactly these lesions, one
-    region per lesion — and which lesions did a person relabel since (N1)?"""
+    region per lesion — which lesions did a person relabel since (N1), and which ones can count toward DIS, for the
+    radiologist to judge (PRB-040)?"""
     labels = getattr(metadata, "labels", None) or []
     magnims = labels_are_magnims(labels)
     allowed = {0, *_label_pairs(labels)}
@@ -334,6 +496,9 @@ def regions_state(metadata: Any, masks_3d) -> Dict[str, Any]:
         # PRB-028 (RC-090): the lesions whose region comes from the geometric fallback, checked one by one.
         "geometric_fallback": False, "geometric_regions": [], "geometric_region_count": 0,
         "geometric_regions_sha256": None,
+        # PRB-040 (RC-169): the lesions that can count toward DIS, judged one by one (typical or not); their number per
+        # region; whether their size was checked (False: a classification recorded before PRB-040 has no spacing).
+        "dis_lesions": [], "dis_lesion_counts": [], "dis_lesions_size_checked": None,
         "removed_small_components": None,
         # Release 2026-10-25 (final check of PR #69, R2): the stored label table, for the viewer's check that every
         # value of the mask is drawn with the label stored for it.
@@ -359,12 +524,17 @@ def regions_state(metadata: Any, masks_3d) -> Dict[str, Any]:
     # in table order; a component below the lesion-size floor is a "small component".
     footprint = None
     parts_of: Dict[int, List[Dict[str, Any]]] = {}
+    components, boxes = None, []
     if lesions:
+        from scipy.ndimage import find_objects
         from app.services.lesion_metrics import label_lesions
-        footprint = np.asarray(label_lesions(np.asarray(masks_3d) > 0)[0]).ravel()
+        components = np.asarray(label_lesions(np.asarray(masks_3d) > 0)[0])
+        boxes = find_objects(components)
+        footprint = components.ravel()
         for entry in _table_entries(masks_3d, float(voxel_volume)):
             parts_of.setdefault(int(footprint[entry["first"]]), []).append(entry)
-    invalid, corrections, geometric = [], [], []
+    invalid, corrections, geometric, countable = [], [], [], []
+    spacing = _recorded_spacing(record)
     from_geometric = record.get("method") == GEOMETRIC_METHOD
     for les in lesions:
         classified_region = by_first[les["first"]][1]
@@ -385,6 +555,14 @@ def regions_state(metadata: Any, masks_3d) -> Dict[str, Any]:
             # PRB-028: a region the geometric fallback assigned and nobody changed: checked one by one.
             geometric.append({**where, "region": classified_region,
                               "region_name": MAGNIMS_REGIONS.get(classified_region, "none")})
+        # PRB-040 (RC-169): can this lesion count toward DIS? One region 1-3 as the mask has it now, and the size rule
+        # of the computation itself (RC-133: the volume floor and `largest_extent_at_least`); without the spacing of the
+        # classification the extent cannot be checked here and the lesion is listed.
+        if len(les["labels"]) == 1 and les["labels"][0] in DIS_BRAIN_REGIONS and not head["small_component"]:
+            box = boxes[les["component"] - 1]
+            if spacing is None or largest_extent_at_least(np.argwhere(components[box] == les["component"]), spacing):
+                countable.append({**where, "region": les["labels"][0], "region_name": MAGNIMS_REGIONS[les["labels"][0]]})
+    dis_lesions, dis_lesion_counts = _to_judge(countable)
     edited = None
     if record.get("classified_mask_sha256"):
         edited = record["classified_mask_sha256"] != SegmentationService.mask_sha256(masks_3d)
@@ -396,6 +574,8 @@ def regions_state(metadata: Any, masks_3d) -> Dict[str, Any]:
         "corrections_sha256": corrections_sha256(corrections),
         "geometric_fallback": from_geometric, "geometric_regions": geometric[:LESION_LIST_CAP],
         "geometric_region_count": len(geometric), "geometric_regions_sha256": geometric_regions_sha256(geometric),
+        "dis_lesions": dis_lesions, "dis_lesion_counts": dis_lesion_counts,
+        "dis_lesions_size_checked": spacing is not None,
         # Release 2026-10-25 (review of PR #69, M1): what the classification removed from THIS mask (components below
         # the minimum lesion size), served with the DIS state of this segmentation — only while the classification
         # record describes the current lesions (checked above), so the viewer never shows another mask's figure.
@@ -410,7 +590,8 @@ def review_state(metadata: Any, masks_3d) -> Dict[str, Any]:
 
     Order of the reasons: regions not classified → a lesion without exactly one region → an AI draft's own
     review missing → no confirmation → a confirmation given for another mask, label scheme or set of region
-    corrections → (PRB-028) a confirmation that does not cover the geometric-fallback regions checked one by one."""
+    corrections → (PRB-028) a confirmation that does not cover the geometric-fallback regions checked one by one →
+    (PRB-040) a confirmation that does not say which lesions are typical (every one recorded before that rule)."""
     current = SegmentationService.mask_sha256(masks_3d)
     labels_digest = labels_sha256(getattr(metadata, "labels", None) or [])
     regions = regions_state(metadata, masks_3d)
@@ -435,7 +616,9 @@ def review_state(metadata: Any, masks_3d) -> Dict[str, Any]:
     # with the atlas keeps a confirmation given with ticks (with the same mask, labels and method the list is the same).
     checked = getattr(record, "reviewed_geometric_regions_sha256", None) or NO_GEOMETRIC_REGIONS_SHA256
     geometric_ok = regions["geometric_region_count"] == 0 or checked == regions["geometric_regions_sha256"]
-    bound = bound_to_mask and geometric_ok
+    # PRB-040 (RC-169): and it must say, for the lesions of now, which ones are typical of multiple sclerosis.
+    judgement = recorded_judgement(record, regions)
+    bound = bound_to_mask and geometric_ok and judgement is not None
     regions_ok = bool(regions["classified"] and regions["lesions_valid"])
     confirmed = bool(regions_ok and ai_review_ok and bound)
     if confirmed:
@@ -450,6 +633,8 @@ def review_state(metadata: Any, masks_3d) -> Dict[str, Any]:
         reason = REASON_OUTDATED
     elif has_record and not geometric_ok:
         reason = REASON_GEOMETRIC_REVIEW
+    elif has_record and judgement is None:
+        reason = REASON_NOT_JUDGED
     else:
         reason = REASON_NOT_CONFIRMED
     return {
@@ -464,6 +649,9 @@ def review_state(metadata: Any, masks_3d) -> Dict[str, Any]:
         "reviewed_by_role": (getattr(record, "reviewed_by_role", None) or "radiologist") if confirmed else None,
         "reviewed_at": getattr(record, "reviewed_at", None) if confirmed else None,
         "reviewed_mask_sha256": getattr(record, "reviewed_mask_sha256", None) if confirmed else None,
+        # PRB-040 (RC-169): the radiologist's judgement, only while the confirmation applies.
+        "typical_lesions": judgement["typical_lesions"] if confirmed else None,
+        "regions_without_typical_lesion": judgement["regions_without_typical_lesion"] if confirmed else None,
         "current_mask_sha256": current,
         "current_labels_sha256": labels_digest,
     }
@@ -498,9 +686,12 @@ def not_evaluated(segmentation_id: Optional[str], state: Optional[Dict[str, Any]
 
 
 def evaluated(result: Dict[str, Any], state: Dict[str, Any]) -> Dict[str, Any]:
-    """A DIS result computed on a confirmed segmentation, marked as such with the confirmation it rests on."""
+    """A DIS result computed on a confirmed segmentation, marked as such with the confirmation it rests on: the
+    lesions the radiologist judged typical, the only ones counted, and the regions he declared without any (PRB-040).
+    The per-region counts of the whole confirmed mask come with the result (`with_confirmed_counts`)."""
     return {**result, "evaluation_status": EVALUATED, "segmentation_review": _public(state),
-            "regions": state["regions"]}
+            "regions": state["regions"], "typical_lesions": state["typical_lesions"],
+            "regions_without_typical_lesion": state["regions_without_typical_lesion"]}
 
 
 def is_evaluated(block: Any) -> bool:
