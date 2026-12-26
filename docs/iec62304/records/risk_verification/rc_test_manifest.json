@@ -26,7 +26,7 @@
   ],
   "manifest_version": 1,
   "capa_reference": "CAPA-001, CAPA-002, CAPA-004, CAPA-005, CAPA-006, CAPA-007, CAPA-010, CAPA-011, CAPA-013, CAPA-014, CAPA-015, CAPA-016",
-  "last_updated": "2026-12-16",
+  "last_updated": "2026-12-26",
   "controls": {
     "RC-006": {
       "description": "AI-generated report carries a mandatory physician-review disclaimer",
@@ -1663,7 +1663,7 @@
       "note": "Research stage (owner decision 2026-11-14): CI + one review + owner sign-off; negative controls not run until clinical use. N. G. Bonilla Vargas — approved 2026-11-21 (PR #85)."
     },
     "RC-134": {
-      "description": "Every met brain-DIS result is shown with what it does not mean (an automatic count of lesion locations only, not the full diagnostic criteria; also met in many older adults and can be met in people with vascular white matter disease; not evidence of MS without review) on the dashboard, in the verified report (findings and impression, report language) and in the assistant's DIS summary; the report model's record carries the rule label and interpretation for every evaluated result (paper 2, E4); the met state in amber, never green; no digit, year or surname in the statement",
+      "description": "Every met brain-DIS result is shown with what it does not mean (an automatic count of lesion locations only, not the full diagnostic criteria; also met in many older adults and can be met in people with vascular white matter disease; not evidence of MS without review) on the dashboard, in the verified report (findings and impression, report language) and in the assistant's DIS summary; the report model's record carries the rule label and interpretation for every evaluated result (paper 2, E4); the met state in amber, never green; no digit, year or surname in the statement. Amended by PRB-040 (RC-169): the statement says that only the locations of the lesions a radiologist judged typical, one by one, are counted, and lesion shape leaves the list of what is not taken into account",
       "hazard": "HAZ-008",
       "status": "unverified",
       "implementation": "backend/app/services/verified_report.py; backend/app/mcp/ms_clinical_server.py; frontend/src/components/LesionDashboard.tsx; frontend/src/i18n/locales/en.json; frontend/src/i18n/locales/es.json; frontend/src/i18n/locales/de.json",
@@ -1673,7 +1673,7 @@
       ],
       "requirement": "REQ-SAFE-061",
       "change": "branch feat/papers-in-app (2026-11-21)",
-      "note": "Research stage (owner decision 2026-11-14): CI + one review + owner sign-off; negative controls not run until clinical use. N. G. Bonilla Vargas — approved 2026-11-21 (PR #85)."
+      "note": "Research stage (owner decision 2026-11-14): CI + one review + owner sign-off; negative controls not run until clinical use. N. G. Bonilla Vargas — approved 2026-11-21 (PR #85). The amendment of PRB-040 is pending owner approval."
     },
     "RC-135": {
       "description": "The verified report draft (limitations) and the model's record state the slice thickness of the ORIGINAL acquisition of the report segmentation's source image, read on the server as the quality gate reads it (RC-054 header geometry, else the stored acquisition record as a lower bound; the client's value dropped), with the expected loss of small lesions above 1.5 mm, or that it could not be read; a read failure never fails the report; both data-sent notices name it",
@@ -1689,7 +1689,7 @@
       "note": "Research stage (owner decision 2026-11-14): CI + one review + owner sign-off; the read of the thickness is not checked by negative controls until clinical use. N. G. Bonilla Vargas — approved 2026-11-21 (PR #86)."
     },
     "RC-136": {
-      "description": "In the verified report, a met brain-DIS result is qualified in its own sentence (an automatic, location-only count that is nonspecific; en/es/de, with and without a region count), and an interpretation follows every evaluated result in the findings (after a met result RC-134's, repeated in the impression; after a not-met result its own: it does not exclude MS); from paper 2's experiment E5 (rule (a) only; the region line, rule (c), is kept)",
+      "description": "In the verified report, a met brain-DIS result is qualified in its own sentence (an automatic, location-only count that is nonspecific; en/es/de, with and without a region count), and an interpretation follows every evaluated result in the findings (after a met result RC-134's, repeated in the impression; after a not-met result its own: it does not exclude MS); from paper 2's experiment E5 (rule (a) only; the region line, rule (c), is kept). Amended by PRB-040 (RC-169): the count named in the sentence is of the lesions judged typical by the radiologist, and the not-met interpretation says that the others are not counted",
       "hazard": "HAZ-008, HAZ-003",
       "status": "unverified",
       "implementation": "backend/app/services/verified_report.py",
@@ -1702,7 +1702,7 @@
       ],
       "requirement": "REQ-SAFE-062",
       "change": "branch feat/report-dis-qualifier (2026-11-21)",
-      "note": "Research stage (owner decision 2026-11-14): CI + one review + owner sign-off; the wording follows E5 and is not re-measured on its records. N. G. Bonilla Vargas — approved 2026-11-21 (PR #87)."
+      "note": "Research stage (owner decision 2026-11-14): CI + one review + owner sign-off; the wording follows E5 and is not re-measured on its records. N. G. Bonilla Vargas — approved 2026-11-21 (PR #87). The amendment of PRB-040 is pending owner approval."
     },
     "RC-137": {
       "description": "A statement of the device about how often or where automatic results occur in people without multiple sclerosis rests on data whose licence permits the use or on published literature (RMF Addendum H); no source file of the application keeps the figures of the internal studies (SibBMS, WMH 2017, paper 2) or cites the unpublished manuscript (PRB-033).",
@@ -2027,7 +2027,7 @@
       "note": "N. G. Bonilla Vargas — approved 2026-12-04 (PR #92). Added to the manifest by PRB-038 (the control had no entry); the binding and the negative controls are N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). The extension of PRB-039 is pending owner approval."
     },
     "RC-141": {
-      "description": "No lesion region reaches the assistant before a radiologist has confirmed the classified segmentation; counts and volumes are kept; a response that does not say the regions are confirmed is treated as unconfirmed (fail closed).",
+      "description": "No lesion region reaches the assistant before a radiologist has confirmed the classified segmentation; counts and volumes are kept; a response that does not say the regions are confirmed is treated as unconfirmed (fail closed). Extended by PRB-040: until DIS is evaluated the lists of the DIS state that name the region of a lesion (lesions to judge, corrections, geometric-fallback regions) and the judgement are withheld too (tests and negative control with RC-169).",
       "hazard": "HAZ-008",
       "status": "implemented",
       "implementation": "backend/app/mcp/ms_clinical_server.py",
@@ -2037,7 +2037,7 @@
       "requirement": "REQ-SAFE-066",
       "change": "PR #94 (merged into main ff27a80, published; server image ff27a80, checked 2026-12-15)",
       "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 1 of 1 mutations for this control detected (RC141_M1_unconfirmed_regions_given); baseline 87 passed, restored 87 passed / 0 failed.",
-      "note": "N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). Added to the manifest by PRB-038 (the control had no entry); the binding and the negative controls are N. G. Bonilla Vargas — approved 2026-12-16 (PR #95)."
+      "note": "N. G. Bonilla Vargas — approved 2026-12-12 (PR #94). Added to the manifest by PRB-038 (the control had no entry); the binding and the negative controls are N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). The amendment of PRB-040 is pending owner approval."
     },
     "RC-142": {
       "description": "The confirmed report's region line says, in the same sentence as the counts, that they are a count of lesion locations, not the diagnostic criteria and not evidence of multiple sclerosis (en, es, de).",
@@ -2124,6 +2124,20 @@
       "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-038",
       "negative_control": "Executed 2026-12-16 by scripts/safety/prb038_negative_controls.py on 19409e3 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-038_negative_controls_2026-12-15.json): 4 of 4 mutations for this control detected (RC168_M1_guard_does_nothing, RC168_M2_viewer_does_not_pass_the_question, RC168_M3_breadcrumb_unguarded, RC168_M4_user_menu_unguarded); baseline 87 passed, restored 87 passed / 0 failed.",
       "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
+    },
+    "RC-169": {
+      "description": "Brain dissemination in space counts only the lesions a radiologist judged typical of multiple sclerosis, one by one (the 2024 criteria count typical lesions). The DIS state lists the lesions that can count (one region 1-3, at least the volume floor and 3 mm: RC-133), at most 40 per region with the number of each; a confirmation says for every region with such lesions which are typical or that none is, else it is refused naming the regions; the rule reads the typical lesions only and the result says how many could count; a confirmation without a judgement of the lesions of now (every earlier one) leaves DIS not evaluated; a stored result of another judgement is never served. On screen nothing is marked beforehand or several at once, a lesion only after its slice was opened, Confirm only with a complete judgement. The dashboard, the report draft and the assistant say what is counted. Residual limits: a mark is an attestation (the slice was shown, not proven read); a wrong 'none is typical' can give a wrong 'not met'.",
+      "hazard": "HAZ-008",
+      "status": "implemented",
+      "implementation": "backend/app/services/dis_review_gate.py (regions_state, typical_judgement, recorded_judgement, review_state, only_typical_lesions, with_confirmed_counts, same_judgement); backend/app/models/schemas.py (ClinicianReview, ClinicianReviewEvent); backend/app/services/segmentation_service.py; backend/app/api/routes/segmentation.py (confirm_segmentation_review); backend/app/api/routes/segmentation_analysis.py (assess_dis); backend/app/api/routes/segmentation_regions.py; backend/app/services/verified_report.py; backend/app/services/report_payload_guard.py; backend/app/mcp/ms_clinical_server.py; frontend/src/components/LesionDashboard.tsx; frontend/src/api/segmentation.ts; frontend/src/i18n/locales/{en,es,de}.json",
+      "tests": [
+        "tests/unit/test_rc169_typical_lesions.py",
+        "frontend/src/components/LesionDashboard.rc169.test.tsx"
+      ],
+      "requirement": "REQ-SAFE-087",
+      "change": "branch feat/typical-lesions-dis (2026-12-26), PRB-040",
+      "negative_control": "Executed 2026-12-26 by scripts/safety/prb040_negative_controls.py on 6fbc417 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-040_negative_controls_2026-12-26.json): 24 of 24 mutations detected (RC169_S1_confirmation_without_judgement_counts_all, RC169_S2_region_not_judged_accepted, RC169_S3_marked_and_declared_accepted, RC169_S4_lesion_not_in_the_list_accepted, RC169_S5_lesions_under_3_mm_offered, RC169_S6_every_lesion_reaches_the_rule, RC169_S7_dis_route_counts_every_lesion, RC169_S8_classification_route_counts_every_lesion, RC169_S9_lesions_not_counted_not_stated, RC169_S10_result_of_another_judgement_served, RC169_S11_new_judgement_taken_as_a_repetition, RC169_S12_report_without_the_judgement, RC169_S13_report_says_automatic_count, RC169_S14_regions_of_the_lesions_to_judge_given, RC169_U1_typical_without_opening_the_slice, RC169_U2_judged_while_not_open_or_not_saved, RC169_U3_confirm_with_an_incomplete_judgement, RC169_U4_typical_and_none_in_one_region, RC169_U5_judgement_not_sent, RC169_U6_judgement_outlives_the_mask, RC169_U7_dialog_does_not_name_the_judgement, RC169_U8_result_does_not_name_the_lesions, RC169_U9_not_drawn_not_explained, RC169_U10_request_without_the_judgement); baseline 87 passed, restored 87 passed / 0 failed.",
+      "note": "Pending owner approval. SRS/RMF Addendum Q; traceability Annex Q. lesion_analysis_service.compute_dis_criteria (Class C) and the frozen claim check are not changed."
     }
   },
   "unverified_controls_note": [

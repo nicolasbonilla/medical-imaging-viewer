@@ -73,6 +73,7 @@
 | 1.33 (draft) | 2026-12-16 | Development Team | Addendum N — viewer, segmentation and review findings of the 2026-12-15 review (PRB-037): causes (as)–(bf) (HAZ-028, HAZ-006, HAZ-005, HAZ-008, HAZ-003, HAZ-007, HAZ-009, HAZ-004), RC-157..RC-163; no new hazard (HAZ-029, HAZ-030 not used); SRS Addendum N (REQ-SAFE-078..082); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.34 (draft) | 2026-12-16 | Development Team | Addendum O — release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038): causes (bg)–(bs) (HAZ-029 new: the running software is not the verified one; HAZ-027, HAZ-010, HAZ-001, HAZ-013, HAZ-012, HAZ-028), RC-164..RC-168; RC-139, RC-141 and RC-142 added to the test manifest with their real tests and negative controls; rows 1.29 and 1.30 corrected as a fact (PR #92 and PR #94 merged and published; the proposed acceptabilities of HAZ-020..HAZ-026 unchanged); SRS Addendum O (REQ-SAFE-083..086); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.35 (draft) | 2026-12-23 | Development Team | Addendum P — statements of the Research page (PRB-039): cause (bt) (HAZ-008, HAZ-026), RC-139 extended; no severity, probability or acceptability changed; branch `fix/research-page-statements`, not merged, not deployed. *pending owner approval* |
+| 1.36 (draft) | 2026-12-26 | Development Team | Addendum Q — dissemination in space counts only the lesions a radiologist judged typical, one by one (PRB-040): cause (bu) (HAZ-008), RC-169 (new), RC-134, RC-136 and RC-141 extended; no severity, probability or acceptability changed; SRS Addendum Q (REQ-SAFE-087); branch `feat/typical-lesions-dis`, not merged, not deployed. *pending owner approval* |
 
 ---
 
@@ -1722,6 +1723,42 @@ RC-139 is extended *(information for safety)*: the page names no cause for the d
 independent test with the two criteria it did not meet, states the cost in people with MS beside the gain in healthy
 adults, and dates the plan as the study's public record dates it; tests in `ResearchPage.rc139.test.tsx`, negative controls RC139_M4 .. RC139_M8. Severity, probability and
 acceptability of HAZ-008 and HAZ-026 are not changed. No calculation, label or count of the application changed.
+
+## Addendum Q — Dissemination in space counts only the lesions a radiologist judged typical (PRB-040) (pending owner approval)
+
+*Proposed 2026-12-26 on branch `feat/typical-lesions-dis`; not merged, not deployed. SRS Addendum Q (REQ-SAFE-087;
+REQ-SAFE-061, REQ-SAFE-062 and REQ-SAFE-066 amended). Nothing in this addendum is approved until the owner records it.*
+
+| Cause | Hazard | Evidence | Control |
+|---|---|---|---|
+| (bu) A radiologist confirms an automatic marking without looking at each lesion, and the DIS rule then counts every lesion the program marked, typical of multiple sclerosis or not: the application shows the brain criterion as met on lesions that the 2024 criteria do not count | HAZ-008 | The 2024 criteria count typical lesions (Montalban et al., Lancet Neurology 2025). The registered plan of paper 2 (pre-registration v2.0, §5.6, rule F3) treats a confirmation without any edit as a failure path. The code of `main` @ `504b027`: the rule read the whole confirmed mask, and the confirmation did not ask of any lesion whether it is typical | RC-169 |
+
+| RC | Measure | Type | Requirement | Implementation | Verification |
+|---|---|---|---|---|---|
+| RC-169 | DIS counts only the lesions a radiologist judged typical of multiple sclerosis, one by one. In every region with lesions that can count he marks at least one as typical, each after opening its slice, or states that none is; otherwise the confirmation is refused. A confirmation without that judgement leaves DIS not evaluated, and a stored result of another judgement is never served. The dashboard, the report draft and the assistant say what the result counts | Protective measure; information for safety | REQ-SAFE-087 | `services/dis_review_gate.py` (`regions_state`, `typical_judgement`, `recorded_judgement`, `review_state`, `only_typical_lesions`, `with_confirmed_counts`, `same_judgement`); `models/schemas.py` (`ClinicianReview`, `ClinicianReviewEvent`); `services/segmentation_service.py`; `api/routes/segmentation.py` (`confirm_segmentation_review`), `segmentation_analysis.py` (`assess_dis`), `segmentation_regions.py`; `services/verified_report.py`, `services/report_payload_guard.py`; `mcp/ms_clinical_server.py`; agent cards `ms-clinical-assistant` and `report-drafter` 2026-12-26.1 (change log); `LesionDashboard.tsx`, `api/segmentation.ts` and the texts in en, es and de | UT-RC169 (`test_rc169_typical_lesions.py`, `LesionDashboard.rc169.test.tsx`); negative controls `scripts/safety/prb040_negative_controls.py` |
+
+`lesion_analysis_service.compute_dis_criteria` (Class C) is not modified: it reads another mask. RC-134 and RC-136 keep
+their place and purpose with the new text. RC-141 is extended to the lists of the DIS state that name the region of a lesion,
+which reached the assistant while DIS was not evaluated (found while building this change, PRB-040).
+
+Residual risk and limits (proposed):
+
+1. Marking without looking is still possible, lesion by lesion. The screen asks for each slice to be opened and for one mark
+   per lesion; it cannot show that the lesion was read.
+2. A wrong statement that no lesion of a region is typical can give a wrong "not met". It takes one mark per region, it does
+   not ask for the slices to be opened, and it covers the lesions beyond the 40 listed (the screen says so). The dashboard
+   shows, region by region, how many lesions could have counted and that none was judged typical; the report draft and the
+   assistant also say that a result that is not met does not exclude multiple sclerosis (the dashboard says it neither before
+   nor after this change).
+3. Every confirmation recorded before this control has to be given again before DIS is evaluated. The classifications of that
+   time do not hold the voxel size: their lesions under 3 mm are listed too, with a notice, and still do not count.
+4. Once DIS is evaluated the screen offers no way to correct the judgement; the server accepts a new one, and a change of the
+   mask or of the regions asks for it.
+5. The history of confirmations holds the number of typical lesions of each one. Which lesions they were is in the
+   confirmation in force and in the server log.
+6. How much this control changes what readers conclude has not been measured.
+
+Severity, probability and acceptability of HAZ-008 are not changed.
 
 *End of Risk Management File*
 
