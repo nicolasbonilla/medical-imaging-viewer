@@ -42,5 +42,5 @@ It is a change of its own, with its tests, negative controls and review, after t
 
 ## 3. Owner actions
 
-1. Severity, and when it is corrected (proposed: in the next change of the application, before any clinical use). *pending owner
-   approval*.
+1. Severity, and when it is corrected (proposed: in the next change of the application, before any clinical use).
+   *pending owner approval*.
