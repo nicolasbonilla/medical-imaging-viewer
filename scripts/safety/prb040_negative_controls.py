@@ -1,0 +1,138 @@
+"""Negative controls for PRB-040 (RC-169: DIS counts only the lesions a radiologist judged typical, one by one).
+
+Each mutation re-introduces ONE defect the control removes, in the server (the judgement, the mask the rule reads, the
+stored result, the report, the assistant) or in the viewer (the ticks, the button, the request, the result card), and
+runs the test file of the control it belongs to. The machinery (clean tree required, one anchor each, byte-exact restore
+on exit and on signals, baseline first) is that of prb038_negative_controls.py. No Class C file is mutated.
+
+Run from the repository root (ONE heavy run at a time on the owner's computer):
+    python scripts/safety/prb040_negative_controls.py                 # every mutation
+    python scripts/safety/prb040_negative_controls.py --only RC169_S  # only the server ones
+Output: docs/iec62304/records/risk_verification/PRB-040_negative_controls_2026-12-26.json
+"""
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import prb038_negative_controls as base   # noqa: E402  (also changes to the repository root)
+
+GATE = "backend/app/services/dis_review_gate.py"
+CONFIRM = "backend/app/api/routes/segmentation.py"
+DIS_ROUTE = "backend/app/api/routes/segmentation_analysis.py"
+CLASSIFY = "backend/app/api/routes/segmentation_regions.py"
+DASH = base.F + "components/LesionDashboard.tsx"
+API = base.F + "api/segmentation.ts"
+SERVER = ["be:tests/unit/test_rc169_typical_lesions.py"]
+SCREEN = ["fe:src/components/LesionDashboard.rc169.test.tsx"]
+REQUEST = ["fe:src/utils/drawnLabels.digest.test.ts"]
+OUT = "docs/iec62304/records/risk_verification/PRB-040_negative_controls_2026-12-26.json"
+
+M = {  # name: ([(file, anchor, replacement)], what it re-introduces, [bound tests]) - read by test_negative_controls_validity.py
+    # -- the judgement --
+    "RC169_S1_confirmation_without_judgement_counts_all": (
+        [(GATE, '    typical = getattr(record, "typical_lesions", None)\n'
+                "    if not isinstance(typical, (list, tuple)):\n"
+                "        return None\n",
+          '    typical = getattr(record, "typical_lesions", None)\n'
+          "    if not isinstance(typical, (list, tuple)):\n"
+          '        return {"typical_lesions": regions["dis_lesions"], "regions_without_typical_lesion": []}\n')],
+        "a confirmation that says nothing about the lesions makes DIS evaluable, with every lesion counted (the defect "
+        "of PRB-040)", SERVER),
+    "RC169_S2_region_not_judged_accepted": (
+        [(GATE, "        elif n and region not in declared and region not in with_typical:\n", "        elif False:\n")],
+        "a region with lesions that can count, neither marked nor declared, is accepted in silence", SERVER),
+    "RC169_S3_marked_and_declared_accepted": (
+        [(GATE, "    if both:\n", "    if False:\n")],
+        "a region with a typical lesion that is also declared without any is accepted", SERVER),
+    "RC169_S4_lesion_not_in_the_list_accepted": (
+        [(GATE, "    if unknown:\n", "    if False:\n")],
+        "a lesion that is not in the list is dropped in silence from the judgement", SERVER),
+    "RC169_S5_lesions_under_3_mm_offered": (
+        [(GATE, "            if spacing is None or largest_extent_at_least(",
+          "            if True or largest_extent_at_least(")],
+        "lesions under 3 mm, which the rule does not count, are listed to be judged", SERVER),
+    # -- the mask the rule reads, and what the result says --
+    "RC169_S6_every_lesion_reaches_the_rule": (
+        [(GATE, "    out[np.isin(out, sorted(DIS_BRAIN_REGIONS)) & ~keep[components]] = 0\n", "")],
+        "the lesions not judged typical stay in the mask the rule reads", SERVER),
+    "RC169_S7_dis_route_counts_every_lesion": (
+        [(DIS_ROUTE, '        dis_gate.only_typical_lesions(masks_3d, state["typical_lesions"]), label_map, voxel_spacing,\n',
+          "        masks_3d, label_map, voxel_spacing,\n")],
+        "the DIS route evaluates the whole mask", SERVER),
+    "RC169_S8_classification_route_counts_every_lesion": (
+        [(CLASSIFY, '                        dis_gate.only_typical_lesions(classified_mask, review["typical_lesions"]), label_map,\n',
+          "                        classified_mask, label_map,\n")],
+        "the result stored by the region classification counts the whole mask", SERVER),
+    "RC169_S9_lesions_not_counted_not_stated": (
+        [(GATE, '"confirmed_lesion_count": full["qualifying_lesion_count"],',
+          '"confirmed_lesion_count": detail["qualifying_lesion_count"],')],
+        "the result does not say how many lesions of the region could have counted", SERVER),
+    # -- stored results and repeated confirmations --
+    "RC169_S10_result_of_another_judgement_served": (
+        [(DIS_ROUTE, '            and dis_gate.same_judgement(cached.get("dis_assessment"), state)\n', "")],
+        "a stored result of another judgement (or of none) is served as the result of this one", SERVER),
+    "RC169_S11_new_judgement_taken_as_a_repetition": (
+        [(CONFIRM, "    already = already and dis_gate.same_judgement(state, judgement)   # RC-169: another judgement is a "
+                   "new confirmation\n", "")],
+        "a confirmation with another judgement is answered as a repetition and the new judgement is lost", SERVER),
+    # -- the report and the assistant --
+    "RC169_S12_report_without_the_judgement": (
+        [(base.VR, '        f += [*_typical_lines(dis, t), t["dis_ext"]]\n', '        f += [t["dis_ext"]]\n')],
+        "the report gives the result without saying how many lesions of each region were judged typical", SERVER),
+    "RC169_S13_report_says_automatic_count": (
+        [(base.VR, 'DIS_RULE_LABEL = ("count of the locations of the lesions a radiologist judged typical, one by one (brain '
+                   'MRI); not the "\n                  "full diagnostic criteria")',
+          'DIS_RULE_LABEL = "automatic count of lesion locations (brain MRI); not the full diagnostic criteria"')],
+        "the record given to the report model says again that the result is an automatic count of lesion locations",
+        SERVER),
+    "RC169_S14_regions_of_the_lesions_to_judge_given": (
+        [(base.MCP, "    withheld = DIS_CONCLUSION_KEYS | DIS_REGION_STATE_KEYS      # RC-141: no region of any lesion before "
+                    "the review\n",
+          "    withheld = DIS_CONCLUSION_KEYS\n")],
+        "the assistant receives the region of each lesion to judge before the radiologist has judged them", SERVER),
+    # -- the viewer --
+    "RC169_U1_typical_without_opening_the_slice": (
+        [(DASH, "disabled={!judgeAllowed || !openedToJudge.has(key) || r.none}", "disabled={!judgeAllowed || r.none}")],
+        "a lesion can be marked typical without opening its slice", SCREEN),
+    "RC169_U2_judged_while_not_open_or_not_saved": (
+        [(DASH, "  const judgeAllowed = ticksAllowed && !hasUnsavedMaskChanges;", "  const judgeAllowed = true;")],
+        "lesions can be judged while the segmentation is not open, is not drawn or has unsaved changes", SCREEN),
+    "RC169_U3_confirm_with_an_incomplete_judgement": (
+        [(DASH, "                          || !allGeometricChecked || !judgement.complete}",
+          "                          || !allGeometricChecked}"),
+         (DASH, "    if (!judgement.complete) return;\n", "")],
+        "Confirm is offered and accepted with regions not judged", SCREEN),
+    "RC169_U4_typical_and_none_in_one_region": (
+        [(DASH, "disabled={!judgeAllowed || r.typical.length > 0}", "disabled={!judgeAllowed}")],
+        "\"none is typical\" can be stated in a region with a lesion marked typical", SCREEN),
+    "RC169_U5_judgement_not_sent": (
+        [(DASH, "          typicalLesions: judgement.regions.flatMap((r) => r.typical.map((les) => les.first_voxel)),\n",
+          "          typicalLesions: [],\n")],
+        "the confirmation does not send the lesions marked typical", SCREEN),
+    "RC169_U6_judgement_outlives_the_mask": (
+        [(DASH, "  }, [judgedList, isOpen]);\n", "  }, []);\n")],
+        "the marks stay when the saved mask or the list changes, or another segmentation is opened", SCREEN),
+    "RC169_U7_dialog_does_not_name_the_judgement": (
+        [(DASH, "    const dialogText = judgement.regions.length > 0\n",
+          "    const dialogText = Date.now() < 0 && judgement.regions.length > 0\n")],
+        "the confirmation dialog does not name what is declared typical", SCREEN),
+    "RC169_U8_result_does_not_name_the_lesions": (
+        [(DASH, "            {disOk.typical_lesions && (\n", "            {Date.now() < 0 && disOk.typical_lesions && (\n")],
+        "the result card does not name the lesions it counts", SCREEN),
+    "RC169_U9_not_drawn_not_explained": (
+        [(DASH, "                    {isOpen && !drawnOnScreen && (\n", "                    {Date.now() < 0 && (\n")],
+        "with the segmentation open but not drawn, everything is switched off and the card does not say why", SCREEN),
+    "RC169_U10_request_without_the_judgement": (
+        [(API, "        typical_lesions: onScreen.typicalLesions,\n"
+               "        regions_without_typical_lesion: onScreen.regionsWithoutTypicalLesion,\n", "")],
+        "the request leaves out the judgement given on screen (the server would refuse every confirmation)", REQUEST),
+}
+
+if __name__ == "__main__":
+    base.OUT, base.M = OUT, M
+    code = base.main()
+    record = json.load(open(OUT, encoding="utf-8"))
+    record["class_c_files_mutated"] = []
+    json.dump(record, open(OUT, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    sys.exit(code)
