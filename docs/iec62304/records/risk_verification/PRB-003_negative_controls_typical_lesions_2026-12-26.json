@@ -1,0 +1,101 @@
+{
+  "executed": "2026-12-26T21:13:32",
+  "method": "one mutation at a time; each anchor asserted to occur exactly once; the bound tests of the mutated side are run (backend pytest with no cloud credential per PRB-002, frontend vitest JSON reporter); original bytes restored after each mutation and checked at the end",
+  "hash_basis": "sha256 of the UTF-8 text with LF line endings",
+  "source_sha256": {
+    "backend/app/services/segmentation_service.py": "213cfb03e653e402e21f554c240db4f7870c4a98a91391ef173ec13a7c4bb996",
+    "frontend/src/components/LesionDashboard.tsx": "1ce43e556b59d610beb3eee7ac54007828ea249c362b9a9b4518d6d98222fb46"
+  },
+  "test_sha256": {
+    "backend/tests/unit/test_prb003_dis_requires_confirmed_segmentation.py": "de05e98a62e632ae061cfdd49113513cb9c928993337703521df39b83c7cd825",
+    "backend/tests/unit/test_prb003_review1_findings.py": "c34dd375c7572e55783da8e733d9c7c95e0001b80decf6bad5f33eb3d12dde35",
+    "backend/tests/unit/test_prb003_review2_findings.py": "6e99b40afc17f611d1bccb83d8cd8fbd01cc035226a10aec9c9ea16447414565",
+    "backend/tests/unit/test_prb003_review3_findings.py": "88fc06a2dd880a0cf1699680095c2de7b2e42480fb44d1c431b8271afeaa91b3",
+    "frontend/src/components/LesionDashboard.prb003.test.tsx": "8c0dc488af48fffbb30e66ae97bb767b36ea55e71f5b27d670f160efb6a74929",
+    "frontend/src/components/LesionDashboard.prb003.review1.test.tsx": "cb4f8290ebd59d6f4ab9fb504b61cad841b334d4493b50454135a58625308f8c",
+    "frontend/src/components/LesionDashboard.prb003.review2.test.tsx": "f009a17980d16ebaffe32d75903d9a913373eca6b3cb39bd318c538d604982e0",
+    "frontend/src/components/LesionDashboard.prb003.review3.test.tsx": "3738c4bc5cdc88fce4b28f36a374cc19eecaee26893bda10e7fdd1e8a9ee91ef",
+    "frontend/src/components/SegmentationPanel.prb003.test.tsx": "361b0e9695ef108cd8414bed9024234bcf1ef113da05c1ac8153bb09119f3cb0"
+  },
+  "tests": [
+    "backend/tests/unit/test_prb003_dis_requires_confirmed_segmentation.py",
+    "backend/tests/unit/test_prb003_review1_findings.py",
+    "backend/tests/unit/test_prb003_review2_findings.py",
+    "backend/tests/unit/test_prb003_review3_findings.py",
+    "frontend/src/components/LesionDashboard.prb003.test.tsx",
+    "frontend/src/components/LesionDashboard.prb003.review1.test.tsx",
+    "frontend/src/components/LesionDashboard.prb003.review2.test.tsx",
+    "frontend/src/components/LesionDashboard.prb003.review3.test.tsx",
+    "frontend/src/components/SegmentationPanel.prb003.test.tsx"
+  ],
+  "mutations": {
+    "F12_result_shown_for_unsaved_changes": {
+      "suite": "frontend",
+      "failed": 1,
+      "passed": 35,
+      "skipped": 0,
+      "errors": 0,
+      "failing_tests": [
+        "rc070 an evaluated result is withheld while the mask on screen has unsaved changes, and re-read after saving"
+      ],
+      "error_files": [],
+      "reintroduces": "a result shown for a mask on screen that is no longer the confirmed one",
+      "applied": true,
+      "executed": "2026-12-26T21:13:55"
+    },
+    "F15_late_reply_overwrites": {
+      "suite": "frontend",
+      "failed": 1,
+      "passed": 35,
+      "skipped": 0,
+      "errors": 0,
+      "failing_tests": [
+        "rc070 review1 a late reply of an older request never overwrites a newer one"
+      ],
+      "error_files": [],
+      "reintroduces": "an older DIS reply overwrites a newer state (review finding 8)",
+      "applied": true,
+      "executed": "2026-12-26T21:14:19"
+    },
+    "W32_history_not_merged": {
+      "suite": "backend",
+      "failed": 1,
+      "passed": 142,
+      "errors": 0,
+      "skipped": 0,
+      "failing_tests": [
+        "test_rc071_n6_history_written_by_another_instance_is_kept"
+      ],
+      "reintroduces": "history events written by another instance are lost (N6)",
+      "applied": true,
+      "executed": "2026-12-26T21:16:22"
+    }
+  },
+  "restored": {
+    "backend": {
+      "suite": "backend",
+      "failed": 0,
+      "passed": 143,
+      "errors": 0,
+      "skipped": 0,
+      "failing_tests": []
+    },
+    "frontend": {
+      "suite": "frontend",
+      "failed": 0,
+      "passed": 36,
+      "skipped": 0,
+      "errors": 0,
+      "failing_tests": [],
+      "error_files": []
+    }
+  },
+  "expected_undetected": {},
+  "undetected": [],
+  "unexpected_undetected": [],
+  "summary": {
+    "mutations": 3,
+    "detected": 3,
+    "undetected": 0
+  }
+}

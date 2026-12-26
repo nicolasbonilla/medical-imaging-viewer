@@ -73,7 +73,7 @@
 | 1.33 (draft) | 2026-12-16 | Development Team | Addendum N — viewer, segmentation and review findings of the 2026-12-15 review (PRB-037): causes (as)–(bf) (HAZ-028, HAZ-006, HAZ-005, HAZ-008, HAZ-003, HAZ-007, HAZ-009, HAZ-004), RC-157..RC-163; no new hazard (HAZ-029, HAZ-030 not used); SRS Addendum N (REQ-SAFE-078..082); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.34 (draft) | 2026-12-16 | Development Team | Addendum O — release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038): causes (bg)–(bs) (HAZ-029 new: the running software is not the verified one; HAZ-027, HAZ-010, HAZ-001, HAZ-013, HAZ-012, HAZ-028), RC-164..RC-168; RC-139, RC-141 and RC-142 added to the test manifest with their real tests and negative controls; rows 1.29 and 1.30 corrected as a fact (PR #92 and PR #94 merged and published; the proposed acceptabilities of HAZ-020..HAZ-026 unchanged); SRS Addendum O (REQ-SAFE-083..086); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.35 (draft) | 2026-12-23 | Development Team | Addendum P — statements of the Research page (PRB-039): cause (bt) (HAZ-008, HAZ-026), RC-139 extended; no severity, probability or acceptability changed; branch `fix/research-page-statements`, not merged, not deployed. *pending owner approval* |
-| 1.36 (draft) | 2026-12-26 | Development Team | Addendum Q — dissemination in space counts only the lesions a radiologist judged typical, one by one (PRB-040), and the record of the region classification can be stored (PRB-041): causes (bu) (HAZ-008) and (bv) (HAZ-028), RC-169 (new), RC-134, RC-136, RC-141 and RC-151 extended; no severity, probability or acceptability changed; SRS Addendum Q (REQ-SAFE-087); branch `feat/typical-lesions-dis`, not merged, not deployed. *pending owner approval* |
+| 1.36 (draft) | 2026-12-26 | Development Team | Addendum Q — dissemination in space counts only the lesions a radiologist judged typical, one by one (PRB-040), and the record of the region classification can be stored (PRB-041): causes (bu) and (bw) (HAZ-008) and (bv) (HAZ-028), RC-169 (new), RC-071, RC-134, RC-136, RC-141 and RC-151 extended; no severity, probability or acceptability changed; SRS Addendum Q (REQ-SAFE-087); branch `feat/typical-lesions-dis`, not merged, not deployed. *pending owner approval* |
 
 ---
 
@@ -1764,6 +1764,13 @@ Residual risk and limits (proposed):
 7. While the metadata store cannot be read, an instance goes on with its own copy, as it does with the mask (RC-151), and
    writes it in the server log. A judgement given again through another instance at that moment is not known to it until the
    store answers.
+8. The screen stops waiting for a confirmation after 60 seconds. If it is recorded after the radiologist has left the new
+   judgement as it was, the earlier result stays on screen until the next reading.
+9. Names of labels can be changed through the programming interface only. If that is done on one instance and the
+   segmentation is confirmed again there, a later write from an instance that still holds the earlier names voids the
+   confirmation: DIS is then not evaluated and the history says why.
+10. Other records of a radiologist (vein and rim readings, decisions on a follow-up, the review of an AI draft) do not have
+    this protection yet: PRB-042, open.
 
 Severity, probability and acceptability of HAZ-008 and HAZ-028 are not changed.
 

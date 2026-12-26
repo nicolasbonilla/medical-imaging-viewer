@@ -46,8 +46,8 @@ refuse a list inside a list and the types that the store does not accept.
   asks for the confirmation; a save after the classification is durable; a record that was not stored is said in the answer;
   the earlier form is still read.
 - Viewer: `LesionDashboard.prb041.test.tsx`, 4 passed.
-- With the stricter stand-ins, the 335 server tests of the files that work on the stored record of a segmentation passed: no
-  other field written there has the fault.
+- With the stricter stand-ins, the server tests of the files that work on the stored record of a segmentation passed (they
+  are among those counted in PRB-040, §2): no other field written there has the fault.
 - The refusal was not reproduced on the published database: nothing was written there. It follows from the documentation of
   the database and from its edition, read on 2026-12-26.
 

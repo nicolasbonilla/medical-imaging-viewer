@@ -1,33 +1,38 @@
 {
-  "executed": "2026-12-26T18:11:49",
-  "tree": "6fbc417689bdb78a9187e028512478fe116d7b26",
+  "executed": "2026-12-26T20:41:52",
+  "tree": "abf6d70900f2c230a3cd8da20f8d03a156df63ba",
   "method": "one mutation at a time; each anchor asserted to occur exactly once (LF text); the bound test files of the mutated control run (frontend vitest, threads pool; backend pytest offline per PRB-002); original bytes restored after each mutation, on exit and on signals, and verified at the end; the baseline must pass first",
   "hash_basis": "sha256 of the UTF-8 text with LF line endings",
   "class_c_files_mutated": [],
   "source_sha256": {
-    "backend/app/api/routes/segmentation.py": "0121e1a396ff620f0b7e16e500ff183bca0dcd18138eda18e1b66f4e5398bfe1",
+    "backend/app/api/routes/segmentation.py": "a28fd00bca7351363613e139d6ac6f690bd5c5b68f9d92d4de9057e5203c45ba",
     "backend/app/api/routes/segmentation_analysis.py": "8e3b6b1d39443b00c288082e1752685ffb6b25e44b1e1ee4aed7f87b87a61a22",
-    "backend/app/api/routes/segmentation_regions.py": "75a7d8e37d43102c11005f0566b33c3770efe0855368bada6a83962719dac6a7",
+    "backend/app/api/routes/segmentation_regions.py": "c846cbac8155b016a951bb7099773f638e99db4c8ee3a8d627739093bd860dc7",
     "backend/app/mcp/ms_clinical_server.py": "229b96f3492668216c128a758c86da917da56a03f994ab1e2dfe5c5f03c5cfbb",
-    "backend/app/services/dis_review_gate.py": "50543ac387b2f5eaf743aec203d8ad1e39be497e3fd0356f2d13b72c19daf94c",
+    "backend/app/services/dis_review_gate.py": "f8ab22db31fab8d919cc4254d1448b9c6443714b8474fc4abab31a0d837e3c4c",
+    "backend/app/services/segmentation_service.py": "213cfb03e653e402e21f554c240db4f7870c4a98a91391ef173ec13a7c4bb996",
     "backend/app/services/verified_report.py": "7e8cdc5f39fde5fba19a09f17e91652859de6e29ac17ff5f2d5d054ab8590e5a",
     "frontend/src/api/segmentation.ts": "acb3a28e3a3aa622e986f2f65a2a15b6592bf43ce128f03c49a6f4a4982c1a6f",
-    "frontend/src/components/LesionDashboard.tsx": "16bdccc71f666cfae180713e8b6ef76b01534b5e9d85de8cb17d239f293eb5c0"
+    "frontend/src/components/LesionDashboard.tsx": "1ce43e556b59d610beb3eee7ac54007828ea249c362b9a9b4518d6d98222fb46"
   },
   "test_sha256": {
-    "backend/tests/unit/test_rc169_typical_lesions.py": "923f191e26a3329c680030f84ce2e784ae1f32270781b94007a0bf679f785273",
-    "frontend/src/components/LesionDashboard.rc169.test.tsx": "7212e1dfbee3d750e0d12f4312c377be3905d2d4fc62ce879c5e691e8813715f",
+    "backend/tests/unit/test_prb041_classification_stored.py": "3bc08b59efd94b308921d1c9c2a296e07354e74fcf6e379a7de7ee17b39cc3a5",
+    "backend/tests/unit/test_rc169_typical_lesions.py": "3d4628fe9458e22fdecb7ac972274b6d94c865b0946e9167236f4096193e5596",
+    "frontend/src/components/LesionDashboard.prb041.test.tsx": "832fbe53698db5477c12ea770cfc01ae2937f4274f3839434906059ef2d6f249",
+    "frontend/src/components/LesionDashboard.rc169.test.tsx": "0fcffae676097eb154f9eec20caf82686cea3f80f311f0aaefa6878bec04f6b5",
     "frontend/src/utils/drawnLabels.digest.test.ts": "9a232ecbf6a4c21fbf9a7d3cf837512053a4175b10f62941edc09dc284527a90"
   },
   "tests": [
+    "backend/tests/unit/test_prb041_classification_stored.py",
     "backend/tests/unit/test_rc169_typical_lesions.py",
+    "frontend/src/components/LesionDashboard.prb041.test.tsx",
     "frontend/src/components/LesionDashboard.rc169.test.tsx",
     "frontend/src/utils/drawnLabels.digest.test.ts"
   ],
   "baseline": {
     "exit": 0,
     "failed": 0,
-    "passed": 87,
+    "passed": 123,
     "errors": 0,
     "failing_tests": []
   },
@@ -35,7 +40,7 @@
     "RC169_S1_confirmation_without_judgement_counts_all": {
       "exit": 1,
       "failed": 3,
-      "passed": 59,
+      "passed": 66,
       "errors": 0,
       "failing_tests": [
         "test_rc169_a_confirmation_recorded_before_this_rule_makes_no_dis_evaluable[with-lesions-that-count]",
@@ -47,13 +52,13 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:14:04",
+      "executed": "2026-12-26T20:44:16",
       "detected": true
     },
     "RC169_S2_region_not_judged_accepted": {
       "exit": 1,
       "failed": 4,
-      "passed": 58,
+      "passed": 65,
       "errors": 0,
       "failing_tests": [
         "test_rc169_a_confirmation_without_a_judgement_is_refused_and_names_every_region",
@@ -66,13 +71,13 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:14:39",
+      "executed": "2026-12-26T20:44:51",
       "detected": true
     },
     "RC169_S3_marked_and_declared_accepted": {
       "exit": 1,
       "failed": 2,
-      "passed": 60,
+      "passed": 67,
       "errors": 0,
       "failing_tests": [
         "test_rc169_a_region_marked_and_declared_without_any_is_refused",
@@ -83,13 +88,13 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:15:15",
+      "executed": "2026-12-26T20:46:01",
       "detected": true
     },
     "RC169_S4_lesion_not_in_the_list_accepted": {
       "exit": 1,
       "failed": 7,
-      "passed": 55,
+      "passed": 62,
       "errors": 0,
       "failing_tests": [
         "test_rc169_a_lesion_that_is_not_in_the_list_is_refused[background]",
@@ -105,13 +110,13 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:15:53",
+      "executed": "2026-12-26T20:46:37",
       "detected": true
     },
     "RC169_S5_lesions_under_3_mm_offered": {
       "exit": 1,
       "failed": 6,
-      "passed": 56,
+      "passed": 63,
       "errors": 0,
       "failing_tests": [
         "test_rc169_a_confirmation_without_a_judgement_is_refused_and_names_every_region",
@@ -126,18 +131,20 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:16:31",
+      "executed": "2026-12-26T20:47:13",
       "detected": true
     },
     "RC169_S6_every_lesion_reaches_the_rule": {
       "exit": 1,
-      "failed": 9,
-      "passed": 53,
+      "failed": 11,
+      "passed": 58,
       "errors": 0,
       "failing_tests": [
         "test_rc169_a_result_stored_before_this_rule_is_never_served",
+        "test_rc169_a_save_through_an_older_copy_does_not_bring_the_earlier_judgement_back",
         "test_rc169_a_stored_result_is_served_only_for_the_same_judgement",
         "test_rc169_classifying_again_counts_the_typical_lesions_only",
+        "test_rc169_lesions_judged_again_through_another_instance_count_everywhere",
         "test_rc169_no_lesion_typical_in_any_region_is_a_complete_judgement",
         "test_rc169_one_typical_lesion_per_region_is_enough_and_only_those_count",
         "test_rc169_only_typical_lesions_keeps_the_other_labels_and_whole_lesions",
@@ -150,17 +157,19 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:17:29",
+      "executed": "2026-12-26T20:47:53",
       "detected": true
     },
     "RC169_S7_dis_route_counts_every_lesion": {
       "exit": 1,
-      "failed": 7,
-      "passed": 55,
+      "failed": 9,
+      "passed": 60,
       "errors": 0,
       "failing_tests": [
         "test_rc169_a_result_stored_before_this_rule_is_never_served",
+        "test_rc169_a_save_through_an_older_copy_does_not_bring_the_earlier_judgement_back",
         "test_rc169_a_stored_result_is_served_only_for_the_same_judgement",
+        "test_rc169_lesions_judged_again_through_another_instance_count_everywhere",
         "test_rc169_no_lesion_typical_in_any_region_is_a_complete_judgement",
         "test_rc169_one_typical_lesion_per_region_is_enough_and_only_those_count",
         "test_rc169_the_judgement_decides_the_result",
@@ -172,13 +181,13 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:18:14",
+      "executed": "2026-12-26T20:48:28",
       "detected": true
     },
     "RC169_S8_classification_route_counts_every_lesion": {
       "exit": 1,
       "failed": 1,
-      "passed": 61,
+      "passed": 68,
       "errors": 0,
       "failing_tests": [
         "test_rc169_classifying_again_counts_the_typical_lesions_only"
@@ -188,13 +197,13 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:19:07",
+      "executed": "2026-12-26T20:49:16",
       "detected": true
     },
     "RC169_S9_lesions_not_counted_not_stated": {
       "exit": 1,
       "failed": 6,
-      "passed": 56,
+      "passed": 63,
       "errors": 0,
       "failing_tests": [
         "test_rc169_classifying_again_counts_the_typical_lesions_only",
@@ -209,13 +218,13 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:19:45",
+      "executed": "2026-12-26T20:50:40",
       "detected": true
     },
     "RC169_S10_result_of_another_judgement_served": {
       "exit": 1,
       "failed": 3,
-      "passed": 59,
+      "passed": 66,
       "errors": 0,
       "failing_tests": [
         "test_rc169_a_result_stored_before_this_rule_is_never_served",
@@ -227,16 +236,19 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:20:26",
+      "executed": "2026-12-26T20:51:23",
       "detected": true
     },
     "RC169_S11_new_judgement_taken_as_a_repetition": {
       "exit": 1,
-      "failed": 3,
-      "passed": 59,
+      "failed": 6,
+      "passed": 63,
       "errors": 0,
       "failing_tests": [
+        "test_rc169_a_save_through_an_older_copy_does_not_bring_the_earlier_judgement_back",
         "test_rc169_a_stored_result_is_served_only_for_the_same_judgement",
+        "test_rc169_lesions_judged_again_through_another_instance_count_everywhere",
+        "test_rc169_the_first_judgement_given_again_after_another_one_is_a_new_confirmation",
         "test_rc169_the_judgement_decides_the_result",
         "test_rc169_the_same_judgement_again_is_a_repetition_another_one_is_a_new_confirmation"
       ],
@@ -245,13 +257,148 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:21:03",
+      "executed": "2026-12-26T20:52:04",
+      "detected": true
+    },
+    "RC169_S15_history_without_the_lesions": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 68,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc169_the_same_judgement_again_is_a_repetition_another_one_is_a_new_confirmation"
+      ],
+      "reintroduces": "the history of confirmations does not say which lesions counted from each moment",
+      "tests": [
+        "backend/tests/unit/test_rc169_typical_lesions.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T20:52:46",
+      "detected": true
+    },
+    "RC151_S16_classification_that_cannot_be_stored": {
+      "exit": 1,
+      "failed": 4,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc151_prb041_a_copy_with_the_earlier_form_is_still_read",
+        "test_rc151_prb041_a_save_after_the_classification_is_durable",
+        "test_rc151_prb041_after_a_restart_the_regions_are_still_classified",
+        "test_rc151_prb041_the_record_of_a_classification_can_be_stored"
+      ],
+      "reintroduces": "the classification record holds a list inside a list again: the published store refuses it and it is lost with the server's memory (the defect of PRB-041)",
+      "tests": [
+        "backend/tests/unit/test_prb041_classification_stored.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T20:53:02",
+      "detected": true
+    },
+    "RC151_S17_record_not_stored_in_silence": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 6,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc151_prb041_a_record_that_could_not_be_stored_is_said"
+      ],
+      "reintroduces": "a classification record that could not be stored is written in the server log only",
+      "tests": [
+        "backend/tests/unit/test_prb041_classification_stored.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T20:53:17",
+      "detected": true
+    },
+    "RC169_S18_stored_confirmation_not_read": {
+      "exit": 1,
+      "failed": 4,
+      "passed": 65,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc169_a_save_through_an_older_copy_does_not_bring_the_earlier_judgement_back",
+        "test_rc169_lesions_judged_again_through_another_instance_count_everywhere",
+        "test_rc169_new_labels_through_an_older_copy_void_a_confirmation_it_had_not_seen",
+        "test_rc169_the_first_judgement_given_again_after_another_one_is_a_new_confirmation"
+      ],
+      "reintroduces": "an instance that had the segmentation in memory serves the result of the earlier judgement",
+      "tests": [
+        "backend/tests/unit/test_rc169_typical_lesions.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T20:53:44",
+      "detected": true
+    },
+    "RC169_S19_earlier_confirmation_written_back": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 67,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc169_a_changed_mask_saved_through_an_older_copy_voids_a_confirmation_it_had_not_seen",
+        "test_rc169_a_save_through_an_older_copy_does_not_bring_the_earlier_judgement_back"
+      ],
+      "reintroduces": "a save through an older copy writes the earlier judgement back over the later one, or drops a confirmation it had not seen without a trace",
+      "tests": [
+        "backend/tests/unit/test_rc169_typical_lesions.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T20:54:24",
+      "detected": true
+    },
+    "RC169_S20_new_labels_keep_a_confirmation_not_seen": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 68,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc169_new_labels_through_an_older_copy_void_a_confirmation_it_had_not_seen"
+      ],
+      "reintroduces": "new labels stored through a copy that had not seen the confirmation leave it standing",
+      "tests": [
+        "backend/tests/unit/test_rc169_typical_lesions.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T20:54:57",
+      "detected": true
+    },
+    "RC169_S21_voiding_not_stored_yet_undone": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 68,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc169_a_voiding_not_stored_yet_stands_and_is_recorded_once"
+      ],
+      "reintroduces": "a voiding that could not be stored is undone by the stored confirmation and recorded twice",
+      "tests": [
+        "backend/tests/unit/test_rc169_typical_lesions.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T20:55:26",
+      "detected": true
+    },
+    "RC169_S22_confirmed_on_an_older_copy": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 68,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc169_the_first_judgement_given_again_after_another_one_is_a_new_confirmation"
+      ],
+      "reintroduces": "the first judgement given again after another one is recorded as a repetition, not as a new confirmation",
+      "tests": [
+        "backend/tests/unit/test_rc169_typical_lesions.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T20:56:11",
       "detected": true
     },
     "RC169_S12_report_without_the_judgement": {
       "exit": 1,
       "failed": 9,
-      "passed": 53,
+      "passed": 60,
       "errors": 0,
       "failing_tests": [
         "test_rc169_a_missing_count_is_not_computed_and_a_block_without_counts_has_no_line",
@@ -269,13 +416,13 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:22:06",
+      "executed": "2026-12-26T20:57:11",
       "detected": true
     },
     "RC169_S13_report_says_automatic_count": {
       "exit": 1,
       "failed": 3,
-      "passed": 59,
+      "passed": 66,
       "errors": 0,
       "failing_tests": [
         "test_rc169_every_text_of_an_evaluated_result_says_which_lesions_count[de-als",
@@ -287,13 +434,13 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:22:42",
+      "executed": "2026-12-26T20:57:56",
       "detected": true
     },
     "RC169_S14_regions_of_the_lesions_to_judge_given": {
       "exit": 1,
       "failed": 2,
-      "passed": 60,
+      "passed": 67,
       "errors": 0,
       "failing_tests": [
         "test_rc169_without_a_judgement_the_assistant_receives_no_region_of_any_lesion[False]",
@@ -304,13 +451,13 @@
         "backend/tests/unit/test_rc169_typical_lesions.py"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:23:12",
+      "executed": "2026-12-26T20:58:22",
       "detected": true
     },
     "RC169_U1_typical_without_opening_the_slice": {
       "exit": 1,
       "failed": 4,
-      "passed": 17,
+      "passed": 35,
       "errors": 0,
       "failing_tests": [
         "rc169 a lesion can be marked typical only after its slice was opened",
@@ -323,13 +470,13 @@
         "frontend/src/components/LesionDashboard.rc169.test.tsx"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:25:04",
+      "executed": "2026-12-26T20:59:25",
       "detected": true
     },
     "RC169_U2_judged_while_not_open_or_not_saved": {
       "exit": 1,
       "failed": 1,
-      "passed": 20,
+      "passed": 38,
       "errors": 0,
       "failing_tests": [
         "rc169 nothing can be judged while the segmentation is not open, not drawn or has unsaved changes"
@@ -339,13 +486,13 @@
         "frontend/src/components/LesionDashboard.rc169.test.tsx"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:25:50",
+      "executed": "2026-12-26T21:00:50",
       "detected": true
     },
     "RC169_U3_confirm_with_an_incomplete_judgement": {
       "exit": 1,
-      "failed": 6,
-      "passed": 15,
+      "failed": 7,
+      "passed": 32,
       "errors": 0,
       "failing_tests": [
         "rc169 every region with lesions that can count lists them, with nothing ticked and no way to tick them all",
@@ -353,20 +500,21 @@
         "rc169 a confirmation recorded before the rule says what is missing and can be given again",
         "rc169 another list clears every tick and statement",
         "rc169 the same list on another mask clears them too; the same state read again does not",
-        "rc169 another segmentation opened: nothing is judged when this one is opened again"
+        "rc169 another segmentation opened: nothing is judged when this one is opened again",
+        "rc169 a judgement can be corrected: from the start, and the result of the new one replaces the first"
       ],
       "reintroduces": "Confirm is offered and accepted with regions not judged",
       "tests": [
         "frontend/src/components/LesionDashboard.rc169.test.tsx"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:26:30",
+      "executed": "2026-12-26T21:01:31",
       "detected": true
     },
     "RC169_U4_typical_and_none_in_one_region": {
       "exit": 1,
       "failed": 1,
-      "passed": 20,
+      "passed": 38,
       "errors": 0,
       "failing_tests": [
         "rc169 a typical lesion and \"none is typical\" exclude each other within a region, not across regions"
@@ -376,47 +524,49 @@
         "frontend/src/components/LesionDashboard.rc169.test.tsx"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:26:54",
+      "executed": "2026-12-26T21:02:08",
       "detected": true
     },
     "RC169_U5_judgement_not_sent": {
       "exit": 1,
-      "failed": 1,
-      "passed": 20,
+      "failed": 2,
+      "passed": 37,
       "errors": 0,
       "failing_tests": [
-        "rc169 the confirmation sends the judgement, and the dialog names what is declared"
+        "rc169 the confirmation sends the judgement, and the dialog names what is declared",
+        "rc169 a judgement can be corrected: from the start, and the result of the new one replaces the first"
       ],
       "reintroduces": "the confirmation does not send the lesions marked typical",
       "tests": [
         "frontend/src/components/LesionDashboard.rc169.test.tsx"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:27:17",
+      "executed": "2026-12-26T21:02:41",
       "detected": true
     },
     "RC169_U6_judgement_outlives_the_mask": {
       "exit": 1,
-      "failed": 3,
-      "passed": 18,
+      "failed": 4,
+      "passed": 35,
       "errors": 0,
       "failing_tests": [
         "rc169 another list clears every tick and statement",
         "rc169 the same list on another mask clears them too; the same state read again does not",
-        "rc169 another segmentation opened: nothing is judged when this one is opened again"
+        "rc169 another segmentation opened: nothing is judged when this one is opened again",
+        "rc169 leaving it as it was brings the first result back and records nothing"
       ],
       "reintroduces": "the marks stay when the saved mask or the list changes, or another segmentation is opened",
       "tests": [
         "frontend/src/components/LesionDashboard.rc169.test.tsx"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:27:56",
+      "executed": "2026-12-26T21:03:20",
       "detected": true
     },
     "RC169_U7_dialog_does_not_name_the_judgement": {
       "exit": 1,
       "failed": 1,
-      "passed": 20,
+      "passed": 38,
       "errors": 0,
       "failing_tests": [
         "rc169 the confirmation sends the judgement, and the dialog names what is declared"
@@ -426,29 +576,39 @@
         "frontend/src/components/LesionDashboard.rc169.test.tsx"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:28:28",
+      "executed": "2026-12-26T21:03:59",
       "detected": true
     },
     "RC169_U8_result_does_not_name_the_lesions": {
       "exit": 1,
-      "failed": 1,
-      "passed": 20,
+      "failed": 11,
+      "passed": 28,
       "errors": 0,
       "failing_tests": [
-        "rc169 it names the typical lesions by number and slice, and the regions without any"
+        "rc169 it names the typical lesions by number and slice, and the regions without any",
+        "rc169 a judgement can be corrected: from the start, and the result of the new one replaces the first",
+        "rc169 leaving it as it was brings the first result back and records nothing",
+        "rc169 a new confirmation that could not be read back never shows the result of the first one",
+        "rc169 the same confirmation read again does not interrupt the judgement; another one ends it",
+        "rc169 leaving it as it was shows what is stored now, not what was read before",
+        "rc169 what is stored cannot be read: no result is shown, and it can be tried again",
+        "rc169 a confirmation without an answer: what is stored is read again, and it is what is shown",
+        "rc169 a refused confirmation keeps the marks, says why and shows no earlier result",
+        "rc169 the same judgement given again (nothing new is stored) also ends with its result on screen",
+        "rc169 every reading of the result carries the evidence marked on screen"
       ],
       "reintroduces": "the result card does not name the lesions it counts",
       "tests": [
         "frontend/src/components/LesionDashboard.rc169.test.tsx"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:29:10",
+      "executed": "2026-12-26T21:04:42",
       "detected": true
     },
     "RC169_U9_not_drawn_not_explained": {
       "exit": 1,
       "failed": 1,
-      "passed": 20,
+      "passed": 38,
       "errors": 0,
       "failing_tests": [
         "rc169 while the segmentation is open but not drawn, the card says which view to use"
@@ -458,7 +618,183 @@
         "frontend/src/components/LesionDashboard.rc169.test.tsx"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:30:03",
+      "executed": "2026-12-26T21:05:29",
+      "detected": true
+    },
+    "RC169_U11_old_result_shown_while_judging_again": {
+      "exit": 1,
+      "failed": 10,
+      "passed": 29,
+      "errors": 0,
+      "failing_tests": [
+        "rc169 a judgement can be corrected: from the start, and the result of the new one replaces the first",
+        "rc169 leaving it as it was brings the first result back and records nothing",
+        "rc169 a new confirmation that could not be read back never shows the result of the first one",
+        "rc169 the same confirmation read again does not interrupt the judgement; another one ends it",
+        "rc169 leaving it as it was shows what is stored now, not what was read before",
+        "rc169 what is stored cannot be read: no result is shown, and it can be tried again",
+        "rc169 a confirmation without an answer: what is stored is read again, and it is what is shown",
+        "rc169 a refused confirmation keeps the marks, says why and shows no earlier result",
+        "rc169 the same judgement given again (nothing new is stored) also ends with its result on screen",
+        "rc169 every reading of the result carries the evidence marked on screen"
+      ],
+      "reintroduces": "the result of the first judgement stays on screen, and the lesions cannot be judged again",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc169.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T21:06:23",
+      "detected": true
+    },
+    "RC169_U12_not_met_without_its_limits": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 36,
+      "errors": 0,
+      "failing_tests": [
+        "rc169 a result that is not met, with spinal_cord_evaluated: it does not say that they were not assessed",
+        "rc169 a result that is not met, with optic_nerve_evaluated: it does not say that they were not assessed",
+        "rc169 a result that is not met says that it does not exclude multiple sclerosis; a met one keeps its own words"
+      ],
+      "reintroduces": "a result that is not met does not say that it does not exclude multiple sclerosis",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc169.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T21:07:15",
+      "detected": true
+    },
+    "RC169_U14_judgement_interrupted_by_any_reading": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 38,
+      "errors": 0,
+      "failing_tests": [
+        "rc169 the same confirmation read again does not interrupt the judgement; another one ends it"
+      ],
+      "reintroduces": "an analysis pressed while he judges again brings the first result back and drops his marks",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc169.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T21:08:16",
+      "detected": true
+    },
+    "RC169_U15_left_as_it_was_from_memory": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 37,
+      "errors": 0,
+      "failing_tests": [
+        "rc169 leaving it as it was shows what is stored now, not what was read before",
+        "rc169 what is stored cannot be read: no result is shown, and it can be tried again"
+      ],
+      "reintroduces": "\"leave it as it was\" shows the result kept in memory, not what is stored",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc169.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T21:08:52",
+      "detected": true
+    },
+    "RC169_U16_error_not_followed_by_a_reading": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 37,
+      "errors": 0,
+      "failing_tests": [
+        "rc169 a confirmation without an answer: what is stored is read again, and it is what is shown",
+        "rc169 a refused confirmation keeps the marks, says why and shows no earlier result"
+      ],
+      "reintroduces": "a confirmation without an answer that was recorded all the same is not shown",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc169.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T21:09:33",
+      "detected": true
+    },
+    "RC169_U17_evidence_left_out_of_a_reading": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 37,
+      "errors": 0,
+      "failing_tests": [
+        "rc169 every reading of the result carries the evidence marked on screen",
+        "rc169 a reading that fails while a newer one is under way changes neither the boxes nor the message"
+      ],
+      "reintroduces": "the result is read without the evidence whose boxes are still ticked",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc169.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T21:10:07",
+      "detected": true
+    },
+    "RC169_U18_evidence_not_read_stays_marked": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 38,
+      "errors": 0,
+      "failing_tests": [
+        "rc169 evidence whose result could not be read does not stay marked, and the card says so"
+      ],
+      "reintroduces": "a box stays ticked although the result with it could not be read",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc169.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T21:10:39",
+      "detected": true
+    },
+    "RC169_U19_not_assessed_said_of_what_is_marked": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 37,
+      "errors": 0,
+      "failing_tests": [
+        "rc169 a result that is not met, with spinal_cord_evaluated: it does not say that they were not assessed",
+        "rc169 a result that is not met, with optic_nerve_evaluated: it does not say that they were not assessed"
+      ],
+      "reintroduces": "the text says that the spinal cord and the optic nerve were not assessed although one is marked",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc169.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T21:11:14",
+      "detected": true
+    },
+    "RC169_U20_same_judgement_again_never_ends": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 38,
+      "errors": 0,
+      "failing_tests": [
+        "rc169 the same judgement given again (nothing new is stored) also ends with its result on screen"
+      ],
+      "reintroduces": "the same judgement given again leaves the card judging, without its result",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc169.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T21:11:52",
+      "detected": true
+    },
+    "RC151_U13_not_stored_not_shown": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "rc151 prb041 the card says that the record of the classification was not stored",
+        "rc151 prb041 the card says that the classified mask was not saved"
+      ],
+      "reintroduces": "the card does not say that the classified mask or its record was not stored",
+      "tests": [
+        "frontend/src/components/LesionDashboard.prb041.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-26T21:12:06",
       "detected": true
     },
     "RC169_U10_request_without_the_judgement": {
@@ -474,20 +810,20 @@
         "frontend/src/utils/drawnLabels.digest.test.ts"
       ],
       "applied": true,
-      "executed": "2026-12-26T18:30:20",
+      "executed": "2026-12-26T21:12:14",
       "detected": true
     }
   },
   "restored": {
     "exit": 0,
     "failed": 0,
-    "passed": 87,
+    "passed": 123,
     "errors": 0,
     "failing_tests": []
   },
   "summary": {
-    "mutations": 24,
-    "detected": 24,
+    "mutations": 42,
+    "detected": 42,
     "undetected": []
   }
 }

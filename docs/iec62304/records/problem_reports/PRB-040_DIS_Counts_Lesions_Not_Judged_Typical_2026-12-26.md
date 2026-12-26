@@ -57,16 +57,19 @@ stored result is served only for the same judgement; tests and negative controls
 
 ## 2. Verification
 
-- Server: `test_rc169_typical_lesions.py`, 62 passed. The list of lesions (size, order, 40 per region, a record without the
+- Server: `test_rc169_typical_lesions.py`, 69 passed. The list of lesions (size, order, 40 per region, a record without the
   voxel size); every way in which a judgement can be incomplete or wrong; one typical lesion per region, and none; a
   confirmation recorded before the rule; a change of the mask; a stored result of another judgement; lesions under 3 mm; the
-  report draft in the three languages; the assistant before and after the judgement.
-- Viewer: `LesionDashboard.rc169.test.tsx`, 21 passed.
-- Negative controls: 24 of 24 mutations detected (14 on the server, 10 in the viewer), one at a time on `6fbc417`; baseline
-  87 passed, restored 87 passed.
-- Existing tests that exercise the gate, the report draft, the assistant and the dashboard, one file at a time and offline per
-  PRB-002: 69 server files and 22 viewer files, no failure. Tests that need a database, a library or data that the
-  development computer does not hold were skipped there (all 12 of `test_segmentation_route_characterization.py` among them).
+  report draft in the three languages; the assistant before and after the judgement; two instances of the server that share
+  the storage and the metadata store (a later confirmation, a save through an earlier copy, new labels, a change not stored
+  yet).
+- Viewer: `LesionDashboard.rc169.test.tsx`, 39 passed.
+- Negative controls: 42 of 42 mutations detected (22 on the server, 20 in the viewer; three of the 42 are those of PRB-041),
+  one at a time on `abf6d70`; baseline 123 passed, restored 123 passed.
+- The tests that exercise the gate, the stored segmentation, the report draft, the assistant and the dashboard, those above
+  among them, offline per PRB-002: 90 server files (3,408 passed) and 26 viewer files (204 passed), no failure. On the server
+  79 were skipped: they need a database, a library or data that the development computer does not hold (all 12 of
+  `test_segmentation_route_characterization.py` among them), or do not apply to the case.
   The types of the changed viewer files were checked (no error).
 - Existing tests changed; no check was relaxed:
   - they confirmed a segmentation without saying which lesions are typical, and now say it:
@@ -78,9 +81,13 @@ stored result is served only for the same judgement; tests and negative controls
   - they compare the exact arguments of the confirmation: `LesionDashboard.prb003.test.tsx`,
     `LesionDashboard.prb003.review2.test.tsx`, `LesionDashboard.release20261029.test.tsx`,
     `LesionDashboard.release20261030.test.tsx`; and `drawnLabels.digest.test.ts` also checks that the request carries the
-    judgement.
-- Three anchors of `prb028_031_negative_controls.py` moved to the new lines of the dashboard. Its mutations are the same; it
-  was not run again.
+    judgement;
+  - their stand-in of the metadata store could not give back what was stored, which the server now reads:
+    `test_persist_durability.py`, `test_segmentation_concurrency_a2.py`, `test_rc047_ai_draft_provenance.py`,
+    `test_rc131_rc132_lesion_review_record.py`.
+- Three anchors of `prb028_031_negative_controls.py` and three of `prb003_negative_controls.py` (F12, F15, W32) follow the
+  lines that moved; the mutations are the same. The three of PRB-003 were run again on `abf6d70`, 3 of 3 detected (record
+  `PRB-003_negative_controls_typical_lesions_2026-12-26.json`); those of PRB-028/031 were not.
 - Left to continuous integration, when the branch is pushed: the complete suites, the type check of the whole client and the
   build.
 - The card was looked at in images made from the real component and the real styles, with invented data, in five states and in
@@ -96,6 +103,8 @@ stored result is served only for the same judgement; tests and negative controls
 - How much the change alters what readers conclude has not been measured.
 - Found while building the change and older than it: the record of the region classification could not be stored. It has its
   own problem report, PRB-041, and is corrected on the same branch.
+- Found by the last check of the change and older than it: other records of a radiologist can still be lost between two
+  instances of the server. They have their own problem report, PRB-042, which is open and not corrected on this branch.
 
 ## 4. Owner actions
 
