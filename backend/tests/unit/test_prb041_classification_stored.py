@@ -44,7 +44,7 @@ def classify(prb036_client, monkeypatch):  # noqa: F811
 
 
 @pytest.mark.unit
-def test_prb041_the_stand_in_refuses_a_list_inside_a_list_as_the_store_does():
+def test_rc151_prb041_the_stand_in_refuses_a_list_inside_a_list_as_the_store_does():
     from google.api_core.exceptions import InvalidArgument
     refuse_what_firestore_refuses({"a": [{"first_voxel": [1, 2, 3]}], "b": [1, 2.5, "x", None, True]})     # accepted
     for bad in ({"a": [[1, 2]]}, {"a": {"b": [1, (2, 3)]}}, {"a": [{"b": [[1]]}]}):
@@ -55,7 +55,7 @@ def test_prb041_the_stand_in_refuses_a_list_inside_a_list_as_the_store_does():
 
 
 @pytest.mark.unit
-def test_prb041_the_record_of_a_classification_can_be_stored():
+def test_rc151_prb041_the_record_of_a_classification_can_be_stored():
     mask = _two_regions()
     mask[2, 2, 2] = 2                                        # a lesion with two regions
     record = gate.classification_record(mask, SPACING)
@@ -66,7 +66,7 @@ def test_prb041_the_record_of_a_classification_can_be_stored():
 
 
 @pytest.mark.unit
-def test_prb041_what_the_classifier_returns_can_be_stored():
+def test_rc151_prb041_what_the_classifier_returns_can_be_stored():
     """The rest of the record is the answer of the classifier (without its mask)."""
     from fastapi.encoders import jsonable_encoder
     mask = np.zeros((40, 60, 60), dtype=np.uint8)
@@ -76,7 +76,7 @@ def test_prb041_what_the_classifier_returns_can_be_stored():
 
 
 @pytest.mark.unit
-def test_prb041_after_a_restart_the_regions_are_still_classified(tmp_path, classify):
+def test_rc151_prb041_after_a_restart_the_regions_are_still_classified(tmp_path, classify):
     first = make_service(tmp_path / "a")
     seed_saved(first)
     body = classify(first)
@@ -94,7 +94,7 @@ def test_prb041_after_a_restart_the_regions_are_still_classified(tmp_path, class
 
 
 @pytest.mark.unit
-def test_prb041_a_save_after_the_classification_is_durable(tmp_path, classify):
+def test_rc151_prb041_a_save_after_the_classification_is_durable(tmp_path, classify):
     svc = make_service(tmp_path)
     seed_saved(svc)
     classify(svc)
@@ -106,7 +106,7 @@ def test_prb041_a_save_after_the_classification_is_durable(tmp_path, classify):
 
 
 @pytest.mark.unit
-def test_prb041_a_record_that_could_not_be_stored_is_said(tmp_path, classify, monkeypatch):
+def test_rc151_prb041_a_record_that_could_not_be_stored_is_said(tmp_path, classify, monkeypatch):
     """The mask is saved and the store refuses the record: the answer says so (it was in the server log only)."""
     svc = make_service(tmp_path)
     seed_saved(svc)
@@ -119,7 +119,7 @@ def test_prb041_a_record_that_could_not_be_stored_is_said(tmp_path, classify, mo
 
 
 @pytest.mark.unit
-def test_prb041_a_copy_with_the_earlier_form_is_still_read():
+def test_rc151_prb041_a_copy_with_the_earlier_form_is_still_read():
     """The form before PRB-041 can only be in a local copy: Firestore never accepted it."""
     mask = _two_regions()
     record = gate.classification_record(mask, SPACING)
