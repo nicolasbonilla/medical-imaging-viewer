@@ -20,12 +20,13 @@ import json
 import numpy as np
 import pytest
 
-from app.models.schemas import ClinicianReview, ClinicianReviewEvent, LabelInfo
+from app.models.schemas import ClinicianReview, ClinicianReviewEvent, LabelInfo, SegmentationMetadata
 from app.services import dis_review_gate as gate
 from app.services import verified_report as VR
 from tests.unit.test_prb003_dis_requires_confirmed_segmentation import (  # noqa: F401  (fixture)
-    D, FILE, H, W, _assert_not_evaluated, _clinician_review, _dis, _drawn, _seed, _service, _sha, client_for,
+    D, FILE, H, MAGNIMS, W, _assert_not_evaluated, _clinician_review, _dis, _drawn, _seed, _service, _sha, client_for,
 )
+from tests.unit.prb036_helpers import make_service
 from tests.unit.test_prb003_review1_findings import _report, e2e  # noqa: F401  (fixture)
 from tests.unit.test_rc134_dis_interpretation import LESIONS, _answer
 from tests.unit.test_rc141_rc142_paper2_f3_f4 import _no_region_anywhere, _run, ms_server  # noqa: F401  (fixture)
@@ -332,6 +333,134 @@ def test_rc169_events_stored_before_this_rule_are_not_duplicated_in_the_history(
     stored = svc._db.docs["seg-1"]["clinician_review_history"]
     assert [(e["event"], e["by"], e["typical_lesion_count"]) for e in stored] == [
         ("confirmed", "dr_old", None), ("confirmed", "dr_rev", 2)]
+
+
+# ──────────────────────────────── several instances of the server (cloudbuild.yaml: up to five)
+@pytest.fixture
+def two_instances(tmp_path):
+    """One segmentation, classified and stored, in the memory of two instances of the server that share the object
+    storage and the metadata store. A confirmation changes neither the mask object nor its generation."""
+    one = make_service(tmp_path / "one")
+    two = make_service(tmp_path / "two", one.gcs_bucket, one.db)
+    mask = _lesions_mask()
+    record = {"method": "msmask", **gate.classification_record(mask, SPACING)}
+    one.segmentations_cache["seg-1"] = {
+        "metadata": SegmentationMetadata(file_id=FILE, labels=MAGNIMS, analysis_data={"classification": record}),
+        "masks_3d": mask, "image_shape": (H, W, D), "source_format": "nifti"}
+    assert one.persist("seg-1") == "gcs"
+    assert two.get_loaded("seg-1")["metadata"].clinician_review is None
+    return one, two
+
+
+def _judge(client_for, svc, typical, without, username="dr_rev"):
+    r = _confirm(client_for(svc, username=username), svc.get_loaded("seg-1"), typical, without)
+    assert r.status_code == 200, r.text[:300]
+    return r.json()
+
+
+def _stored(svc):
+    """(first voxels of the stored judgement or None, the events of the stored history)."""
+    doc = svc.db.docs["seg-1"]
+    review = doc["clinician_review"]
+    return ([les["first_voxel"] for les in review["typical_lesions"]] if review else None,
+            [(e["event"], e["by"] or e["previous_reviewer"], e["reason"]) for e in doc["clinician_review_history"]])
+
+
+@pytest.mark.unit
+def test_rc169_lesions_judged_again_through_another_instance_count_everywhere(client_for, two_instances):
+    one, two = two_instances
+    _judge(client_for, one, [PV_BIG, JC], [3])
+    assert _dis(client_for(two))["dis_met_brain"] is True          # loaded before the confirmation, and it counts
+    _judge(client_for, two, [PV_BIG], [2, 3], "dr_second")
+    body = _dis(client_for(one))
+    assert body["dis_met_brain"] is False, "the result of the earlier judgement was served"
+    assert [les["first_voxel"] for les in body["typical_lesions"]] == [PV_BIG]
+    assert body["segmentation_review"]["reviewed_by"] == "dr_second"
+
+
+@pytest.mark.unit
+def test_rc169_a_save_through_an_older_copy_does_not_bring_the_earlier_judgement_back(client_for, two_instances):
+    one, two = two_instances
+    _judge(client_for, one, [PV_BIG, JC], [3])
+    assert two.get_current("seg-1")["metadata"].clinician_review is not None          # its copy has the first judgement
+    _judge(client_for, one, [PV_BIG], [2, 3])
+    assert two.persist("seg-1") == "gcs"                                              # the same mask, the whole document
+    assert _stored(one) == ([PV_BIG], [("confirmed", "dr_rev", None)] * 2)
+    assert _dis(client_for(two))["dis_met_brain"] is False
+
+
+@pytest.mark.unit
+def test_rc169_a_changed_mask_saved_through_an_older_copy_voids_a_confirmation_it_had_not_seen(client_for, two_instances):
+    one, two = two_instances
+    _judge(client_for, one, [PV_BIG, JC], [3])
+    changed = two.get_loaded("seg-1")
+    assert changed["metadata"].clinician_review is None                               # loaded before the confirmation
+    changed["masks_3d"] = np.array(changed["masks_3d"])
+    changed["masks_3d"][8, 5, 16] = 0
+    assert two.persist("seg-1") == "gcs"
+    assert _stored(one) == (None, [("confirmed", "dr_rev", None), ("voided", "dr_rev", "mask_changed")])
+    _assert_not_evaluated(_dis(client_for(one)))
+
+
+@pytest.mark.unit
+def test_rc169_new_labels_through_an_older_copy_void_a_confirmation_it_had_not_seen(client_for, two_instances):
+    one, two = two_instances
+    _judge(client_for, one, [PV_BIG, JC], [3])
+    metadata = two.get_loaded("seg-1")["metadata"]
+    metadata.labels = [LabelInfo(id=lab.id, name=f"{lab.name} (renamed)", color=lab.color) for lab in metadata.labels]
+    assert two.persist_metadata_fields("seg-1", ("labels",)) == "firestore"
+    assert _stored(one) == (None, [("confirmed", "dr_rev", None), ("voided", "dr_rev", "labels_changed")])
+    _assert_not_evaluated(_dis(client_for(one)))
+
+
+@pytest.mark.unit
+def test_rc169_the_first_judgement_given_again_after_another_one_is_a_new_confirmation(client_for, two_instances):
+    one, two = two_instances
+    _judge(client_for, one, [PV_BIG, JC], [3])
+    assert two.get_current("seg-1")["metadata"].clinician_review is not None
+    _judge(client_for, one, [PV_BIG], [2, 3])
+    assert _judge(client_for, two, [PV_BIG, JC], [3], "dr_second")["already_confirmed"] is False
+    assert _stored(one) == ([PV_BIG, JC], [("confirmed", who, None) for who in ("dr_rev", "dr_rev", "dr_second")])
+
+
+@pytest.mark.unit
+def test_rc169_a_voiding_not_stored_yet_stands_and_is_recorded_once(client_for, two_instances):
+    """The mask was changed and could not be stored: the stored confirmation belongs to the earlier mask."""
+    one, _two = two_instances
+    _judge(client_for, one, [PV_BIG, JC], [3])
+    save, one._save_segmentation_local = one._save_masks_to_gcs, lambda *a, **k: None
+
+    def down(*a, **k):
+        raise OSError("storage down")
+
+    one._save_masks_to_gcs = down
+    entry = one.get_loaded("seg-1")
+    entry["masks_3d"] = np.array(entry["masks_3d"])
+    entry["masks_3d"][8, 5, 16] = 0
+    assert one.persist("seg-1") == "local"
+    _assert_not_evaluated(_dis(client_for(one)))
+    one._save_masks_to_gcs = save
+    assert one.persist("seg-1") == "gcs"
+    assert _stored(one) == (None, [("confirmed", "dr_rev", None), ("voided", "dr_rev", "mask_changed")])
+
+
+@pytest.mark.unit
+def test_rc169_when_the_stored_confirmation_cannot_be_read_nothing_is_written_over_it(client_for, two_instances):
+    one, two = two_instances
+    _judge(client_for, one, [PV_BIG, JC], [3])
+    before = json.dumps(one.db.docs["seg-1"], sort_keys=True, default=str)
+    two._save_segmentation_local = lambda *a, **k: None
+
+    class _Down:
+        def collection(self, name):
+            raise OSError("metadata store down")
+
+    shared, two._db = two.db, _Down()
+    assert two.get_current("seg-1") is two.get_loaded("seg-1")          # reading goes on with this instance's copy
+    assert two.persist("seg-1") == "local"                              # a save is never reported as stored
+    assert two.persist_metadata_fields("seg-1", ("labels",)) is None
+    two._db = shared
+    assert json.dumps(one.db.docs["seg-1"], sort_keys=True, default=str) == before
 
 
 # ──────────────────────────────────────────── confirmations recorded before the rule, or for other lesions

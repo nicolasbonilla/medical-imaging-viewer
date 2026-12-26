@@ -4,6 +4,8 @@ Each mutation re-introduces ONE defect the control removes, in the server (the j
 stored result, the report, the assistant) or in the viewer (the ticks, the button, the request, the result card), and
 runs the test file of the control it belongs to. Two more belong to changes made with it: what the history of
 confirmations keeps, and PRB-041 (RC-151: the region classification can be stored, and it is said when it is not).
+S18-S22 and U14-U20 are the five defects the independent review of this change found: what is stored is what counts, on
+every instance of the server and on screen.
 The machinery (clean tree required, one anchor each, byte-exact restore
 on exit and on signals, baseline first) is that of prb038_negative_controls.py. No Class C file is mutated.
 
@@ -22,6 +24,7 @@ import prb038_negative_controls as base   # noqa: E402  (also changes to the rep
 GATE = "backend/app/services/dis_review_gate.py"
 CONFIRM = "backend/app/api/routes/segmentation.py"
 DIS_ROUTE = "backend/app/api/routes/segmentation_analysis.py"
+SERVICE = "backend/app/services/segmentation_service.py"
 CLASSIFY = "backend/app/api/routes/segmentation_regions.py"
 DASH = base.F + "components/LesionDashboard.tsx"
 API = base.F + "api/segmentation.ts"
@@ -95,6 +98,29 @@ M = {  # name: ([(file, anchor, replacement)], what it re-introduces, [bound tes
         [(CLASSIFY, '                    **response_data, "regions_recorded": False, "storage_warning": (\n',
           '                    **response_data, "_": (\n')],
         "a classification record that could not be stored is written in the server log only", STORED),
+    # -- several instances of the server: the stored confirmation is the authority --
+    "RC169_S18_stored_confirmation_not_read": (
+        [(SERVICE, "                    self._take_stored_review(segmentation_id, entry)\n", "                    pass\n")],
+        "an instance that had the segmentation in memory serves the result of the earlier judgement", SERVER),
+    "RC169_S19_earlier_confirmation_written_back": (
+        [(SERVICE, "            self._take_stored_review(segmentation_id, seg_data)\n"
+                   "            self.enforce_review_binding(seg_data)\n", "")],
+        "a save through an older copy writes the earlier judgement back over the later one, or drops a confirmation it "
+        "had not seen without a trace", SERVER),
+    "RC169_S20_new_labels_keep_a_confirmation_not_seen": (
+        [(SERVICE, "            self._take_stored_review(segmentation_id, seg_data)\n"
+                   "        except Exception as e:  # noqa: BLE001\n",
+          "            pass\n        except Exception as e:  # noqa: BLE001\n")],
+        "new labels stored through a copy that had not seen the confirmation leave it standing", SERVER),
+    "RC169_S21_voiding_not_stored_yet_undone": (
+        [(SERVICE, "                for event in metadata.clinician_review_history or []):\n            review = None\n",
+          "                for event in metadata.clinician_review_history or []):\n            pass\n")],
+        "a voiding that could not be stored is undone by the stored confirmation and recorded twice", SERVER),
+    "RC169_S22_confirmed_on_an_older_copy": (
+        [(CONFIRM, "    entry = segmentation_service.get_current(segmentation_id)   # PRB-040: the stored mask and the "
+                   "stored confirmation\n", "    entry = segmentation_service.get_loaded(segmentation_id)\n")],
+        "the first judgement given again after another one is recorded as a repetition, not as a new confirmation",
+        SERVER),
     # -- the report and the assistant --
     "RC169_S12_report_without_the_judgement": (
         [(base.VR, '        f += [*_typical_lines(dis, t), t["dis_ext"]]\n', '        f += [t["dis_ext"]]\n')],
@@ -149,6 +175,33 @@ M = {  # name: ([(file, anchor, replacement)], what it re-introduces, [bound tes
     "RC169_U12_not_met_without_its_limits": (
         [(DASH, "            {!(disOk.dis_met_brain ?? disOk.dis_met) && (\n", "            {Date.now() < 0 && (\n")],
         "a result that is not met does not say that it does not exclude multiple sclerosis", SCREEN),
+    "RC169_U14_judgement_interrupted_by_any_reading": (
+        [(DASH, "  useEffect(() => { setJudgingAgain(false); }, [confirmationRead, isOpen]);\n",
+          "  useEffect(() => { setJudgingAgain(false); }, [dis, isOpen]);\n")],
+        "an analysis pressed while he judges again brings the first result back and drops his marks", SCREEN),
+    "RC169_U15_left_as_it_was_from_memory": (
+        [(DASH, "onClick={() => { void leaveAsItWas(); }}",
+          "onClick={() => { setConfirmError(null); setConfirmRefusal(null); setJudgingAgain(false); }}")],
+        "\"leave it as it was\" shows the result kept in memory, not what is stored", SCREEN),
+    "RC169_U16_error_not_followed_by_a_reading": (
+        [(DASH, "      void fetchDis().catch((readError) => {\n",
+          "      void Promise.resolve().catch((readError) => {\n")],
+        "a confirmation without an answer that was recorded all the same is not shown", SCREEN),
+    "RC169_U17_evidence_left_out_of_a_reading": (
+        [(DASH, "      const evidence = disEvidenceRef.current;\n", "      const evidence: DISExternalEvidence = {};\n")],
+        "the result is read without the evidence whose boxes are still ticked", SCREEN),
+    "RC169_U18_evidence_not_read_stays_marked": (
+        [(DASH, "          disEvidenceRef.current = disEvidenceShown.current;\n"
+                "          setDisEvidence(disEvidenceShown.current);\n", "")],
+        "a box stays ticked although the result with it could not be read", SCREEN),
+    "RC169_U19_not_assessed_said_of_what_is_marked": (
+        [(DASH, "                {disOk.spinal_cord_evaluated || disOk.optic_nerve_evaluated\n",
+          "                {Date.now() < 0\n")],
+        "the text says that the spinal cord and the optic nerve were not assessed although one is marked", SCREEN),
+    "RC169_U20_same_judgement_again_never_ends": (
+        [(DASH, "      judgingEndsWithNextRead.current = true;      // also when it is the judgement that was already "
+                "stored\n", "")],
+        "the same judgement given again leaves the card judging, without its result", SCREEN),
     "RC151_U13_not_stored_not_shown": (
         [(DASH, "            {(classification.durable === false || classification.regions_recorded === false) && (\n",
           "            {Date.now() < 0 && (\n")],

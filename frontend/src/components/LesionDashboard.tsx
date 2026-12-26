@@ -114,6 +114,15 @@ export const DIS_INTERPRETATION_NOT_MET_EN =
   'full diagnostic criteria, and a result that is not met does not exclude multiple sclerosis: the spinal cord and ' +
   'optic nerve were not assessed, and lesions below the minimum size or not judged typical are not counted.';
 
+/** PRB-040: the same, once something was marked for the spinal cord or the optic nerve: the brain result leaves it out. */
+export const DIS_INTERPRETATION_NOT_MET_BRAIN_EN =
+  'This result counts only the locations of the lesions that a radiologist judged typical, one by one; it is not the ' +
+  'full diagnostic criteria, and a result that is not met does not exclude multiple sclerosis: it reads the brain MRI ' +
+  'only, without what is marked below for the spinal cord or the optic nerve, and lesions below the minimum size or ' +
+  'not judged typical are not counted.';
+
+const DIS_NOT_READ_EN = 'The DIS result could not be read from the server. Try again.';
+
 /** RC-133 (REQ-FUNC-121): what the per-region count means (MAGNIMS 2021 size: 3 mm in the largest extent, measured
  *  between voxel centres — up to one voxel shorter than the edge-to-edge length on screen); RC-169: of the lesions
  *  judged typical. */
@@ -158,9 +167,17 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   // The result belongs to the SAVED mask: while the open mask has unsaved changes it is not shown.
   const disHeldForUnsavedChanges = isDisEvaluated(dis) && isOpen && hasUnsavedMaskChanges;
   // PRB-040: a judgement can be corrected. While he judges the lesions again the result given before is not on screen; it
-  // stays recorded until he confirms, and comes back if he leaves it as it was.
+  // stays recorded until he confirms, and what is stored is read again if he leaves it as it was.
   const [judgingAgain, setJudgingAgain] = useState(false);
-  useEffect(() => { setJudgingAgain(false); }, [dis, isOpen]);
+  const [leavingAsItWas, setLeavingAsItWas] = useState(false);
+  const judgingEndsWithNextRead = useRef(false);      // recorded or left as it was: over once the stored state is read
+  // The confirmation the result read rests on. The same one read again (an analysis, other evidence) does not interrupt
+  // him; another one, or none any more, does.
+  const confirmationRead = isDisEvaluated(dis)
+    ? [dis.segmentation_review?.current_mask_sha256, dis.segmentation_review?.reviewed_at,
+      ...(dis.typical_lesions ?? []).map(disLesionKey), 'none', ...(dis.regions_without_typical_lesion ?? [])].join('|')
+    : '';
+  useEffect(() => { setJudgingAgain(false); }, [confirmationRead, isOpen]);
   const disOk = isDisEvaluated(dis) && !disHeldForUnsavedChanges && !judgingAgain ? dis : null;
   const disPending = dis && !disOk ? dis : null;
   // Finding 8: every DIS request takes a ticket; only the reply of the latest request is shown.
@@ -283,36 +300,79 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   // optic nerve) + supportive specificity markers. A checked box = present (true);
   // unchecked = not provided. Changing it re-queries the DIS endpoint.
   const [disEvidence, setDisEvidence] = useState<DISExternalEvidence>({});
+  const disEvidenceRef = useRef<DISExternalEvidence>(disEvidence);      // what the next reading of the DIS state carries
+  const disEvidenceShown = useRef<DISExternalEvidence>(disEvidence);    // what the result on screen was read with
   const [disEvidenceLoading, setDisEvidenceLoading] = useState(false);
 
   // PRB-003 (RC-070; review of PR #68, finding 8): the only way the panel reads the DIS state; a reply that
   // arrives after a newer request was made is dropped, so an old "met" can never replace a newer state.
+  // PRB-040: every reading carries the evidence marked on screen (after a confirmation or an analysis the result came
+  // back without it, with the boxes still ticked); when the latest reading fails, the boxes go back to what the result on
+  // screen was read with.
   const fetchDis = useCallback(
-    async (evidence?: DISExternalEvidence) => {
+    async () => {
       const ticket = ++disSeq.current;
-      const r = evidence
-        ? await segmentationAPI.getDISAssessment(segmentationId, evidence)
-        : await segmentationAPI.getDISAssessment(segmentationId);
-      if (ticket === disSeq.current) setDis(r);
-      return r;
+      const evidence = disEvidenceRef.current;
+      try {
+        const r = Object.values(evidence).some((v) => v !== undefined)
+          ? await segmentationAPI.getDISAssessment(segmentationId, evidence)
+          : await segmentationAPI.getDISAssessment(segmentationId);
+        if (ticket === disSeq.current) setDis(r);
+        if (ticket === disSeq.current) disEvidenceShown.current = evidence;
+        if (ticket === disSeq.current && judgingEndsWithNextRead.current) {
+          judgingEndsWithNextRead.current = false;
+          setJudgingAgain(false);
+        }
+        return r;
+      } catch (e) {
+        if (ticket === disSeq.current) {
+          disEvidenceRef.current = disEvidenceShown.current;
+          setDisEvidence(disEvidenceShown.current);
+        }
+        throw e;
+      }
     },
     [segmentationId],
   );
 
   const applyDisEvidence = useCallback(
     async (next: DISExternalEvidence) => {
+      const notRead = t('disReview.notRead', DIS_NOT_READ_EN);
+      disEvidenceRef.current = next;
       setDisEvidence(next);
       setDisEvidenceLoading(true);
+      const reading = fetchDis();
+      const ticket = disSeq.current;
       try {
-        await fetchDis(next);
+        await reading;
+        setError((shown) => (shown === notRead ? null : shown));
       } catch (e) {
         console.error('[LesionDashboard] DIS re-eval failed:', e);
+        if (ticket === disSeq.current) setError(notRead);      // a newer reading says itself how it went
       } finally {
         setDisEvidenceLoading(false);
       }
     },
-    [segmentationId, fetchDis],
+    [fetchDis, t],
   );
+
+  // PRB-040: "leave it as it was" shows what is stored NOW, never the result kept in memory: a confirmation that gave an
+  // error may have been recorded, or somebody else may have judged meanwhile. Until it is read, no result is shown.
+  const leaveAsItWas = useCallback(async () => {
+    setConfirmError(null);
+    setConfirmRefusal(null);
+    setLeavingAsItWas(true);
+    judgingEndsWithNextRead.current = true;
+    try {
+      await fetchDis();
+    } catch (e) {
+      console.error('[LesionDashboard] the stored DIS result could not be read:', e);
+      judgingEndsWithNextRead.current = false;
+      setConfirmError(t('disReview.notRead', DIS_NOT_READ_EN));
+    } finally {
+      setLeavingAsItWas(false);
+    }
+  }, [fetchDis, t]);
 
   const toggleDisEvidence = useCallback(
     (key: keyof DISExternalEvidence) =>
@@ -496,6 +556,7 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
       }
       // F10: recorded — the card says so until the DIS state of the confirmed mask is read (one request, awaited).
       setConfirmPhase('refreshing');
+      judgingEndsWithNextRead.current = true;      // also when it is the judgement that was already stored
       try {
         await fetchDis();
       } catch (refreshError) {
@@ -507,6 +568,10 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     } catch (e: any) {
       // The server's reason (409: classification missing, lesions without one region, corrections not acknowledged).
       setConfirmError(e?.response?.data?.error?.message || e?.response?.data?.detail || e?.message || String(e));
+      // PRB-040: without an answer it may have been recorded all the same: what is stored is read again.
+      void fetchDis().catch((readError) => {
+        console.error('[LesionDashboard] DIS state could not be read after a confirmation with an error:', readError);
+      });
     } finally {
       setConfirmBusy(false);
       setConfirmPhase(null);
@@ -1034,7 +1099,8 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                     <button
                       type="button"
                       className="underline text-amber-300 hover:text-amber-200"
-                      onClick={() => { setConfirmError(null); setConfirmRefusal(null); setJudgingAgain(false); }}
+                      disabled={leavingAsItWas || confirmBusy}
+                      onClick={() => { void leaveAsItWas(); }}
                     >
                       {t('disReview.judgeAgainCancel', 'Leave it as it was')}
                     </button>
@@ -1369,7 +1435,12 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                     type="button"
                     className="underline text-amber-300 hover:text-amber-200 text-[10px]"
                     data-testid="dis-judge-again"
-                    onClick={() => { setConfirmError(null); setConfirmRefusal(null); setJudgingAgain(true); }}
+                    onClick={() => {
+                      judgingEndsWithNextRead.current = false;
+                      setConfirmError(null);
+                      setConfirmRefusal(null);
+                      setJudgingAgain(true);
+                    }}
                   >
                     {t('disReview.judgeAgain', 'Judge the lesions again')}
                   </button>
@@ -1393,7 +1464,9 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
             {/* PRB-040: nor a result that is not met, which now also depends on which lesions he judged typical */}
             {!(disOk.dis_met_brain ?? disOk.dis_met) && (
               <p className="text-[10px] text-gray-300 mt-1.5 leading-snug" data-testid="dis-interpretation-not-met">
-                {t('lesions.disInterpretationNotMet', DIS_INTERPRETATION_NOT_MET_EN)}
+                {disOk.spinal_cord_evaluated || disOk.optic_nerve_evaluated
+                  ? t('lesions.disInterpretationNotMetBrain', DIS_INTERPRETATION_NOT_MET_BRAIN_EN)
+                  : t('lesions.disInterpretationNotMet', DIS_INTERPRETATION_NOT_MET_EN)}
               </p>
             )}
             {/* RC-138 (REQ-SAFE-064): under a met result, the 2024 rule for people older than 50 years or with vascular

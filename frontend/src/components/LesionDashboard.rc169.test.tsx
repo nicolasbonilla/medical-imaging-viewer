@@ -29,7 +29,7 @@ vi.mock('@/api/segmentation', () => ({
 }));
 vi.mock('sonner', () => ({ toast: { loading: vi.fn(), success: vi.fn(), error: vi.fn() } }));
 
-import { LesionDashboard } from './LesionDashboard';
+import { DIS_INTERPRETATION_NOT_MET_BRAIN_EN, LesionDashboard } from './LesionDashboard';
 import { useSegmentationStore } from '@/store/useSegmentationStore';
 import { MAGNIMS_LESION_LABELS } from '@/types/segmentation';
 
@@ -384,6 +384,155 @@ describe('RC-169: the result names the lesions it counts', () => {
     expect(screen.queryByTestId('dis-result')).not.toBeInTheDocument();
   });
 
+  // -- what is on screen is what is stored (independent review of this change) --
+  const again = (over: Record<string, unknown> = {}) => evaluated({ typical_lesions: [PV1],       // judged again meanwhile
+    segmentation_review: { status: 'confirmed', source: 'origin_not_recorded', reviewed_by: 'dr_other', reviewed_at: 'y',
+      reviewed_mask_sha256: DIGEST, current_mask_sha256: DIGEST }, ...over });
+  const analyzeAgain = async () => {
+    const reads = getDISAssessment.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze' }));
+    await waitFor(() => expect(getDISAssessment.mock.calls.length).toBeGreaterThan(reads));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Analyze' })).not.toBeDisabled());
+  };
+
+  it('rc169 the same confirmation read again does not interrupt the judgement; another one ends it', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    show();
+    await judgeAgain();
+    await openSlice(3);
+    fireEvent.click(await typicalTick(1));
+    getDISAssessment.mockResolvedValue(evaluated());                             // a new reply, the same confirmation
+    await analyzeAgain();
+    expect(screen.getByTestId('dis-judging-again')).toBeInTheDocument();
+    expect(await typicalTick(1)).toBeChecked();
+    getDISAssessment.mockResolvedValue(again());
+    await analyzeAgain();
+    expect(await screen.findByTestId('dis-typical-lesions')).toHaveTextContent(/Lesion 1 \(slice 3, 45 voxels\)/);
+    expect(screen.queryByTestId('dis-judging-again')).not.toBeInTheDocument();
+  });
+
+  it('rc169 leaving it as it was shows what is stored now, not what was read before', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    show();
+    await judgeAgain();
+    getDISAssessment.mockResolvedValue(again());
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave it as it was' }));
+    expect(await screen.findByTestId('dis-typical-lesions')).toHaveTextContent(/Lesion 1 \(slice 3, 45 voxels\)/);
+  });
+
+  it('rc169 what is stored cannot be read: no result is shown, and it can be tried again', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    show();
+    await judgeAgain();
+    getDISAssessment.mockRejectedValue(new Error('offline'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave it as it was' }));
+    expect(await screen.findByText('The DIS result could not be read from the server. Try again.')).toBeInTheDocument();
+    expect(screen.queryByTestId('dis-result')).not.toBeInTheDocument();
+    getDISAssessment.mockResolvedValue(evaluated());
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave it as it was' }));
+    expect(await screen.findByTestId('dis-typical-lesions')).toHaveTextContent(/Lesion 3 \(slice 7, 18 voxels\)/);
+  });
+
+  it('rc169 a confirmation without an answer: what is stored is read again, and it is what is shown', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    show();
+    await judgeAgain();
+    await openSlice(3);
+    fireEvent.click(await typicalTick(1));
+    fireEvent.click(await noneTick('Juxtacortical'));
+    confirmSegmentationReview.mockRejectedValue(new Error('timeout of 30000ms exceeded'));      // recorded all the same
+    getDISAssessment.mockResolvedValue(again());
+    fireEvent.click(await confirmButton());
+    expect(await screen.findByTestId('dis-typical-lesions')).toHaveTextContent(/Lesion 1 \(slice 3, 45 voxels\)/);
+  });
+
+  it('rc169 a refused confirmation keeps the marks, says why and shows no earlier result', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    show();
+    await judgeAgain();
+    await openSlice(3);
+    fireEvent.click(await typicalTick(1));
+    fireEvent.click(await noneTick('Juxtacortical'));
+    confirmSegmentationReview.mockRejectedValue({ response: { data: { error: { message: 'Not the mask you checked' } } } });
+    const reads = getDISAssessment.mock.calls.length;
+    fireEvent.click(await confirmButton());
+    expect(await screen.findByText('Not the mask you checked')).toBeInTheDocument();
+    await waitFor(() => expect(getDISAssessment.mock.calls.length).toBe(reads + 1));
+    expect(await typicalTick(1)).toBeChecked();
+    expect(screen.queryByTestId('dis-result')).not.toBeInTheDocument();
+  });
+
+  it('rc169 the same judgement given again (nothing new is stored) also ends with its result on screen', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    show();
+    await judgeAgain();
+    await openSlice(7);
+    fireEvent.click(await typicalTick(3));
+    fireEvent.click(await noneTick('Juxtacortical'));
+    fireEvent.click(await confirmButton());
+    expect(await screen.findByTestId('dis-typical-lesions')).toHaveTextContent(/Lesion 3 \(slice 7, 18 voxels\)/);
+  });
+
+  it('rc169 every reading of the result carries the evidence marked on screen', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    show();
+    const cord = () => screen.findByRole('checkbox', { name: 'Spinal cord' });
+    fireEvent.click(await cord());
+    await waitFor(() => expect(getDISAssessment).toHaveBeenLastCalledWith('seg-1', { spinal_cord_involved: true }));
+    await waitFor(async () => expect(await cord()).not.toBeDisabled());
+    await analyzeAgain();
+    expect(getDISAssessment).toHaveBeenLastCalledWith('seg-1', { spinal_cord_involved: true });
+    await judgeAgain();
+    fireEvent.click(await noneTick('Periventricular'));
+    fireEvent.click(await noneTick('Juxtacortical'));
+    getDISAssessment.mockResolvedValue(again());
+    fireEvent.click(await confirmButton());
+    await screen.findByTestId('dis-result');
+    expect(getDISAssessment).toHaveBeenLastCalledWith('seg-1', { spinal_cord_involved: true });
+    expect(await cord()).toBeChecked();
+    fireEvent.click(await cord());                                               // and none once it is cleared
+    await waitFor(() => expect(getDISAssessment).toHaveBeenLastCalledWith('seg-1'));
+  });
+
+  it('rc169 evidence whose result could not be read does not stay marked, and the card says so', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    show();
+    const nerve = () => screen.findByRole('checkbox', { name: 'Optic nerve' });
+    await nerve();
+    getDISAssessment.mockRejectedValue(new Error('offline'));
+    fireEvent.click(await nerve());
+    expect(await screen.findByText('The DIS result could not be read from the server. Try again.')).toBeInTheDocument();
+    expect(await nerve()).not.toBeChecked();
+    getDISAssessment.mockResolvedValue(evaluated());
+    fireEvent.click(await nerve());
+    await waitFor(async () => expect(await nerve()).toBeChecked());
+    await waitFor(() => expect(screen.queryByText('The DIS result could not be read from the server. Try again.')).not.toBeInTheDocument());
+  });
+
+  it('rc169 a reading that fails while a newer one is under way changes neither the boxes nor the message', async () => {
+    getDISAssessment.mockResolvedValue(evaluated());
+    show();
+    const nerve = () => screen.findByRole('checkbox', { name: 'Optic nerve' });
+    await nerve();
+    let fail: (e: Error) => void = () => undefined;
+    getDISAssessment.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+    fireEvent.click(await nerve());
+    await analyzeAgain();                                                        // carries the box too, and is answered
+    expect(getDISAssessment).toHaveBeenLastCalledWith('seg-1', { optic_nerve_involved: true });
+    await act(async () => { fail(new Error('offline')); });
+    expect(await nerve()).toBeChecked();
+    expect(screen.queryByText('The DIS result could not be read from the server. Try again.')).not.toBeInTheDocument();
+  });
+
+  it.each([['spinal_cord_evaluated'], ['optic_nerve_evaluated']])(
+    'rc169 a result that is not met, with %s: it does not say that they were not assessed', async (flag) => {
+      getDISAssessment.mockResolvedValue(evaluated({ [flag]: true }));
+      show();
+      const text = await screen.findByTestId('dis-interpretation-not-met');
+      expect(text).toHaveTextContent(/does not exclude multiple sclerosis: it reads the brain MRI only/);
+      expect(text).not.toHaveTextContent(/were not assessed/);
+    });
+
   it('rc169 judging again is offered only on the open segmentation, and only when a lesion can count', async () => {
     getDISAssessment.mockResolvedValue(evaluated({ regions: { ...pending().regions, dis_lesions: [], dis_lesion_counts: counts(0, 0, 0) } }));
     show();
@@ -430,8 +579,16 @@ describe('RC-169: the three languages', () => {
     const [en, es, de] = [read('en'), read('es'), read('de')];
     for (const key of ['reasonNotJudged', 'judgeTitle', 'judgeSizeNotChecked', 'judgeRegion', 'judgeNotAllListed', 'judgeTypical',
       'judgeNone', 'confirmJudgement', 'judgedNone', 'judgedNothing', 'typicalTitle', 'judgeAgain', 'judgeAgainTitle',
-      'judgeAgainNote', 'judgeAgainCancel']) {
+      'judgeAgainNote', 'judgeAgainCancel', 'notRead']) {
       expect(new Set([en[key], es[key], de[key]]).size, key).toBe(3);
     }
+  });
+
+  it('rc169 the not-met text with evidence marked is written in each language, and in English it is the one of the card', () => {
+    const [en, es, de] = ['en', 'es', 'de'].map((lang) => JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, `../i18n/locales/${lang}.json`), 'utf8')).lesions);
+    expect(en.disInterpretationNotMetBrain).toBe(DIS_INTERPRETATION_NOT_MET_BRAIN_EN);
+    expect(es.disInterpretationNotMetBrain).toMatch(/no excluye la esclerosis múltiple: lee solo la resonancia del cerebro/);
+    expect(de.disInterpretationNotMetBrain).toMatch(/schließt eine Multiple Sklerose nicht aus: Es stützt sich allein auf die MRT/);
   });
 });

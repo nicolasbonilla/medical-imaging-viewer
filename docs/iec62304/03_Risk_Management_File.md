@@ -73,7 +73,7 @@
 | 1.33 (draft) | 2026-12-16 | Development Team | Addendum N — viewer, segmentation and review findings of the 2026-12-15 review (PRB-037): causes (as)–(bf) (HAZ-028, HAZ-006, HAZ-005, HAZ-008, HAZ-003, HAZ-007, HAZ-009, HAZ-004), RC-157..RC-163; no new hazard (HAZ-029, HAZ-030 not used); SRS Addendum N (REQ-SAFE-078..082); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.34 (draft) | 2026-12-16 | Development Team | Addendum O — release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038): causes (bg)–(bs) (HAZ-029 new: the running software is not the verified one; HAZ-027, HAZ-010, HAZ-001, HAZ-013, HAZ-012, HAZ-028), RC-164..RC-168; RC-139, RC-141 and RC-142 added to the test manifest with their real tests and negative controls; rows 1.29 and 1.30 corrected as a fact (PR #92 and PR #94 merged and published; the proposed acceptabilities of HAZ-020..HAZ-026 unchanged); SRS Addendum O (REQ-SAFE-083..086); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.35 (draft) | 2026-12-23 | Development Team | Addendum P — statements of the Research page (PRB-039): cause (bt) (HAZ-008, HAZ-026), RC-139 extended; no severity, probability or acceptability changed; branch `fix/research-page-statements`, not merged, not deployed. *pending owner approval* |
-| 1.36 (draft) | 2026-12-26 | Development Team | Addendum Q — dissemination in space counts only the lesions a radiologist judged typical, one by one (PRB-040): cause (bu) (HAZ-008), RC-169 (new), RC-134, RC-136 and RC-141 extended; no severity, probability or acceptability changed; SRS Addendum Q (REQ-SAFE-087); branch `feat/typical-lesions-dis`, not merged, not deployed. *pending owner approval* |
+| 1.36 (draft) | 2026-12-26 | Development Team | Addendum Q — dissemination in space counts only the lesions a radiologist judged typical, one by one (PRB-040), and the record of the region classification can be stored (PRB-041): causes (bu) (HAZ-008) and (bv) (HAZ-028), RC-169 (new), RC-134, RC-136, RC-141 and RC-151 extended; no severity, probability or acceptability changed; SRS Addendum Q (REQ-SAFE-087); branch `feat/typical-lesions-dis`, not merged, not deployed. *pending owner approval* |
 
 ---
 
@@ -1727,15 +1727,20 @@ acceptability of HAZ-008 and HAZ-026 are not changed. No calculation, label or c
 ## Addendum Q — Dissemination in space counts only the lesions a radiologist judged typical (PRB-040) (pending owner approval)
 
 *Proposed 2026-12-26 on branch `feat/typical-lesions-dis`; not merged, not deployed. SRS Addendum Q (REQ-SAFE-087;
-REQ-SAFE-061, REQ-SAFE-062 and REQ-SAFE-066 amended). Nothing in this addendum is approved until the owner records it.*
+REQ-SAFE-061, REQ-SAFE-062, REQ-SAFE-066 and REQ-SAFE-074 amended). Nothing in this addendum is approved until the owner
+records it.*
 
 | Cause | Hazard | Evidence | Control |
 |---|---|---|---|
 | (bu) A radiologist confirms an automatic marking without looking at each lesion, and the DIS rule then counts every lesion the program marked, typical of multiple sclerosis or not: the application shows the brain criterion as met on lesions that the 2024 criteria do not count | HAZ-008 | The 2024 criteria count typical lesions (Montalban et al., Lancet Neurology 2025). The registered plan of paper 2 (pre-registration v2.0, §5.6, rule F3) treats a confirmation without any edit as a failure path. The code of `main` @ `504b027`: the rule read the whole confirmed mask, and the confirmation did not ask of any lesion whether it is typical | RC-169 |
+| (bw) A judgement is given again and the earlier one comes back: several instances of the server hold a copy of the segmentation, and a confirmation changes neither the mask nor its version, so a copy loaded earlier could serve the earlier result, and a save through it could write the earlier confirmation back over the later one; on screen, the result kept in memory could come back after an error, and the external evidence marked was left out of the next reading | HAZ-008 | Found by the independent review of this change, in the code of the branch (PRB-040, finding 4). The mask itself has been checked against the stored version since RC-151; the confirmation was not | RC-169, RC-071 (extended) |
+| (bv) The record of the region classification is refused by the metadata store and stays in the memory of one server; nothing on screen says so. After a restart the regions have to be classified again, and later saves keep the mask without its metadata | HAZ-028 | PRB-041. The record held a list inside a list (since PRB-003), which Firestore, Standard edition, does not accept; the stand-ins of the store in the tests accepted it. The gate stayed closed: no result without its confirmation | RC-151 (extended) |
 
 | RC | Measure | Type | Requirement | Implementation | Verification |
 |---|---|---|---|---|---|
 | RC-169 | DIS counts only the lesions a radiologist judged typical of multiple sclerosis, one by one. In every region with lesions that can count he marks at least one as typical, each after opening its slice, or states that none is; otherwise the confirmation is refused. A confirmation without that judgement leaves DIS not evaluated, and a stored result of another judgement is never served. The dashboard, the report draft and the assistant say what the result counts | Protective measure; information for safety | REQ-SAFE-087 | `services/dis_review_gate.py` (`regions_state`, `typical_judgement`, `recorded_judgement`, `review_state`, `only_typical_lesions`, `with_confirmed_counts`, `same_judgement`); `models/schemas.py` (`ClinicianReview`, `ClinicianReviewEvent`); `services/segmentation_service.py`; `api/routes/segmentation.py` (`confirm_segmentation_review`), `segmentation_analysis.py` (`assess_dis`), `segmentation_regions.py`; `services/verified_report.py`, `services/report_payload_guard.py`; `mcp/ms_clinical_server.py`; agent cards `ms-clinical-assistant` and `report-drafter` 2026-12-26.1 (change log); `LesionDashboard.tsx`, `api/segmentation.ts` and the texts in en, es and de | UT-RC169 (`test_rc169_typical_lesions.py`, `LesionDashboard.rc169.test.tsx`); negative controls `scripts/safety/prb040_negative_controls.py` |
+| RC-071 (extended) | The stored confirmation is the one in force on every instance of the server: it is read before a DIS result is given, before another confirmation is recorded, and before the stored metadata are written whole or their labels changed; both histories are merged. When it cannot be read, nothing is written over it. On screen, what is stored is read again after an error and when the judgement is left as it was | Protective measure | REQ-SAFE-087 (e, g) | `services/segmentation_service.py` (`_take_stored_review`, `get_current`, `_save_segmentation`, `persist_metadata_fields`); `api/routes/segmentation.py`; `LesionDashboard.tsx` | UT-RC169, as above: the tests with two instances of the server, and those of what is on screen; negative controls `RC169_S18`–`S22` and `RC169_U14`–`U20` |
+| RC-151 (extended) | The record of a region classification has a form that the metadata store accepts. When the classified mask or its record was not stored, the server says which one and the classification card shows it with what to do | Preventive; information for safety | REQ-SAFE-074 (d) | `services/dis_review_gate.py` (`classification_record`, `regions_state`); `api/routes/segmentation_regions.py` (`regions_recorded`, `storage_warning`); `LesionDashboard.tsx` and the texts in en, es and de | UT-RC151 (`test_prb041_classification_stored.py`, `LesionDashboard.prb041.test.tsx`); negative controls `scripts/safety/prb040_negative_controls.py` (`RC151_…`) |
 
 `lesion_analysis_service.compute_dis_criteria` (Class C) is not modified: it reads another mask. RC-134 and RC-136 keep
 their place and purpose with the new text. RC-141 is extended to the lists of the DIS state that name the region of a lesion,
@@ -1747,18 +1752,20 @@ Residual risk and limits (proposed):
    per lesion; it cannot show that the lesion was read.
 2. A wrong statement that no lesion of a region is typical can give a wrong "not met". It takes one mark per region, it does
    not ask for the slices to be opened, and it covers the lesions beyond the 40 listed (the screen says so). The dashboard
-   shows, region by region, how many lesions could have counted and that none was judged typical; the report draft and the
-   assistant also say that a result that is not met does not exclude multiple sclerosis (the dashboard says it neither before
-   nor after this change).
-3. Every confirmation recorded before this control has to be given again before DIS is evaluated. The classifications of that
-   time do not hold the voxel size: their lesions under 3 mm are listed too, with a notice, and still do not count.
-4. Once DIS is evaluated the screen offers no way to correct the judgement; the server accepts a new one, and a change of the
-   mask or of the regions asks for it.
-5. The history of confirmations holds the number of typical lesions of each one. Which lesions they were is in the
-   confirmation in force and in the server log.
+   shows, region by region, how many lesions could have counted and that none was judged typical; the dashboard, the report
+   draft and the assistant say that a result that is not met does not exclude multiple sclerosis.
+3. Every confirmation recorded before this control has to be given again before DIS is evaluated. A classification of that
+   time does not hold the voxel size (its lesions under 3 mm are listed too, with a notice, and still do not count); on the
+   published server it could not be stored (PRB-041), so the regions have to be classified again there.
+4. While a radiologist judges the lesions again, his earlier result stays recorded: the report draft and the assistant still
+   give it until he confirms.
+5. The history of confirmations keeps the 50 most recent events; every event is also in the server log.
 6. How much this control changes what readers conclude has not been measured.
+7. While the metadata store cannot be read, an instance goes on with its own copy, as it does with the mask (RC-151), and
+   writes it in the server log. A judgement given again through another instance at that moment is not known to it until the
+   store answers.
 
-Severity, probability and acceptability of HAZ-008 are not changed.
+Severity, probability and acceptability of HAZ-008 and HAZ-028 are not changed.
 
 *End of Risk Management File*
 

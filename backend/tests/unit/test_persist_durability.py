@@ -18,6 +18,9 @@ class _FakeDoc:
     def set(self, d):
         self._d = d
 
+    def get(self):          # PRB-040: a save reads the stored confirmation first; here nothing was stored before
+        return SimpleNamespace(exists=False)
+
 
 class _FakeCollection:
     def document(self, _id):

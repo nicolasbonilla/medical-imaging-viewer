@@ -71,6 +71,9 @@ class _FakeDB:
                     def get(self):
                         class _S:
                             exists = doc_id in db.docs
+
+                            def to_dict(self):          # PRB-040: a save reads the stored confirmation first
+                                return dict(db.docs.get(doc_id) or {})
                         return _S()
 
                     def update(self, fields):

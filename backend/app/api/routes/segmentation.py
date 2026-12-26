@@ -1051,7 +1051,7 @@ async def confirm_segmentation_review(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Only a radiologist can confirm a segmentation.",
         )
-    entry = segmentation_service.get_loaded(segmentation_id)
+    entry = segmentation_service.get_current(segmentation_id)   # PRB-040: the stored mask and the stored confirmation
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Segmentation not found")
     segmentation_service.enforce_review_binding(entry)          # an outdated confirmation is voided first

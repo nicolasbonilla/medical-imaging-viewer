@@ -32,6 +32,21 @@ The 2024 criteria count typical lesions (Montalban et al., Lancet Neurology 2025
 | 2 | The dashboard, the report draft and the assistant described the result as "an automatic count of lesion locations only". True then, incomplete now | The same places say that the result counts only the locations of the lesions a radiologist judged typical, in English, Spanish and German. The report draft gives the numbers per region (typical, none, or no lesion that can count); the result card names the lesions |
 | 3 | Found while building the change: while DIS was not evaluated, the DIS block still gave the AI assistant its `regions` state, which names the region of each lesion to be checked (corrections by hand, geometric-fallback regions). RC-141 withholds those regions everywhere else | The state is withheld with the rest until DIS is evaluated (RC-141, extended). Otherwise the new list of lesions to judge would have reached the assistant too |
 
+**Added after the review of the change, before any merge**: once a result is shown, the radiologist can judge the lesions again
+from the start, and the earlier result stays recorded until the new confirmation; the history of confirmations keeps which
+lesions were judged typical (it kept their number only); the dashboard says, as the report draft and the assistant did, that a
+result that is not met does not exclude multiple sclerosis; the heading of the result is in the language of the screen.
+
+**Found by the independent review of the change, before any merge, and corrected on the branch:**
+
+| # | What the branch did | Fix |
+|---|---|---|
+| 4 | The published server can run on up to five instances, each with its own copy of a segmentation. When the lesions were judged again through one instance, another one that already had the segmentation in memory could serve the earlier result, and a save through it could write the earlier confirmation back over the later one. New labels saved through a copy that had not seen a confirmation left it standing | The stored confirmation is read before a result is given, before another confirmation, and before the metadata are written whole or their labels changed (`SegmentationService._take_stored_review`) |
+| 5 | After a confirmation that ended in an error, "Leave it as it was" showed the result kept in memory, although the confirmation might have been recorded | What is stored is read again, after the error and on leaving; if it cannot be read, no result is shown |
+| 6 | Any reading of the DIS state, for instance "Analyze", ended the second judgement and lost its marks | Only another confirmation, or none any more, ends it |
+| 7 | After a confirmation or an analysis the result was read without the external evidence, whose boxes stayed ticked (older than this change) | Every reading carries the evidence marked. If the result with it cannot be read, the box goes back and the card says so |
+| 8 | The text of a result that is not met said that the spinal cord and the optic nerve were not assessed, also when one of them was marked | It then says that the result reads the brain MRI only, without what is marked |
+
 **Cause**: PRB-003 (RC-070, RC-071) asked whether a radiologist had confirmed the lesions and the regions of a mask. It did
 not ask what the criteria ask of each lesion, and the confirmation is one act for the whole mask.
 
@@ -67,7 +82,9 @@ stored result is served only for the same judgement; tests and negative controls
 - Three anchors of `prb028_031_negative_controls.py` moved to the new lines of the dashboard. Its mutations are the same; it
   was not run again.
 - Left to continuous integration, when the branch is pushed: the complete suites, the type check of the whole client and the
-  build. The application was not started, and nobody has looked at the new part of the screen yet.
+  build.
+- The card was looked at in images made from the real component and the real styles, with invented data, in five states and in
+  the three languages (not in the running application). Two defects of its look were corrected.
 
 ## 3. Limits
 
@@ -76,23 +93,16 @@ stored result is served only for the same judgement; tests and negative controls
 - The report draft says "judged typical" without "of multiple sclerosis": the frozen claim check refuses that phrase anywhere
   in a report. The dashboard and the assistant's instructions say it in full.
 - The names of the regions on screen are in English in the three languages, as in the rest of the card (found, not changed).
-- The Instructions for Use (IFU-001 §9.4) do not describe the confirmation that DIS needs (they did not before this change
-  either), and the Detailed Design Specification (`06_…`, last version 1.4 of 2026-10-25) is not updated.
 - How much the change alters what readers conclude has not been measured.
-- Found while building the change, older than it, not changed, and not checked on the published server: the record of the
-  classification holds a list inside a list (`classified_lesion_regions`, since PRB-003), which a Standard edition Firestore
-  database does not accept (its documentation). In an offline trial with a store that refuses it, the server kept the
-  classification in its memory only (log line "Analysis not stored durably"). After a restart DIS is then not evaluated until
-  the regions are classified again, and a later save from the same server is reported as not durable. The gate stays closed:
-  no result appears without its confirmation. If it is confirmed, it needs a problem report of its own.
+- Found while building the change and older than it: the record of the region classification could not be stored. It has its
+  own problem report, PRB-041, and is corrected on the same branch.
 
 ## 4. Owner actions
 
 1. Severity, requirement, risk control and residual risk (SRS and RMF Addendum Q, Annex Q). *pending owner approval*.
-2. Two design points: whether "none of its lesions is typical" should also ask for the slices to be opened, and whether the
-   screen should offer to judge again once a result is shown (today a change of the mask or of the regions asks for it).
+2. One design point: whether "none of its lesions is typical" should also ask for the slices to be opened (proposed: no; the
+   screen says that a result that is not met does not exclude multiple sclerosis).
 3. The agent cards `ms-clinical-assistant` and `report-drafter` 2026-12-26.1 (`approved_by` empty): the re-validation steps
    of RVP-AGT-001 named in their entries, before approval.
-4. Before publication, a check on the published server of the last limit above: whether the classification is stored.
-5. Merge and publication of the branch. After it, DIS is not evaluated on any segmentation confirmed before, until it is
-   confirmed again.
+4. Merge and publication of the branch, together with PRB-041. After it, DIS is not evaluated on any segmentation confirmed
+   before, until its regions are classified and its lesions judged.

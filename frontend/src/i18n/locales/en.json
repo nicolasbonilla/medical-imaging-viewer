@@ -1281,7 +1281,8 @@
     "judgeAgain": "Judge the lesions again",
     "judgeAgainTitle": "DIS (brain MRI): judging the lesions again",
     "judgeAgainNote": "Judge every lesion listed from the start. The result given before stays recorded until you confirm.",
-    "judgeAgainCancel": "Leave it as it was"
+    "judgeAgainCancel": "Leave it as it was",
+    "notRead": "The DIS result could not be read from the server. Try again."
   },
   "lesions": {
     "outdated": "Outdated",
@@ -1310,6 +1311,7 @@
     "disBrain": "DIS (Brain MRI)",
     "disInterpretation": "This result counts only the locations of the lesions that a radiologist judged typical, one by one; it is not the full diagnostic criteria: age and vascular risk are not taken into account, and location rules like this one are also met in many older adults and can be met in people with vascular white matter disease. It is not evidence of multiple sclerosis without a physician's review of the case as a whole.",
     "disInterpretationNotMet": "This result counts only the locations of the lesions that a radiologist judged typical, one by one; it is not the full diagnostic criteria, and a result that is not met does not exclude multiple sclerosis: the spinal cord and optic nerve were not assessed, and lesions below the minimum size or not judged typical are not counted.",
+    "disInterpretationNotMetBrain": "This result counts only the locations of the lesions that a radiologist judged typical, one by one; it is not the full diagnostic criteria, and a result that is not met does not exclude multiple sclerosis: it reads the brain MRI only, without what is marked below for the spinal cord or the optic nerve, and lesions below the minimum size or not judged typical are not counted.",
     "qualifyingLesionsTooltip": "Lesions in this region that the radiologist judged typical and of at least 3 mm in their largest extent, measured between voxel centres (MAGNIMS 2021 size); the region counts toward DIS when this is 1 or more",
     "belowSizeNotCounted": "Lesions in the DIS regions under 3 mm in their largest extent (between voxel centres), which do not count toward DIS: {{count}}",
     "active": "Active",

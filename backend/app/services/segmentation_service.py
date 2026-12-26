@@ -281,7 +281,9 @@ class SegmentationService:
         The analysis routes call this instead: one metadata query compares the generation this copy was loaded or
         saved at with the stored object's, and a different one evicts the copy so the stored version is loaded.
         When the copy has no known generation (local tier, never stored) or storage cannot be queried, the copy is
-        used as before (the query failure is logged) — there is then nothing more current to load."""
+        used as before (the query failure is logged) — there is then nothing more current to load.
+        PRB-040 (RC-169): a confirmation leaves the mask object, and so its generation, as they were; the one STORED
+        is therefore read too (`_take_stored_review`): lesions judged again through another instance count here."""
         entry = self.segmentations_cache.get(segmentation_id)
         known = self._gcs_generations.get(segmentation_id)
         if entry is not None and known is not None:
@@ -296,6 +298,12 @@ class SegmentationService:
                             extra={"segmentation_id": segmentation_id, "cached_generation": known,
                                    "stored_generation": stored})
                 self.discard_cached(segmentation_id)
+            else:
+                try:
+                    self._take_stored_review(segmentation_id, entry)
+                except Exception as e:  # noqa: BLE001 — as above: the copy is all there is
+                    logger.warning("Stored confirmation could not be read; using this instance's copy",
+                                   extra={"segmentation_id": segmentation_id, "error_type": type(e).__name__})
         return self.get_loaded(segmentation_id)
 
     def get_current_mask(self, segmentation_id: str) -> Optional[np.ndarray]:
@@ -403,6 +411,52 @@ class SegmentationService:
 
     REVIEW_FIELDS = ("clinician_review", "clinician_review_history")
 
+    @staticmethod
+    def _review_history_of_both(stored, ours) -> list:
+        """The events of the stored history and of this copy, each once, in time order; the most recent 50."""
+        from app.services.dis_review_gate import capped_history   # lazy: the gate imports this module
+        from app.models.schemas import ClinicianReviewEvent
+        merged, seen = [], set()
+        for event in [*(stored or []), *(ours or [])]:
+            if isinstance(event, dict):     # PRB-040: compared as the model reads it, so an event stored before a
+                event = ClinicianReviewEvent(**event)                    # field was added is not kept twice
+            if not isinstance(event, ClinicianReviewEvent):
+                continue
+            key = json.dumps(event.model_dump(mode="json"), sort_keys=True, default=str)
+            if key not in seen:
+                seen.add(key)
+                merged.append(event)
+        merged.sort(key=lambda e: str(e.at or ""))
+        return capped_history(merged)
+
+    def _take_stored_review(self, segmentation_id: str, seg_data: dict) -> None:
+        """PRB-040 (RC-071, RC-169; REQ-SAFE-039, REQ-SAFE-087): put in this instance's copy the DIS confirmation that is
+        STORED, with both histories merged.
+
+        A confirmation is a field update of the metadata document (`persist_metadata`): neither the mask object nor its
+        generation changes. A copy another instance had loaded before therefore never learnt that the lesions had been
+        judged again: it served the result of the earlier judgement, and its next whole-document save wrote the earlier
+        confirmation back over the later one. The stored one is the authority: the route stores every confirmation at
+        once or undoes it, so this copy can hold nothing newer — except a voiding made here (the mask or its labels
+        changed) that is not stored yet, which stands. Without a stored document the copy is left as it is.
+        Raises when the document cannot be read (the caller decides)."""
+        from app.models.schemas import ClinicianReview
+        snapshot = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id).get()
+        stored = snapshot.to_dict() if getattr(snapshot, "exists", False) else None
+        metadata = seg_data["metadata"]
+        if not isinstance(stored, dict) or not hasattr(metadata, "clinician_review"):
+            return
+        review = ClinicianReview(**stored["clinician_review"]) if stored.get("clinician_review") else None
+        known_there = self._review_history_of_both(stored.get("clinician_review_history"), None)
+        if review is not None and metadata.clinician_review is None and any(
+                event.event == "voided" and event not in known_there and str(event.at) >= review.reviewed_at
+                and event.mask_sha256 == review.reviewed_mask_sha256
+                and event.labels_sha256 == review.reviewed_labels_sha256
+                for event in metadata.clinician_review_history or []):
+            review = None
+        metadata.clinician_review = review
+        metadata.clinician_review_history = self._review_history_of_both(known_there, metadata.clinician_review_history)
+
     def persist_metadata(self, segmentation_id: str) -> Optional[str]:
         """Write ONLY the DIS review fields of the metadata document (PRB-003, RC-071; review of PR #68, finding 5
         and second review, N6).
@@ -439,8 +493,6 @@ class SegmentationService:
                     error_code="SEGMENTATION_STALE_WRITE",
                     details={"segmentation_id": segmentation_id, "expected_generation": known},
                 )
-        from app.services.dis_review_gate import capped_history   # lazy: the gate imports this module
-        from app.models.schemas import ClinicianReviewEvent
         try:
             doc_ref = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id)
             snapshot = doc_ref.get()
@@ -449,17 +501,8 @@ class SegmentationService:
                              extra={"segmentation_id": segmentation_id})
                 return None
             stored = snapshot.to_dict() or {}
-            ours = [e.model_dump(mode="json") for e in (metadata.clinician_review_history or [])]
-            merged, seen = [], set()
-            for event in [*(stored.get("clinician_review_history") or []), *ours]:
-                if isinstance(event, dict):     # PRB-040: compared as the model reads it, so an event stored before a
-                    event = ClinicianReviewEvent(**event).model_dump(mode="json")   # field was added is not kept twice
-                key = json.dumps(event, sort_keys=True, default=str)
-                if isinstance(event, dict) and key not in seen:
-                    seen.add(key)
-                    merged.append(event)
-            merged.sort(key=lambda e: str(e.get("at") or ""))
-            history = [ClinicianReviewEvent(**e) for e in capped_history(merged)]
+            history = self._review_history_of_both(stored.get("clinician_review_history"),
+                                                   metadata.clinician_review_history)
             fields = {
                 "clinician_review": (metadata.clinician_review.model_dump(mode="json")
                                      if metadata.clinician_review is not None else None),
@@ -502,6 +545,12 @@ class SegmentationService:
         Returns "firestore" (or the tier of that first save) when stored, None when not stored (logged)."""
         seg_data = self.segmentations_cache.get(segmentation_id)
         if seg_data is None:
+            return None
+        try:      # PRB-040: new labels also void a confirmation this copy had not seen
+            self._take_stored_review(segmentation_id, seg_data)
+        except Exception as e:  # noqa: BLE001
+            logger.error("Metadata fields not stored: the metadata document could not be read",
+                         extra={"segmentation_id": segmentation_id, "error_type": type(e).__name__})
             return None
         voided = self.enforce_review_binding(seg_data)
         metadata = seg_data["metadata"]
@@ -1161,6 +1210,13 @@ class SegmentationService:
                 expected_generation=expected_generation, force=force,
             )
 
+            # PRB-040: the document is written whole; a confirmation stored meanwhile through another instance is read
+            # right before, and bound to the mask and labels of this save like any other.
+            self._take_stored_review(segmentation_id, seg_data)
+            self.enforce_review_binding(seg_data)
+            for name in self.REVIEW_FIELDS:
+                if name in metadata_dict:
+                    metadata_dict[name] = metadata.model_dump(mode="json", include={name})[name]
             doc_ref = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id)
             doc_ref.set(metadata_dict)
             logger.info("Saved segmentation to GCS + Firestore", extra={"segmentation_id": segmentation_id})

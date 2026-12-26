@@ -1281,7 +1281,8 @@
     "judgeAgain": "Volver a juzgar las lesiones",
     "judgeAgainTitle": "DIS (RM cerebral): juzgando de nuevo las lesiones",
     "judgeAgainNote": "Juzgue desde el principio todas las lesiones de la lista. El resultado anterior sigue registrado hasta que confirme.",
-    "judgeAgainCancel": "Dejarlo como estaba"
+    "judgeAgainCancel": "Dejarlo como estaba",
+    "notRead": "No se pudo leer el resultado de DIS en el servidor. Inténtelo de nuevo."
   },
   "lesions": {
     "outdated": "Desactualizada",
@@ -1310,6 +1311,7 @@
     "disBrain": "DIS (RM cerebral)",
     "disInterpretation": "Este resultado cuenta solo la localización de las lesiones que un radiólogo juzgó típicas, una a una; no equivale a los criterios diagnósticos completos: no tiene en cuenta la edad ni el riesgo vascular, y las reglas de localización como esta también se cumplen en muchos adultos mayores y pueden cumplirse en personas con enfermedad vascular de la sustancia blanca. No es una prueba de esclerosis múltiple sin la revisión del caso en su conjunto por un médico.",
     "disInterpretationNotMet": "Este resultado cuenta solo la localización de las lesiones que un radiólogo juzgó típicas, una a una; no equivale a los criterios diagnósticos completos, y un resultado que no se cumple no excluye la esclerosis múltiple: la médula espinal y el nervio óptico no se evaluaron, y no se cuentan las lesiones inferiores al tamaño mínimo ni las que no se juzgaron típicas.",
+    "disInterpretationNotMetBrain": "Este resultado cuenta solo la localización de las lesiones que un radiólogo juzgó típicas, una a una; no equivale a los criterios diagnósticos completos, y un resultado que no se cumple no excluye la esclerosis múltiple: lee solo la resonancia del cerebro, sin lo marcado abajo sobre la médula espinal o el nervio óptico, y no se cuentan las lesiones inferiores al tamaño mínimo ni las que no se juzgaron típicas.",
     "qualifyingLesionsTooltip": "Lesiones de esta región que el radiólogo juzgó típicas y de al menos 3 mm en su mayor extensión, medida entre centros de vóxel (tamaño MAGNIMS 2021); la región cuenta para la DIS cuando hay 1 o más",
     "belowSizeNotCounted": "Lesiones de las regiones de la DIS de menos de 3 mm en su mayor extensión (entre centros de vóxel), que no cuentan para la DIS: {{count}}",
     "active": "Activa",
