@@ -2,7 +2,9 @@
 
 Each mutation re-introduces ONE defect the control removes, in the server (the judgement, the mask the rule reads, the
 stored result, the report, the assistant) or in the viewer (the ticks, the button, the request, the result card), and
-runs the test file of the control it belongs to. The machinery (clean tree required, one anchor each, byte-exact restore
+runs the test file of the control it belongs to. Two more belong to changes made with it: what the history of
+confirmations keeps, and PRB-041 (RC-151: the region classification can be stored, and it is said when it is not).
+The machinery (clean tree required, one anchor each, byte-exact restore
 on exit and on signals, baseline first) is that of prb038_negative_controls.py. No Class C file is mutated.
 
 Run from the repository root (ONE heavy run at a time on the owner's computer):
@@ -24,6 +26,8 @@ CLASSIFY = "backend/app/api/routes/segmentation_regions.py"
 DASH = base.F + "components/LesionDashboard.tsx"
 API = base.F + "api/segmentation.ts"
 SERVER = ["be:tests/unit/test_rc169_typical_lesions.py"]
+STORED = ["be:tests/unit/test_prb041_classification_stored.py"]
+NOT_STORED = ["fe:src/components/LesionDashboard.prb041.test.tsx"]
 SCREEN = ["fe:src/components/LesionDashboard.rc169.test.tsx"]
 REQUEST = ["fe:src/utils/drawnLabels.digest.test.ts"]
 OUT = "docs/iec62304/records/risk_verification/PRB-040_negative_controls_2026-12-26.json"
@@ -76,6 +80,21 @@ M = {  # name: ([(file, anchor, replacement)], what it re-introduces, [bound tes
         [(CONFIRM, "    already = already and dis_gate.same_judgement(state, judgement)   # RC-169: another judgement is a "
                    "new confirmation\n", "")],
         "a confirmation with another judgement is answered as a repetition and the new judgement is lost", SERVER),
+    "RC169_S15_history_without_the_lesions": (
+        [(CONFIRM, '        typical_lesion_voxels=[",".join(map(str, les["first_voxel"])) for les in judgement["typical_lesions"]],\n',
+          "")],
+        "the history of confirmations does not say which lesions counted from each moment", SERVER),
+    # -- PRB-041: the metadata store refuses a list inside a list --
+    "RC151_S16_classification_that_cannot_be_stored": (
+        [(GATE, '            {"first": les["first"], "voxels": les["voxels"],\n'
+                '             "region": les["labels"][0] if len(les["labels"]) == 1 else 0}\n',
+          '            [les["first"], les["voxels"], les["labels"][0] if len(les["labels"]) == 1 else 0]\n')],
+        "the classification record holds a list inside a list again: the published store refuses it and it is lost with "
+        "the server's memory (the defect of PRB-041)", STORED),
+    "RC151_S17_record_not_stored_in_silence": (
+        [(CLASSIFY, '                    **response_data, "regions_recorded": False, "storage_warning": (\n',
+          '                    **response_data, "_": (\n')],
+        "a classification record that could not be stored is written in the server log only", STORED),
     # -- the report and the assistant --
     "RC169_S12_report_without_the_judgement": (
         [(base.VR, '        f += [*_typical_lines(dis, t), t["dis_ext"]]\n', '        f += [t["dis_ext"]]\n')],
@@ -123,6 +142,17 @@ M = {  # name: ([(file, anchor, replacement)], what it re-introduces, [bound tes
     "RC169_U9_not_drawn_not_explained": (
         [(DASH, "                    {isOpen && !drawnOnScreen && (\n", "                    {Date.now() < 0 && (\n")],
         "with the segmentation open but not drawn, everything is switched off and the card does not say why", SCREEN),
+    "RC169_U11_old_result_shown_while_judging_again": (
+        [(DASH, "  const disOk = isDisEvaluated(dis) && !disHeldForUnsavedChanges && !judgingAgain ? dis : null;\n",
+          "  const disOk = isDisEvaluated(dis) && !disHeldForUnsavedChanges ? dis : null;\n")],
+        "the result of the first judgement stays on screen, and the lesions cannot be judged again", SCREEN),
+    "RC169_U12_not_met_without_its_limits": (
+        [(DASH, "            {!(disOk.dis_met_brain ?? disOk.dis_met) && (\n", "            {Date.now() < 0 && (\n")],
+        "a result that is not met does not say that it does not exclude multiple sclerosis", SCREEN),
+    "RC151_U13_not_stored_not_shown": (
+        [(DASH, "            {(classification.durable === false || classification.regions_recorded === false) && (\n",
+          "            {Date.now() < 0 && (\n")],
+        "the card does not say that the classified mask or its record was not stored", NOT_STORED),
     "RC169_U10_request_without_the_judgement": (
         [(API, "        typical_lesions: onScreen.typicalLesions,\n"
                "        regions_without_typical_lesion: onScreen.regionsWithoutTypicalLesion,\n", "")],
