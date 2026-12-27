@@ -56,7 +56,7 @@ export const StudyCreateAndUpload: React.FC<StudyCreateAndUploadProps> = ({
 
   // Modality: MR only for brain MS imaging
   const modalityOptions: { value: Modality; label: string }[] = [
-    { value: 'MR', label: t('study.modality.MR', 'MRI (Magnetic Resonance)') },
+    { value: 'MR', label: t('study.modalityMR', 'MRI (Magnetic Resonance)') },
   ];
 
   const handleChange = (

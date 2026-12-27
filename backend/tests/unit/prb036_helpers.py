@@ -114,6 +114,9 @@ class FakeDB:
                         from google.api_core.exceptions import NotFound
                         if doc_id not in db.docs:
                             raise NotFound("no such document")
+                        if option is not None and option["last_update_time"] != db.times.get(doc_id):
+                            from google.api_core.exceptions import FailedPrecondition
+                            raise FailedPrecondition("the document changed since it was read")
                         refuse_what_firestore_refuses(data)
                         db.writes.append(("update", doc_id, data))
                         doc = db.docs[doc_id]
@@ -234,6 +237,11 @@ class FakeRegionSeg:
 
     def get_cached(self, sid):
         return self.get_loaded(sid)
+
+    mask_sha256 = staticmethod(SegmentationService.mask_sha256)
+
+    def still_holds(self, sid, entry):                    # RC-170: is this copy still the one in use?
+        return self._entries.get(sid) is entry
 
     def get_current_mask(self, sid):
         e = self.get_loaded(sid)

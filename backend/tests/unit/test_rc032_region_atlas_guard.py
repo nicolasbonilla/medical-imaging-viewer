@@ -251,6 +251,15 @@ class _Seg:
     def get_current(self, sid):
         return self.get_loaded(sid)
 
+    # PRB-042 (RC-170): a classification compares its mask, and asks whether its copy is still the one in use
+    @staticmethod
+    def mask_sha256(mask):
+        from app.services.segmentation_service import SegmentationService
+        return SegmentationService.mask_sha256(mask)
+
+    def still_holds(self, sid, entry):
+        return entry["masks_3d"] is self.masks.get(sid)
+
     def get_current_mask(self, sid):
         e = self.get_loaded(sid)
         return e["masks_3d"] if e else None

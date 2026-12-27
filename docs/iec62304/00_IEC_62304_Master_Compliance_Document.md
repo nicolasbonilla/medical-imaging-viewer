@@ -18,6 +18,7 @@
 |---------|------|--------|---------|-------------|
 | 1.0 | 2026-04-12 | Development Team | Initial release | — |
 | 1.1 | 2026-09-28 | Development Team | §10.2: HAZ-005 RC-010 (amended) row and erratum (PR #42, approved 2026-09-28; added then without a version entry — recorded here) and RC-032 row (CAPA-006). §4.2 SOUP: nilearn (SOUP-BE-020) corrected to Class C, version not pinned (CAPA-006 PA-6.5); MSMask atlas data file added (SOUP-BE-025), with erratum (CAPA-006) | N. G. Bonilla Vargas — approved 2026-10-17 (PR #43) |
+| 1.2 (draft) | 2026-12-27 | Development Team | The internal compliance scores say what they are and when they were given, as the README does (PRB-039). *pending owner approval* | — |
 
 ---
 
@@ -90,7 +91,7 @@ The software is deployed on Google Cloud (Cloud Run + Firebase Hosting) and acce
 
 As of April 14, 2026, this project is continuously monitored by **MSTool-AI-QMS** ([mstool-ai-qms.web.app](https://mstool-ai-qms.web.app)), an AI-powered compliance automation platform that provides:
 
-- **Real-time compliance scoring** — IEC 62304: 97.1%, ISO 13485: 96.3%, Cybersecurity: 93.9%, CE Mark: 96.6%
+- **Scores of its automatic checker, April 2026** — IEC 62304: 97.1%, ISO 13485: 96.3%, Cybersecurity: 93.9%, readiness for the CE process: 96.6%. The project's own check of its documentation: not an audit, seen by no notified body, not recomputed since; no CE marking exists
 - **Automated audit simulation** — 20 IEC 62304 clauses checked against real repository evidence via GitHub API
 - **Traceability graph** — 242 nodes (106 REQs → 10 ARCH → 30 CODE → 10 TEST → 86 RISK) with orphan detection
 - **AI-powered analysis** — Claude Sonnet 4 (Anthropic) for CAPA generation, code review, risk detection, form auto-fill

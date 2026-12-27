@@ -41,6 +41,7 @@ MAX_VALIDATED_BODY_BYTES = 1024 * 1024
 UNVALIDATED_FIELDS = frozenset({
     "password", "new_password", "current_password", "old_password", "confirm_password", "password_confirmation",
     "token", "access_token", "refresh_token", "id_token", "credential", "captcha_response",
+    "run_token",      # PRB-046: the signed permit of one AI run (clinical_tools.py); base64url, like a passkey
 })
 
 

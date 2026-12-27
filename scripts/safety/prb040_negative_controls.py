@@ -100,17 +100,16 @@ M = {  # name: ([(file, anchor, replacement)], what it re-introduces, [bound tes
         "a classification record that could not be stored is written in the server log only", STORED),
     # -- several instances of the server: the stored confirmation is the authority --
     "RC169_S18_stored_confirmation_not_read": (
-        [(SERVICE, "                    self._take_stored_review(segmentation_id, entry)\n", "                    pass\n")],
+        [(SERVICE, "                    self._take_stored_records(segmentation_id, entry)\n", "                    pass\n")],
         "an instance that had the segmentation in memory serves the result of the earlier judgement", SERVER),
     "RC169_S19_earlier_confirmation_written_back": (
-        [(SERVICE, "            self._take_stored_review(segmentation_id, seg_data)\n"
-                   "            self.enforce_review_binding(seg_data)\n", "")],
+        [(SERVICE, "        self._take_stored_review(stored, metadata)\n        if not isinstance(metadata, SegmentationMetadata):\n",
+          "        if not isinstance(metadata, SegmentationMetadata):\n")],
         "a save through an older copy writes the earlier judgement back over the later one, or drops a confirmation it "
         "had not seen without a trace", SERVER),
     "RC169_S20_new_labels_keep_a_confirmation_not_seen": (
-        [(SERVICE, "            self._take_stored_review(segmentation_id, seg_data)\n"
-                   "        except Exception as e:  # noqa: BLE001\n",
-          "            pass\n        except Exception as e:  # noqa: BLE001\n")],
+        [(SERVICE, "            document = self._take_stored_records(segmentation_id, seg_data, writing=names)\n",
+          "            document = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id).get()\n")],
         "new labels stored through a copy that had not seen the confirmation leave it standing", SERVER),
     "RC169_S21_voiding_not_stored_yet_undone": (
         [(SERVICE, "                for event in metadata.clinician_review_history or []):\n            review = None\n",

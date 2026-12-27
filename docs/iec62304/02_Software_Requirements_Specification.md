@@ -49,6 +49,7 @@
 | 1.31 (draft) | 2026-12-16 | Development Team | Release, configuration, libraries, languages and texts of the 2026-12-15 review (Addendum O): REQ-SAFE-083 (RC-164), REQ-SAFE-084 (RC-165), REQ-SAFE-085 (RC-166), REQ-SAFE-086 (RC-167); REQ-SAFE-078 (a) extended to the page header's links (RC-168); from PRB-038; rows 1.26 and 1.27 corrected as a fact (PR #92 and PR #94 merged and published); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.32 (draft) | 2026-12-23 | Development Team | The Research page says no more than the current manuscript (Addendum P): REQ-SAFE-065 extended (RC-139); from PRB-039; branch `fix/research-page-statements`, not merged, not deployed. *pending owner approval* |
 | 1.33 (draft) | 2026-12-26 | Development Team | Dissemination in space counts only the lesions a radiologist judged typical of multiple sclerosis, one by one (Addendum Q): REQ-SAFE-087 (RC-169, RC-071); REQ-SAFE-061, REQ-SAFE-062, REQ-SAFE-066 and REQ-SAFE-074 amended (RC-134, RC-136, RC-141, RC-151); from PRB-040 and PRB-041; branch `feat/typical-lesions-dis`, not merged, not deployed. *pending owner approval* |
+| 1.34 (draft) | 2026-12-27 | Development Team | What a clinician records is not lost between the instances of the server, and a reading of the central vein or of the rim stays with its lesion (Addendum R): REQ-SAFE-088 (RC-171); REQ-SAFE-074 amended, (b) (RC-151), (f) and (g) (RC-170); REQ-SAFE-085 amended (RC-166); from PRB-042 to PRB-046; branch `fix/lesion-records-kept`, not merged, not deployed. *pending owner approval* |
 
 ---
 
@@ -650,6 +651,37 @@ Amended requirements (*pending owner approval*):
 - REQ-SAFE-074 (d) (RC-151), extended (PRB-041): the record of a region classification shall have a form that the metadata
   store accepts. When the classified mask or its record was not stored durably, the answer shall say which one, and the
   screen shall show it with what to do.
+
+## Addendum R — What a clinician records is kept, on its own lesion (pending owner approval)
+
+*Proposed 2026-12-27 on branch `fix/lesion-records-kept`; not merged, not deployed. Source: PRB-042 to PRB-046. Nothing in this
+addendum is approved until the owner records it.*
+
+| ID | Requirement | Priority | Class | Verification | Hazard (risk control) |
+|----|-------------|----------|-------|--------------|-----------------------|
+| REQ-SAFE-088 | A reading of the central vein sign or of the paramagnetic rim shall stay with the lesion it was made on and with the person who made it. **(a) What is stored.** The reading shall be stored with the lesion itself (a digest of its voxels), not with its number only. The page shall say which lesions its table numbers; a reading for lesions that are not the stored ones, or for a number that is no lesion, shall be refused and nothing stored. **(b) What is shown.** A stored reading shall be shown, and counted, only on the lesion it was made on, with the number that lesion has in the classification in force. While the stored lesions are not the classified ones, no reading shall be shown. A reading whose lesion has changed or was erased, and one stored with a number only (before this requirement), shall be shown on no lesion; the screen and the assistant shall say how many there are, until a person puts them aside or their lesion is drawn again as it was. A lesion shall have one number in the whole lesion panel, the one of the lesion table; where a reading is entered, its slice and its volume shall be shown too. **(c) Who read it.** A field that is not sent shall not change; only what a reader changes shall be signed, with that reader and the time. **(d) What was before.** A reading that is replaced, withdrawn or put aside shall be kept in a history (the 200 most recent), with who ended it; the history is not sent to the page. **(e) When the stored version changes:** after a classification, after a save, and when a person takes or replaces the version that somebody else saved, the page shall take what is stored about the segmentation whole (the readings with the table and the classification that number them, and the labels), also with the lesion panel closed. While it cannot be read, no reading shall be shown and nothing drawn shall be discarded. A reading chosen before a classification shall be stored before it, for the lesions it was chosen on, and none shall be chosen while it lasts. | High | C | UT-RC171 | HAZ-007, HAZ-008, HAZ-028 (RC-171) |
+
+Amended requirements (*pending owner approval*):
+
+- REQ-SAFE-085 (RC-166), (b) extended: every text that the code of the interface names shall exist in English, Spanish and
+  German, with the same values in each; the lesion card shall name the regions in the language of the screen, and the notice
+  of two versions of a drawing shall be in it too.
+- REQ-SAFE-074 (b) (RC-151), extended (PRB-045): a stored lesion table shall be given as the present one only when it was made
+  of the stored mask, known by its digest and not by its time alone. Storing another result shall not change the time of the
+  table.
+- REQ-SAFE-074 (RC-170), extended with (f): what is recorded through one instance of the server (names of the labels, readings,
+  decisions on a follow-up, the review of an AI draft and any other field of the metadata) shall not be lost when another
+  instance, which had loaded the segmentation before, uses or saves it. The stored metadata shall be read before they are used,
+  added to or written whole; a value that this instance has not changed shall be the stored one. A write of a record, or of
+  the whole document, shall be refused by the store when the document changed after it was read, and tried again on what is
+  stored now. Of two records of the same field made at the same time, the second shall be refused and said, never put in place
+  of the first in silence.
+- REQ-SAFE-074 (RC-170), extended with (g): what was answered as saved shall not be undone by another request on the same copy
+  that began before it. A result computed from the image shall be put beside what is stored when it ends. A region
+  classification shall store nothing, and say so, when the drawing it began with is no longer the stored one. A confirmation
+  shall be recorded only for the copy, the mask and the record it read. While the regions of the open segmentation are being
+  classified, the page shall not let it be changed, and shall say why; it shall ask for one classification at a time.
+- REQ-SAFE-070 (RC-147) is not changed. The permit of an AI run is one of the tokens it names (PRB-046).
 
 *End of Software Requirements Specification*
 

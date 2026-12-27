@@ -18,6 +18,7 @@ import pytest
 
 import app.api.routes.segmentation_regions as regions_route
 from app.models.schemas import SegmentationMetadata
+from app.services.dis_review_gate import footprint_sha256
 from app.services.ms_region_classifier import ZONE_MAP_DESCRIPTION
 from tests.unit.prb036_helpers import (  # noqa: F401  (prb036_client is a fixture)
     FILE, LABELS, FakeRegionSeg, SourceStorage, lesion_mask, make_service, prb036_client, seed_saved,
@@ -46,7 +47,8 @@ def test_rc151_opening_the_lesion_analysis_does_not_rewrite_the_mask_and_the_nex
     assert len(bucket.uploads) == 1 and bucket.store[MASK_OBJECT][0] == 1        # the mask object untouched
     kind, _doc, fields = db.writes[-1]
     assert kind == "update" and set(fields) == {"analysis_data.lesion_analysis",
-                                               "analysis_data.analysis_mask_modified_at"}
+                                               "analysis_data.analysis_mask_modified_at",
+                                               "analysis_data.analysis_mask_sha256"}     # PRB-045
     assert db.docs["seg-1"]["analysis_data"]["lesion_analysis"]["total_count"] == 2
 
     # the clinician saves an edit with the generation they loaded (1): accepted, not 409
@@ -61,8 +63,9 @@ def test_rc151_opening_the_lesion_analysis_does_not_rewrite_the_mask_and_the_nex
 def test_rc151_recording_lesion_readings_does_not_rewrite_the_mask(prb036_client, tmp_path):
     svc = make_service(tmp_path)
     seed_saved(svc)
-    r = prb036_client(svc).post("/api/v1/segmentation/seg-1/lesion-annotations", json={"annotations": [
-        {"lesion_id": 1, "cvs_status": "positive", "prl_status": None}]})
+    r = prb036_client(svc).post("/api/v1/segmentation/seg-1/lesion-annotations", json={
+        "lesion_footprint_sha256": footprint_sha256(lesion_mask()),
+        "annotations": [{"lesion_id": 1, "cvs_status": "positive", "prl_status": None}]})
     assert r.status_code == 200, r.text[:300]
     assert len(svc.gcs_bucket.uploads) == 1 and svc.gcs_bucket.store[MASK_OBJECT][0] == 1
     stored = svc.db.docs["seg-1"]["analysis_data"]["lesion_annotations"]
@@ -74,8 +77,9 @@ def test_rc151_a_reading_that_was_not_stored_is_reported(prb036_client, tmp_path
     svc = make_service(tmp_path)
     seed_saved(svc)
     monkeypatch.setattr(svc, "persist_analysis", lambda *a, **k: None)
-    r = prb036_client(svc).post("/api/v1/segmentation/seg-1/lesion-annotations", json={"annotations": [
-        {"lesion_id": 1, "cvs_status": "positive", "prl_status": None}]})
+    r = prb036_client(svc).post("/api/v1/segmentation/seg-1/lesion-annotations", json={
+        "lesion_footprint_sha256": footprint_sha256(lesion_mask()),
+        "annotations": [{"lesion_id": 1, "cvs_status": "positive", "prl_status": None}]})
     assert r.status_code == 503 and "could not be saved" in r.text
 
 
@@ -199,4 +203,4 @@ def test_rc151_a_durable_classification_stores_its_analysis_in_the_metadata_only
     assert r.json()["durable"] is True and "storage_warning" not in r.json()
     assert seg.persisted == ["les"]                                      # the classified mask, once
     assert seg.analysis_writes == [("les", ("classification", "lesion_analysis", "dis_assessment",
-                                            "analysis_mask_modified_at"))]
+                                            "analysis_mask_modified_at", "analysis_mask_sha256"))]

@@ -3,7 +3,7 @@
 ## IEC 62304 Clause 5.4 — Class C Software Unit Design
 
 **Document ID**: DD-001
-**Version**: 1.5 DRAFT (2026-12-26 — DD-LES-003 amended: the judgement of each lesion, the form of the stored record, PRB-040 / PRB-041; *pending owner approval*) — previous: 1.4 DRAFT (2026-10-25 — release integration: DD-RPT-001 amended (template variants, order in the route); N. G. Bonilla Vargas — approved 2026-10-30 (PR #72)) — previous: 1.3 DRAFT (2026-10-24 — DD-LES-003 added, DD-LES-002 and DD-RPT-001 annotated, PRB-003 / CAPA-016; N. G. Bonilla Vargas — approved 2026-10-30 (PR #72)), 1.2 DRAFT (2026-10-24 — DD-RPT-001 amended, DD-RPT-002 added, CAPA-014, updated after the second and third reviews and the final check; N. G. Bonilla Vargas — approved 2026-10-30 (PR #72)) — all integrated on `release/owner-signoff-2026-10-25` — last approved: 1.1
+**Version**: 1.6 DRAFT (2026-12-27 — DD-LES-003 amended: the stored metadata on several instances, the readings of a lesion, the mask of a lesion table, PRB-042 / PRB-043 / PRB-045; *pending owner approval*) — previous: 1.5 DRAFT (2026-12-26 — DD-LES-003 amended: the judgement of each lesion, the form of the stored record, PRB-040 / PRB-041; *pending owner approval*) — previous: 1.4 DRAFT (2026-10-25 — release integration: DD-RPT-001 amended (template variants, order in the route); N. G. Bonilla Vargas — approved 2026-10-30 (PR #72)) — previous: 1.3 DRAFT (2026-10-24 — DD-LES-003 added, DD-LES-002 and DD-RPT-001 annotated, PRB-003 / CAPA-016; N. G. Bonilla Vargas — approved 2026-10-30 (PR #72)), 1.2 DRAFT (2026-10-24 — DD-RPT-001 amended, DD-RPT-002 added, CAPA-014, updated after the second and third reviews and the final check; N. G. Bonilla Vargas — approved 2026-10-30 (PR #72)) — all integrated on `release/owner-signoff-2026-10-25` — last approved: 1.1
 **Effective Date**: September 28, 2026 (v1.0: April 12, 2026)
 **Software Safety Class**: IEC 62304 Class C
 
@@ -15,6 +15,7 @@
 | 1.3 (draft) | 2026-10-24 | Development Team | N. G. Bonilla Vargas — approved 2026-10-30 (PR #72) | PRB-003 / CAPA-016. DD-LES-003 added (`dis_review_gate.py`, RC-070/RC-071: DIS only on a segmentation a radiologist confirmed for its current mask). DD-LES-002: called only after DD-LES-003 (unit unchanged). DD-RPT-001: the DIS block of the prompt passes a result only when it is marked evaluated, otherwise NOT EVALUATED and a rule against deriving DIS; Amended 2026-10-24 after the independent review of PR #68 at 4c601f2: DIS only on MAGNIMS regions assigned by the classification to the current lesions; DIS confirmation for every segmentation (AI drafts after their own review), bound to mask and labels, idempotent, with history, metadata-only, durable; report bound to its own segmentation, no regions and no DIS instruction to the model without an evaluated DIS, model DIS lines replaced; region caveat; notice for lesion-detection tools only; Amended again 2026-10-24 after the second independent review of PR #68 at 29abe29: DD-LES-003 amended (one region per connected lesion, region corrections acknowledged, confirmer name and history by role, review fields written alone, report lesion table on the server, per-sentence model-text check, templates without per-region sections) |
 | 1.4 (draft) | 2026-10-25 | Development Team | N. G. Bonilla Vargas — approved 2026-10-30 (PR #72) | Release integration of PRs #67 and #68 (`release/owner-signoff-2026-10-25`). DD-RPT-001: the provider receives one of the fixed template variants (RC-064 amended, REQ-SEC-021 (f)), chosen on the DIS block of the payload; in the route, PRB-003's output check runs on the model's text before CAPA-014's draft assembly (`draft_parts` / `draft_text`); one `segmentation_id` request field serves both PRs (patient record for the identifier check; DIS state and lesion table derived on the server). Record: `records/releases/RELEASE-2026-10-25_integration_notes.md`. *Amended 2026-10-28 after the independent integration review of PR #69 at 6d1fde2 (`records/releases/RELEASE-2026-10-25_integration_notes.md` §9): DD-RPT-001 — rows without a region and a fixed "regions not confirmed" line when the regions are unconfirmed; format characters removed from the model's text before the DIS output check; `dis_review_gate.is_evaluated` is the one "evaluated" rule; the geometry 422 starts with `GEOMETRY_UNREADABLE_PHRASE`.* *Amended 2026-10-28 after the browser capture session of the release build (`records/releases/RELEASE-2026-10-25_integration_notes.md` §10): classify-regions returns `labels` (the stored scheme) and `removed_small_components` (route-level comparison of the mask before and after; the Class C classifier is unchanged); the viewer store applies the server's labels to what it draws (`applyServerLabels`).* *Amended 2026-10-28 after the second independent review of PR #69 (`records/releases/RELEASE-2026-10-25_integration_notes.md` §11): `utils/drawnLabels.ts` (what the 2D canvas draws, the fallback colour for a value without a label — cyan `#00FFFF`, as #71's `UNLISTED_LABEL_HEX` — the check before a confirmation); the store's `maskValuesCallback` / `maskLabelValues` and its opacity floor when a session is restored; `ViewerApp` opens a segmentation from `getSegmentation()`; `dis_review_gate.regions_state` returns `removed_small_components` for the current lesion footprint only; classify-regions carries an earlier removal forward (`includes_earlier_classifications`); the assistant's filter requires a boolean `dis_met`; a lesion-table failure other than the voxel geometry starts with `LESION_TABLE_FAILED_PHRASE`. NiiVue's views are not changed (PR #71 overlap). Film capture "DWM: 1 lesions": DD-RPT-001 — the findings prompt writes "1 lesion" for a count of one (`_lesions`), and the synthetic payloads of the device's own words print both forms (RC-065); the lesion dashboard takes its lesion counts from `lesions.countOne/Other` and `lesions.dwmCountOne/Other` (en/es/de).* *Placement corrected: the capture-session sentence above had been written into the approval column of this row; moved here, text unchanged.* *Amended 2026-10-29 after the final check of PR #69 (`records/releases/RELEASE-2026-10-25_integration_notes.md` §12): `ImageViewer2D` publishes the segmentation the standard 2D view draws (`overlayOnScreen`, store); `undrawnMaskValues` also checks the view on screen and, on a classified segmentation, the stored labels as the viewer draws them (`regions.stored_labels`, served by `dis_review_gate.regions_state`; since the release of 2026-10-30, merge with PR #71: the four MAGNIMS region names take the shared region colour, while ids, names and every other colour are compared as stored); the overlay controls lock the label preset on a classified segmentation; the confirmation sends `drawn_labels_sha256` (`utils/drawnLabels.ts` / `dis_review_gate.drawn_labels_sha256`, same canonical text), checked by `POST /segmentation/{id}/review/confirm`.* |
 | 1.5 (draft) | 2026-12-26 | Development Team | *pending owner approval* | PRB-040 / PRB-041. DD-LES-003 amended: DIS counts only the lesions a radiologist judged typical, one by one (RC-169: the lesions listed, the judgement, the mask that DD-LES-002 reads, the stored result); the record of the region classification holds one map per lesion, a form that the metadata store accepts (RC-151). DD-LES-002 unchanged. |
+| 1.6 (draft) | 2026-12-27 | Development Team | *pending owner approval* | PRB-042 / PRB-043 / PRB-045. DD-LES-003 amended: every field of the stored metadata, not only the confirmation, is read before it is used or written, and written on condition (RC-170); a reading of the vein or of the rim is stored with its lesion and its reader (RC-171, `services/lesion_readings.py`); the lesion table says of which mask it is (RC-151). |
 
 ---
 
@@ -372,7 +373,47 @@ stored confirmation and the merged history in the copy: in `get_current` (DIS, r
 whole-document save, and before a change of labels or of the AI review. A voiding made in this copy and not stored yet stands.
 A document that cannot be read is never written over: the save is reported as not durable.
 
-**Implements**: REQ-SAFE-038, REQ-SAFE-039 (RC-070, RC-071), REQ-SAFE-087 (RC-169); tests UT-RC169, UT-PRB003, UT-PRB003-R1, UT-PRB003-R2, UI-PRB003,
+*Amended 2026-12-27 (PRB-042, RC-170, REQ-SAFE-074; PRB-043, RC-171, REQ-SAFE-088; PRB-045, RC-151; pending owner approval):*
+```
+as_stored   = the metadata as this instance last read or wrote them (kept beside its copy)
+take        = for each field and each entry of analysis_data: copy == as_stored ? stored value now : copy
+              (the confirmation keeps its own rule, above)
+field write = refused when the stored value of a recorded field is not as_stored; else update on condition
+whole write = take, bind the reviews to the mask and labels of this save, update on condition
+computed    = lesion table, dissemination in space, classification: update of their own entries, without that condition
+waited      = a route that awaited an image or a thread writes only while still_holds(id, its copy), and puts its result
+              beside the entries that copy holds then, never beside the ones it read before
+classify    = 409 and nothing stored unless its copy is in use and its mask has the digest it began with; also 409, and the copy
+              dropped, when the store refuses the mask because another instance saved one
+table       = the lesion table with analysis_mask_modified_at and analysis_mask_sha256, written only with it; given as the
+              present one when both are those of the stored mask, made again otherwise. The result of the criteria is kept
+              for its own mask, labels and judgement, and writes neither
+confirm     = (an AI draft; the lesions of a mask) 409 unless the copy, the mask and the record are the ones it read; for the
+              lesions of a mask, compared with what is stored (get_current), not only with what this instance holds
+on condition= the store refuses the write if the document changed since it was read; read and compared again, 5 times
+
+reading     = {lesion_id, lesion_sha256 (grid and voxels), lesion_voxels, cvs_status, prl_status, notes,
+               who and when for each sign}
+lesion      = 18-connected, any label; numbered in raster order of its first voxel, as the classification numbers its table
+shown       = classified footprint == footprint of the stored mask ? the readings whose lesion_sha256 is in it : none
+              readings_waiting = the ones not shown; the summaries count only what is shown. They end when a person puts
+              them aside (put_aside_waiting: to the history, with who did it) or their lesion is drawn again as it was
+number      = on the page, the one of the lesion table: the row with the same voxel count and centre (utils/lesionPairs.ts);
+              lesion_id is only sent back with a reading
+drawing     = drawingPausedOn has the open segmentation from the request of a classification until its mask is loaded;
+              beginStroke, paintStroke, undo and redo change nothing on it meanwhile
+record      = 409 unless the footprint the page sends is the one of the stored mask; what is replaced goes to
+              lesion_annotations_history
+taken whole = on the page, after a save, after "Replace the newer version" and with "Discard and load": analysis_data and
+              modified_at as stored (and labels, author and origin in the last two), into the store the panel reads, never
+              entry by entry; asked for again when the page stored something meanwhile. Not readable: after a save no
+              reading is shown and all are counted as waiting; before a discard, nothing is discarded
+```
+`_take_stored_review` is now called by `SegmentationService._take_stored_records`, which every one of those paths uses. The
+answers that carry the metadata of a segmentation (opened, listed) and the answer of a classification take their readings
+from `lesion_readings.for_this_mask`; the stored ones are not rewritten by reading them.
+
+**Implements**: REQ-SAFE-038, REQ-SAFE-039 (RC-070, RC-071), REQ-SAFE-087 (RC-169), REQ-SAFE-074 (b) (RC-151), (f, g) (RC-170), REQ-SAFE-088 (RC-171); tests UT-RC151, UT-RC170, UT-RC171, UT-RC169, UT-PRB003, UT-PRB003-R1, UT-PRB003-R2, UI-PRB003,
 UI-PRB003-R1, UI-PRB003-R2
 
 ---

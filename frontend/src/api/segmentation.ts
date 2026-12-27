@@ -425,14 +425,20 @@ export const segmentationAPI = {
 
   /**
    * Save CVS/PRL annotations for individual lesions (McDonald 2024 biomarkers).
+   * RC-171 (PRB-043): only the fields the reader changed, and which lesions the table on screen numbers (409 when the
+   * stored ones are others). The answer carries every reading of the lesions of the drawing, and how many wait because
+   * theirs is no longer in it; `putWaitingAside` ends those, signed by this reader (they stay in the history).
    */
   async annotateLesions(
     segmentationId: string,
     annotations: Partial<LesionAnnotation>[],
-  ): Promise<{ cvs_summary: CVSSummary; prl_summary: PRLSummary; annotations_count: number }> {
+    lesionFootprintSha256: string | undefined,
+    putWaitingAside?: boolean,
+  ): Promise<{ lesion_annotations: LesionAnnotation[]; cvs_summary: CVSSummary; prl_summary: PRLSummary; annotations_count: number;
+    readings_waiting?: number }> {
     const { data } = await apiClient.post(
       `${API_PREFIX}/segmentation/${segmentationId}/lesion-annotations`,
-      { annotations },
+      { annotations, lesion_footprint_sha256: lesionFootprintSha256 ?? null, ...(putWaitingAside ? { put_aside_waiting: true } : {}) },
     );
     return data;
   },

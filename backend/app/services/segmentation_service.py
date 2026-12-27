@@ -7,6 +7,7 @@ This ensures segmentation data survives Cloud Run instance restarts.
 """
 
 import numpy as np
+import copy
 import io
 import base64
 import json
@@ -229,6 +230,12 @@ class SegmentationService:
         """Return the cached entry without touching durable storage (None if not loaded)."""
         return self.segmentations_cache.get(segmentation_id)
 
+    def still_holds(self, segmentation_id: str, entry: dict) -> bool:
+        """PRB-042 (RC-170): is `entry` still the copy this instance stores under that identifier? A route that waited
+        (for an image, for a record) asks before it writes: a copy replaced meanwhile would be the one stored, and the
+        answer would say that what was put in the other one is recorded."""
+        return self.segmentations_cache.get(segmentation_id) is entry
+
     def discard_cached(self, segmentation_id: str) -> None:
         """Drop ALL in-memory state for a segmentation (mask cache + A-2 generation
         baseline) so the next access reloads the authoritative durable version.
@@ -282,8 +289,9 @@ class SegmentationService:
         saved at with the stored object's, and a different one evicts the copy so the stored version is loaded.
         When the copy has no known generation (local tier, never stored) or storage cannot be queried, the copy is
         used as before (the query failure is logged) — there is then nothing more current to load.
-        PRB-040 (RC-169): a confirmation leaves the mask object, and so its generation, as they were; the one STORED
-        is therefore read too (`_take_stored_review`): lesions judged again through another instance count here."""
+        PRB-040 (RC-169) and PRB-042 (RC-170): a confirmation, a reading of a lesion, a decision on a follow-up or the
+        review of an AI draft leaves the mask object, and so its generation, as they were; what is STORED is therefore
+        read too (`_take_stored_records`): what was recorded through another instance counts here."""
         entry = self.segmentations_cache.get(segmentation_id)
         known = self._gcs_generations.get(segmentation_id)
         if entry is not None and known is not None:
@@ -300,9 +308,9 @@ class SegmentationService:
                 self.discard_cached(segmentation_id)
             else:
                 try:
-                    self._take_stored_review(segmentation_id, entry)
+                    self._take_stored_records(segmentation_id, entry)
                 except Exception as e:  # noqa: BLE001 — as above: the copy is all there is
-                    logger.warning("Stored confirmation could not be read; using this instance's copy",
+                    logger.warning("Stored records could not be read; using this instance's copy",
                                    extra={"segmentation_id": segmentation_id, "error_type": type(e).__name__})
         return self.get_loaded(segmentation_id)
 
@@ -321,8 +329,10 @@ class SegmentationService:
         touches the mask object or the rest of the document.
 
         Not stored (None, logged) when the stored mask is no longer the one this copy holds (the result belongs to an
-        older mask), when storage cannot be checked, or when the metadata document does not exist or cannot be
-        written. Returns "firestore" when stored. There is no local fallback for an analysis record."""
+        older mask), when storage cannot be checked, when the metadata document does not exist or cannot be
+        written, or — PRB-042 (RC-170), for what a person recorded (`RECORDS`) — when another session recorded
+        something there since this copy read it. Returns "firestore" when stored. There is no local fallback for an
+        analysis record."""
         seg_data = self.segmentations_cache.get(segmentation_id)
         if seg_data is None:
             return None
@@ -353,13 +363,15 @@ class SegmentationService:
             modified = getattr(metadata, "modified_at", None)
             fields["modified_at"] = modified.isoformat() if isinstance(modified, datetime) else modified
         try:
-            doc_ref = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id)
-            snapshot = doc_ref.get()
-            if not getattr(snapshot, "exists", False):
-                logger.error("Analysis not stored: the metadata document does not exist",
-                             extra={"segmentation_id": segmentation_id})
+            if not self._update_document(segmentation_id, seg_data, fields,
+                                         [f"analysis_data.{key}" for key in keys if key in self.RECORDS]):
+                logger.warning("Analysis not stored: another session recorded something there meanwhile",
+                               extra={"segmentation_id": segmentation_id})
                 return None
-            doc_ref.update(fields)
+        except LookupError:
+            logger.error("Analysis not stored: the metadata document does not exist",
+                         extra={"segmentation_id": segmentation_id})
+            return None
         except Exception as e:  # noqa: BLE001
             logger.error("Analysis not stored durably", extra={"segmentation_id": segmentation_id,
                                                               "error_type": type(e).__name__})
@@ -410,6 +422,9 @@ class SegmentationService:
         return True
 
     REVIEW_FIELDS = ("clinician_review", "clinician_review_history")
+    # RC-170: the entries of `analysis_data` that a person recorded; the other ones are computed and can be again
+    RECORDS = ("lesion_annotations", "lesion_annotations_history", "cvs_summary", "prl_summary", "longitudinal_reviews")
+    DOCUMENT_ATTEMPTS = 5       # how often a write is tried again because the document changed right before it
 
     @staticmethod
     def _review_history_of_both(stored, ours) -> list:
@@ -429,7 +444,97 @@ class SegmentationService:
         merged.sort(key=lambda e: str(e.at or ""))
         return capped_history(merged)
 
-    def _take_stored_review(self, segmentation_id: str, seg_data: dict) -> None:
+    @staticmethod
+    def _as_document(metadata) -> dict:
+        """The metadata as the document holds them: compared later to know what was changed in this copy (RC-170)."""
+        return metadata.model_dump(mode="json")
+
+    @staticmethod
+    def _from_document(stored: dict) -> SegmentationMetadata:
+        return SegmentationMetadata(**{k: v for k, v in stored.items() if k in SegmentationMetadata.model_fields})
+
+    def _take_stored_records(self, segmentation_id: str, seg_data: dict, writing=()):
+        """PRB-042 (RC-170, REQ-SAFE-074): put in this instance's copy what the metadata document holds NOW.
+
+        The labels, the readings of the lesions, the decisions on a follow-up and the review of an AI draft are field
+        updates of the document: neither the mask object nor its generation changes. A copy loaded before never learnt
+        of them, and its next whole-document save wrote its earlier values back over them. Each field, and each entry
+        of `analysis_data`, that this copy has not changed since it last read or wrote the document takes the stored
+        value; one changed here and not stored yet stays as it is here. So does a field named in `writing`, which the
+        caller is about to store: what this copy knew of it is kept too, for `_update_document` to see whether another
+        session recorded it meanwhile. The DIS confirmation keeps its own rule (`_take_stored_review`). Returns the
+        document as read (None when there is none; the copy is then left as it is). Raises when it cannot be read (the
+        caller decides)."""
+        snapshot = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id).get()
+        stored = snapshot.to_dict() if getattr(snapshot, "exists", False) else None
+        if not isinstance(stored, dict):
+            return None
+        metadata = seg_data["metadata"]
+        self._take_stored_review(stored, metadata)
+        if not isinstance(metadata, SegmentationMetadata):
+            return snapshot
+        theirs = self._from_document(stored)
+        there, read = self._as_document(theirs), seg_data.get("as_stored")
+        if read is not None:
+            here = self._as_document(metadata)
+            for name in here:
+                if name != "analysis_data" and name not in self.REVIEW_FIELDS and name not in writing \
+                        and here[name] == read.get(name):
+                    setattr(metadata, name, getattr(theirs, name))
+            ours, before = (part.get("analysis_data") or {} for part in (here, read))
+            absent = object()
+            changed = {key for key in {*ours, *before} if ours.get(key, absent) != before.get(key, absent)}
+            merged = {key: value for key, value in (theirs.analysis_data or {}).items() if key not in changed}
+            merged.update({key: metadata.analysis_data[key] for key in changed if key in ours})
+            metadata.analysis_data = merged or theirs.analysis_data
+        seg_data["as_stored"] = {**there, **{name: (read or {}).get(name) for name in writing}}
+        return snapshot
+
+    def _update_document(self, segmentation_id: str, seg_data: dict, fields: dict, records) -> bool:
+        """RC-170: a field update of the metadata document that never replaces what another session recorded.
+
+        `records`: the paths among `fields` that a person recorded. When the stored value of one of them is not the one
+        this copy last read, nothing is written and False is returned. The update carries the update time of the
+        document compared; when something else changed in between, the document is read and compared again. Raises
+        LookupError when the document does not exist, and whatever the store raises."""
+        from google.api_core.exceptions import FailedPrecondition
+
+        def at(document, path):
+            for part in path.split("."):
+                document = document.get(part) if isinstance(document, dict) else None
+            return document
+
+        doc_ref = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id)
+        read = seg_data.get("as_stored")
+        for _ in range(self.DOCUMENT_ATTEMPTS):
+            snapshot = doc_ref.get()
+            if not getattr(snapshot, "exists", False):
+                raise LookupError("the metadata document does not exist")
+            read_at = getattr(snapshot, "update_time", None) if records else None
+            if records:
+                stored = self._as_document(self._from_document(snapshot.to_dict() or {}))
+                if any(at(stored, path) != at(read or {}, path) for path in records):
+                    return False
+            try:
+                if read_at is None:
+                    doc_ref.update(fields)
+                else:
+                    doc_ref.update(fields, option=self.db.write_option(last_update_time=read_at))
+            except FailedPrecondition:
+                continue
+            for path, value in fields.items():      # what this copy knows to be stored
+                *parents, last = path.split(".")
+                node = read
+                for part in parents:
+                    if isinstance(node, dict):
+                        node[part] = node.get(part) or {}
+                        node = node[part]
+                if isinstance(node, dict):
+                    node[last] = copy.deepcopy(value)      # not the object a later change could be made in
+            return True
+        return False
+
+    def _take_stored_review(self, stored: dict, metadata) -> None:
         """PRB-040 (RC-071, RC-169; REQ-SAFE-039, REQ-SAFE-087): put in this instance's copy the DIS confirmation that is
         STORED, with both histories merged.
 
@@ -438,13 +543,9 @@ class SegmentationService:
         judged again: it served the result of the earlier judgement, and its next whole-document save wrote the earlier
         confirmation back over the later one. The stored one is the authority: the route stores every confirmation at
         once or undoes it, so this copy can hold nothing newer — except a voiding made here (the mask or its labels
-        changed) that is not stored yet, which stands. Without a stored document the copy is left as it is.
-        Raises when the document cannot be read (the caller decides)."""
+        changed) that is not stored yet, which stands."""
         from app.models.schemas import ClinicianReview
-        snapshot = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id).get()
-        stored = snapshot.to_dict() if getattr(snapshot, "exists", False) else None
-        metadata = seg_data["metadata"]
-        if not isinstance(stored, dict) or not hasattr(metadata, "clinician_review"):
+        if not hasattr(metadata, "clinician_review"):
             return
         review = ClinicianReview(**stored["clinician_review"]) if stored.get("clinician_review") else None
         known_there = self._review_history_of_both(stored.get("clinician_review_history"), None)
@@ -546,8 +647,9 @@ class SegmentationService:
         seg_data = self.segmentations_cache.get(segmentation_id)
         if seg_data is None:
             return None
-        try:      # PRB-040: new labels also void a confirmation this copy had not seen
-            self._take_stored_review(segmentation_id, seg_data)
+        names = tuple(names)
+        try:      # PRB-040: new labels also void a confirmation this copy had not seen; PRB-042: nor other records
+            document = self._take_stored_records(segmentation_id, seg_data, writing=names)
         except Exception as e:  # noqa: BLE001
             logger.error("Metadata fields not stored: the metadata document could not be read",
                          extra={"segmentation_id": segmentation_id, "error_type": type(e).__name__})
@@ -569,14 +671,7 @@ class SegmentationService:
                     error_code="SEGMENTATION_STALE_WRITE",
                     details={"segmentation_id": segmentation_id, "expected_generation": known},
                 )
-        try:
-            doc_ref = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id)
-            exists = bool(getattr(doc_ref.get(), "exists", False))
-        except Exception as e:  # noqa: BLE001
-            logger.error("Metadata fields not stored: the metadata document could not be read",
-                         extra={"segmentation_id": segmentation_id, "error_type": type(e).__name__})
-            return None
-        if not exists:
+        if document is None:
             return self.persist(segmentation_id)
         dumped = metadata.model_dump(mode="json")
         fields = {}
@@ -593,11 +688,17 @@ class SegmentationService:
         modified = getattr(metadata, "modified_at", None)
         fields["modified_at"] = modified.isoformat() if isinstance(modified, datetime) else modified
         try:
-            doc_ref.update(fields)
+            stored = self._update_document(segmentation_id, seg_data, fields, names)
         except Exception as e:  # noqa: BLE001
             logger.error("Metadata fields not stored durably", extra={"segmentation_id": segmentation_id,
                                                                      "error_type": type(e).__name__})
             return None
+        if not stored:        # RC-170: the same field was recorded through another instance a moment ago
+            raise ConflictException(
+                message=("This segmentation was changed by another session at the same time. Reload it, check it again, "
+                         "then try again."),
+                error_code="SEGMENTATION_STALE_WRITE", details={"segmentation_id": segmentation_id},
+            )
         return "firestore"
 
     def _enforce_ai_review_binding(self, seg_data: dict) -> bool:
@@ -938,19 +1039,13 @@ class SegmentationService:
                 if seg_id not in self.segmentations_cache:
                     self._load_segmentation(seg_id)
 
+                # PRB-042 (RC-170): the list says what is stored; the copy of this instance may be an earlier one
+                metadata = self._from_document(data)
                 if seg_id in self.segmentations_cache:
-                    seg_data = self.segmentations_cache[seg_id]
-                    metadata = seg_data["metadata"]
-                    total_slices = seg_data["masks_3d"].shape[0]  # D,H,W convention
+                    total_slices = self.segmentations_cache[seg_id]["masks_3d"].shape[0]  # D,H,W convention
                 else:
-                    # Use data from Firestore directly
                     mask_shape = data.get("mask_shape", [1, 256, 256])
                     total_slices = mask_shape[0] if mask_shape else 1
-                    # Create minimal metadata
-                    data.pop('source_format', None)
-                    data.pop('mask_shape', None)
-                    data.pop('segmentation_id', None)
-                    metadata = SegmentationMetadata(**data)
 
                 results.append(SegmentationResponse(
                     segmentation_id=seg_id,
@@ -1186,20 +1281,6 @@ class SegmentationService:
         self.enforce_review_binding(seg_data)
         metadata = seg_data["metadata"]
 
-        # Prepare metadata dict for Firestore
-        metadata_dict = metadata.model_dump(mode='json')
-        metadata_dict["source_format"] = source_format
-        metadata_dict["segmentation_id"] = segmentation_id
-
-        # Convert datetime objects to ISO format strings
-        if 'created_at' in metadata_dict and isinstance(metadata_dict['created_at'], datetime):
-            metadata_dict['created_at'] = metadata_dict['created_at'].isoformat()
-        if 'modified_at' in metadata_dict and isinstance(metadata_dict['modified_at'], datetime):
-            metadata_dict['modified_at'] = metadata_dict['modified_at'].isoformat()
-
-        # Add image shape info
-        metadata_dict["mask_shape"] = list(masks_3d.shape)
-
         try:
             # Save the mask to GCS FIRST (the durable data), then record the
             # Firestore pointer. If GCS fails, the doc is never written, so a load
@@ -1210,15 +1291,7 @@ class SegmentationService:
                 expected_generation=expected_generation, force=force,
             )
 
-            # PRB-040: the document is written whole; a confirmation stored meanwhile through another instance is read
-            # right before, and bound to the mask and labels of this save like any other.
-            self._take_stored_review(segmentation_id, seg_data)
-            self.enforce_review_binding(seg_data)
-            for name in self.REVIEW_FIELDS:
-                if name in metadata_dict:
-                    metadata_dict[name] = metadata.model_dump(mode="json", include={name})[name]
-            doc_ref = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id)
-            doc_ref.set(metadata_dict)
+            self._write_document(segmentation_id, seg_data, source_format)
             logger.info("Saved segmentation to GCS + Firestore", extra={"segmentation_id": segmentation_id})
             return "gcs"
 
@@ -1234,6 +1307,32 @@ class SegmentationService:
             # is told the save was NOT durable (P-4.3) so it can warn / keep a backup.
             self._save_segmentation_local(segmentation_id, masks_3d, metadata, source_format)
             return "local"
+
+    def _write_document(self, segmentation_id: str, seg_data: dict, source_format: str) -> None:
+        """The metadata document of a mask just stored, written whole. What was stored meanwhile through another instance
+        is read right before (PRB-040: the DIS confirmation; PRB-042, RC-170: every other record) and bound to the mask
+        and labels of this save like any other; a document that changes between that read and the write is read again,
+        so that nothing recorded in between is written over."""
+        from google.api_core.exceptions import FailedPrecondition
+
+        metadata = seg_data["metadata"]
+        doc_ref = self.db.collection(SEGMENTATIONS_COLLECTION).document(segmentation_id)
+        for attempt in range(1, self.DOCUMENT_ATTEMPTS + 1):
+            snapshot = self._take_stored_records(segmentation_id, seg_data)
+            self.enforce_review_binding(seg_data)
+            document = {**self._as_document(metadata), "source_format": source_format,
+                        "segmentation_id": segmentation_id, "mask_shape": list(seg_data["masks_3d"].shape)}
+            read_at = getattr(snapshot, "update_time", None)
+            try:
+                if read_at is None:         # the first save: there is no document yet
+                    doc_ref.set(document)
+                else:
+                    doc_ref.update(document, option=self.db.write_option(last_update_time=read_at))
+                break
+            except FailedPrecondition:
+                if attempt == self.DOCUMENT_ATTEMPTS:
+                    raise
+        seg_data["as_stored"] = self._as_document(metadata)
 
     # RC-031 (HAZ-006): free-text NIfTI header marker distinguishing masks saved
     # in the corrected MRI-native voxel order from legacy ones. Self-contained in
@@ -1828,7 +1927,8 @@ class SegmentationService:
                         "metadata": metadata,
                         "masks_3d": masks_3d,
                         "image_shape": masks_3d.shape,
-                        "source_format": source_format
+                        "source_format": source_format,
+                        "as_stored": self._as_document(metadata),      # RC-170: to know what is changed here later
                     }
                     logger.info("Segmentation loaded from Firestore/GCS", extra={"segmentation_id": segmentation_id})
                     return True

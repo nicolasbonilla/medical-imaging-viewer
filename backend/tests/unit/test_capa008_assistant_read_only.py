@@ -25,6 +25,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
 import pytest
 from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
@@ -33,6 +34,7 @@ from app.main import app
 from app.mcp import _backend
 from app.security import get_current_active_user
 from app.security.models import User, UserRole
+from app.services.dis_review_gate import footprint_sha256
 
 ROOT = Path(__file__).resolve().parents[3]
 MCP_DIR = ROOT / "backend" / "app" / "mcp"
@@ -365,10 +367,17 @@ class _Meta:
         self.analysis_data = {}
 
 
+def _twelve_lesions():
+    mask = np.zeros((3, 24, 24), dtype=np.uint8)
+    mask[1, 0:24:2, 5] = 1          # twelve separate lesions of one voxel, numbered 1-12
+    return mask
+
+
 class _Seg:
     def __init__(self):
         self.meta = _Meta()
         self.persisted = 0
+        self.mask = _twelve_lesions()
 
     # PRB-036 (RC-151): the analysis routes read the stored version and store analysis fields only
     def get_current(self, sid):
@@ -384,7 +393,7 @@ class _Seg:
         return "firestore"
 
     def get_loaded(self, sid):
-        return {"metadata": self.meta}
+        return {"metadata": self.meta, "masks_3d": self.mask}
 
     def persist(self, sid):
         self.persisted += 1
@@ -424,7 +433,8 @@ def test_rc035_reader_is_the_authenticated_user_and_no_40_percent_rule(annotatio
     client, seg = annotation_client
     anns = [{"lesion_id": i, "cvs_status": "positive", "annotated_by": "cvs_net"} for i in range(1, 6)]
     anns += [{"lesion_id": 9, "cvs_status": "negative", "prl_status": "positive"}]
-    r = client.post(URL, json={"annotations": anns})
+    shown = {"lesion_footprint_sha256": footprint_sha256(seg.mask)}         # RC-171: the lesions that were numbered
+    r = client.post(URL, json={"annotations": anns, **shown})
     assert r.status_code == 200, r.text
     stored = seg.meta.analysis_data["lesion_annotations"]
     assert {a["annotated_by"] for a in stored} == {"reader-7"}
@@ -432,7 +442,7 @@ def test_rc035_reader_is_the_authenticated_user_and_no_40_percent_rule(annotatio
     assert "meets_40pct" not in cvs
     assert cvs == {"total_evaluated": 6, "cvs_positive": 5, "cvs_negative": 1,
                    "meets_select6": False, "cvs_majority": True}
-    r = client.post(URL, json={"annotations": [{"lesion_id": 10, "cvs_status": "positive"}]})
+    r = client.post(URL, json={"annotations": [{"lesion_id": 10, "cvs_status": "positive"}], **shown})
     assert r.json()["cvs_summary"]["meets_select6"] is True            # 6 CVS+ lesions
 
 

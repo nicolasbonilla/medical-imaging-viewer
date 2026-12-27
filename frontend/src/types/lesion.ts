@@ -612,6 +612,14 @@ export interface RegionClassificationResult {
   labels?: Array<{ id: number; name: string; color: string; opacity: number; visible: boolean }>;
   /** Lesion components the classification removed from the mask (below the minimum lesion size; finding F09). */
   removed_small_components?: RemovedSmallComponents;
+  /** Which lesions this table numbers: sent back with a CVS / PRL reading (RC-171). */
+  classified_lesion_footprint_sha256?: string;
+  /** RC-171 (PRB-043): the stored readings, on the lesions they were made on, as this table numbers them. */
+  lesion_annotations?: LesionAnnotation[];
+  cvs_summary?: CVSSummary | null;
+  prl_summary?: PRLSummary | null;
+  /** RC-171: how many stored readings are not shown nor counted (their lesion changed, or is not classified). */
+  readings_waiting?: number;
 }
 
 export interface RemovedSmallComponents {

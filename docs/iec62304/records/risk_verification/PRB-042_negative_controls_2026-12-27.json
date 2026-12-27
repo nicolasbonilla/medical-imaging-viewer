@@ -1,0 +1,1390 @@
+{
+  "executed": "2026-12-27T02:58:00",
+  "tree": "cf43cacbf1d60ff4ee4d46ed93ab008551d4fd7f",
+  "method": "one mutation at a time; each anchor asserted to occur exactly once (LF text); the bound test files of the mutated control run (frontend vitest, threads pool; backend pytest offline per PRB-002); original bytes restored after each mutation, on exit and on signals, and verified at the end; the baseline must pass first",
+  "hash_basis": "sha256 of the UTF-8 text with LF line endings",
+  "class_c_files_mutated": [],
+  "source_sha256": {
+    "backend/app/api/routes/segmentation.py": "a0d79457d1412c8cabb6a1ac34b2b085ddf572e33992d404d51d902283240702",
+    "backend/app/api/routes/segmentation_analysis.py": "7dc9d264508d83391fb89f5ca2fa348cc90ecb16412739512e2850265f3f3616",
+    "backend/app/api/routes/segmentation_regions.py": "6eb0a520d6d09c87b13aeaa3ecdb4c8d99733dd93fed5fb46dd79404635c9bfd",
+    "backend/app/core/security/validation_middleware.py": "862d1c544245925e74efa0e100f240dd634c9e501079b5a3706b925e031c97c1",
+    "backend/app/mcp/ms_clinical_server.py": "9cc2fbb5931a779d62b2070fa7b021f43041ce85f6cc9c75d99fe314e5bc36d6",
+    "backend/app/services/lesion_readings.py": "7ec72e610682f817a82d8956cc2cf931a720028fddab675fb3224beebe94311b",
+    "backend/app/services/segmentation_service.py": "cb0eca3e02cd7f8fcdbdfed0d21aeb66ba4363ce17bb04f1f2fefad815b03969",
+    "frontend/src/api/segmentation.ts": "57d59dd7cddaeeb05101630aef2f24f5c7449241feaa5b66107a44b42d4f2abd",
+    "frontend/src/components/ImageViewer2D.tsx": "8b28f6812e700aa22b906f421586b4655335bd90c087e3262bd4039d29c23b86",
+    "frontend/src/components/LesionDashboard.tsx": "46252893c54e498941e597daf6463573148f393d3f08cbdb1578c6df8a22a72e",
+    "frontend/src/components/SegmentationConflictDialog.tsx": "0020fd96c2cb84cfb957d9556349f32e26ce6011c3181b5def59bdcf19b88e23",
+    "frontend/src/components/ViewportSafetyOverlay.tsx": "5310533bb77af89aa3674f0902fa3149135b856e31561cfed408e0dcc1edf9d7",
+    "frontend/src/hooks/useSegmentationData.ts": "c7b3346f498e2b401c8b094bcf4bba61f347bae04dbad7fdc0032e7b733f454d",
+    "frontend/src/hooks/useSegmentationMask.ts": "1da4e3b7e9a454bbb8accc19a1b2043bd4e2267f43de0427ec6aadf6cbd5b07a",
+    "frontend/src/i18n/locales/es.json": "c66f79ff68552fc198e5523b62493a82fafb1aa349b578777a3e035bd9a1cac4",
+    "frontend/src/utils/lesionPairs.ts": "fbadc8105680a5a7e9a11e55a89cee66c1072c1331ec5100ed6a697768835293",
+    "frontend/src/utils/regionText.ts": "bf4e5d3147d0c2976e478dc4d900ecb8eadc3e1021e634fb07bd585f152803d5"
+  },
+  "test_sha256": {
+    "backend/tests/unit/test_prb042_records_between_instances.py": "fcb16aa952f8db83848b8ac9b586e139704433e08df45d47efbeabfd492096ea",
+    "backend/tests/unit/test_prb042_two_requests_on_one_copy.py": "3410ac4468c97188c390b641d3ace5635b10aaf81b7b259f9366afe8e6d27d97",
+    "backend/tests/unit/test_rc147_request_limits_validation_captcha.py": "941362d0cd2b0cf1d255a844c708837ce9dc93fd9c35b43a6a1189f7f4f422d4",
+    "backend/tests/unit/test_rc151_prb045_table_of_this_mask.py": "258cc09744bdcd15cc9dca9625e5405b3e72dec40bbd010cead2d30fcbb7a82c",
+    "backend/tests/unit/test_rc171_lesion_readings.py": "1f2fc8401b8bfe1ff162102fe6d2315e49a5ae4cd19dec17cae950768e6c4664",
+    "frontend/src/api/segmentation.rc171.test.ts": "877491054c28d16a236bb1fb0c1a903d1edead6c00e3a939d370e7bcb29fd6c4",
+    "frontend/src/components/LesionDashboard.prb042.test.tsx": "b8e05b16aa267a38e4bdb98407e0d32a6db84715b86d78e6b46a06951488f656",
+    "frontend/src/components/LesionDashboard.rc171.test.tsx": "4d87f730c2f35fce5980f059b0b3fb4bf44ea159a0f7151324c9fcb468ba31e5",
+    "frontend/src/components/safetyNotices.prb044.test.tsx": "796f9e0948aced0b54e7caeeb1b4ea7a46eaf41df5ee6eaf117dcfd91b722527",
+    "frontend/src/hooks/useSegmentationData.rc171.test.tsx": "c817a8f2bad0aec4c2e809cbfec2546afdfbd5eddaf58b163f8a095e686db5be",
+    "frontend/src/hooks/useSegmentationMask.prb042.test.tsx": "57bd4caffc6126ea5e633b29fb7fcb6fc1075241685c27303a8f199a9650cd47",
+    "frontend/src/i18n/usedKeys.prb044.test.ts": "3a29150153215b1af4cb3bc2402ec44793eb876ebd52c8da58d84c62936caaf0",
+    "frontend/src/utils/lesionPairs.rc171.test.ts": "10de3889baa8ee4f0ea8c37c4eb978ab1f1640b2d10462e61ea27875514d3b41"
+  },
+  "tests": [
+    "backend/tests/unit/test_prb042_records_between_instances.py",
+    "backend/tests/unit/test_prb042_two_requests_on_one_copy.py",
+    "backend/tests/unit/test_rc147_request_limits_validation_captcha.py",
+    "backend/tests/unit/test_rc151_prb045_table_of_this_mask.py",
+    "backend/tests/unit/test_rc171_lesion_readings.py",
+    "frontend/src/api/segmentation.rc171.test.ts",
+    "frontend/src/components/LesionDashboard.prb042.test.tsx",
+    "frontend/src/components/LesionDashboard.rc171.test.tsx",
+    "frontend/src/components/safetyNotices.prb044.test.tsx",
+    "frontend/src/hooks/useSegmentationData.rc171.test.tsx",
+    "frontend/src/hooks/useSegmentationMask.prb042.test.tsx",
+    "frontend/src/i18n/usedKeys.prb044.test.ts",
+    "frontend/src/utils/lesionPairs.rc171.test.ts"
+  ],
+  "baseline": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 139,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "mutations": {
+    "RC170_S1_stored_records_not_read": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 14,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_record_of_another_instance_is_there_before_the_next_one_is_added",
+        "test_rc170_prb042_a_review_confirmed_through_another_instance_is_shown_not_signed_again",
+        "test_rc170_prb042_the_list_and_the_opened_segmentation_say_what_is_stored"
+      ],
+      "reintroduces": "an instance that had the segmentation in memory works on the records it loaded with it",
+      "tests": [
+        "backend/tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:00:11",
+      "detected": true
+    },
+    "RC170_S2_other_fields_not_taken": {
+      "exit": 1,
+      "failed": 6,
+      "passed": 11,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_confirmation_given_with_new_names_survives_a_save_through_an_older_copy",
+        "test_rc170_prb042_a_mask_drawn_on_the_stored_version_is_saved_with_its_labels",
+        "test_rc170_prb042_a_review_confirmed_through_another_instance_is_shown_not_signed_again",
+        "test_rc170_prb042_a_save_through_an_older_copy_keeps_the_review_of_the_ai_draft",
+        "test_rc170_prb042_a_save_through_an_older_copy_keeps_what_was_recorded_meanwhile",
+        "test_rc170_prb042_the_list_and_the_opened_segmentation_say_what_is_stored"
+      ],
+      "reintroduces": "a save through an older copy writes back the earlier label names and the earlier review of the draft",
+      "tests": [
+        "backend/tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:00:29",
+      "detected": true
+    },
+    "RC170_S3_readings_and_decisions_not_taken": {
+      "exit": 1,
+      "failed": 5,
+      "passed": 12,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_mask_drawn_on_the_stored_version_is_saved_with_its_labels",
+        "test_rc170_prb042_a_record_made_between_the_read_and_the_write_of_a_save_is_kept",
+        "test_rc170_prb042_a_record_of_another_instance_is_there_before_the_next_one_is_added",
+        "test_rc170_prb042_a_save_through_an_older_copy_keeps_what_was_recorded_meanwhile",
+        "test_rc170_prb042_what_this_copy_changed_is_what_it_stores"
+      ],
+      "reintroduces": "a save through an older copy drops the readings and the decisions recorded meanwhile (the defect of PRB-042)",
+      "tests": [
+        "backend/tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:00:48",
+      "detected": true
+    },
+    "RC170_S4_changes_of_this_copy_undone": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 16,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_what_this_copy_changed_is_what_it_stores"
+      ],
+      "reintroduces": "what this instance has just computed is replaced by the stored value before it is saved",
+      "tests": [
+        "backend/tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:01:05",
+      "detected": true
+    },
+    "RC170_S5_document_written_without_condition": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 15,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_document_that_never_stops_changing_is_not_written_over",
+        "test_rc170_prb042_a_record_made_between_the_read_and_the_write_of_a_save_is_kept"
+      ],
+      "reintroduces": "a record made between the read and the write of a save is written over",
+      "tests": [
+        "backend/tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:01:23",
+      "detected": true
+    },
+    "RC170_S6_never_written_and_said_stored": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 16,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_document_that_never_stops_changing_is_not_written_over"
+      ],
+      "reintroduces": "a save whose document could not be written is answered as stored",
+      "tests": [
+        "backend/tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:01:40",
+      "detected": true
+    },
+    "RC170_S7_record_of_another_session_replaced": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 14,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_draft_confirmed_by_another_radiologist_meanwhile_is_not_signed_over",
+        "test_rc170_prb042_and_also_when_the_first_arrives_during_the_write_of_the_second",
+        "test_rc170_prb042_two_readings_at_the_same_time_the_second_is_refused_not_the_first_lost"
+      ],
+      "reintroduces": "a reading, or the review of a draft, recorded meanwhile by another session is replaced without a word",
+      "tests": [
+        "backend/tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:01:57",
+      "detected": true
+    },
+    "RC170_S8_field_written_without_condition": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 15,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_computed_result_stored_meanwhile_does_not_refuse_a_reading",
+        "test_rc170_prb042_and_also_when_the_first_arrives_during_the_write_of_the_second"
+      ],
+      "reintroduces": "the same, when the other record arrives between the comparison and the write",
+      "tests": [
+        "backend/tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:02:14",
+      "detected": true
+    },
+    "RC170_S9_conflict_answered_as_stored": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 16,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_draft_confirmed_by_another_radiologist_meanwhile_is_not_signed_over"
+      ],
+      "reintroduces": "a review of a draft that was not stored is answered as stored",
+      "tests": [
+        "backend/tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:02:31",
+      "detected": true
+    },
+    "RC170_S10_list_gives_the_older_copy": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 16,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_the_list_and_the_opened_segmentation_say_what_is_stored"
+      ],
+      "reintroduces": "the list of segmentations gives the names and records this instance loaded earlier",
+      "tests": [
+        "backend/tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:02:48",
+      "detected": true
+    },
+    "RC170_S11_opened_from_the_older_copy": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 16,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_the_list_and_the_opened_segmentation_say_what_is_stored"
+      ],
+      "reintroduces": "a segmentation is opened with the names and records this instance loaded earlier",
+      "tests": [
+        "backend/tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:03:04",
+      "detected": true
+    },
+    "RC170_S12_draft_confirmed_on_an_older_copy": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 16,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_review_confirmed_through_another_instance_is_shown_not_signed_again"
+      ],
+      "reintroduces": "a review already confirmed through another instance is taken as not confirmed",
+      "tests": [
+        "backend/tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:03:26",
+      "detected": true
+    },
+    "RC170_S13_an_older_drawing_opened": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 16,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_the_drawing_that_is_opened_is_the_stored_one"
+      ],
+      "reintroduces": "the drawing this instance loaded earlier is opened with the names of the stored one",
+      "tests": [
+        "backend/tests/unit/test_prb042_records_between_instances.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:03:56",
+      "detected": true
+    },
+    "RC170_S14_analysis_puts_back_the_earlier_entries": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_reading_recorded_while_the_lesions_are_measured_stays"
+      ],
+      "reintroduces": "a reading recorded while the lesions are measured is not shown, and the next save erases it",
+      "tests": [
+        "backend/tests/unit/test_prb042_two_requests_on_one_copy.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:04:22",
+      "detected": true
+    },
+    "RC170_S15_dis_puts_back_the_earlier_entries": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_reading_recorded_while_the_dis_is_assessed_stays"
+      ],
+      "reintroduces": "the same, while the dissemination in space is assessed",
+      "tests": [
+        "backend/tests/unit/test_prb042_two_requests_on_one_copy.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:04:47",
+      "detected": true
+    },
+    "RC170_S16_classified_over_a_later_drawing": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_drawing_saved_while_its_regions_are_classified_is_kept"
+      ],
+      "reintroduces": "a drawing saved while its regions are classified is replaced by the earlier one",
+      "tests": [
+        "backend/tests/unit/test_prb042_two_requests_on_one_copy.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:05:13",
+      "detected": true
+    },
+    "RC170_S17_classified_on_a_copy_no_longer_in_use": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_drawing_saved_on_another_server_while_its_regions_are_classified_is_kept"
+      ],
+      "reintroduces": "a classification that went to a copy no longer in use is answered as stored",
+      "tests": [
+        "backend/tests/unit/test_prb042_two_requests_on_one_copy.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:05:41",
+      "detected": true
+    },
+    "RC170_S18_every_copy_taken_as_the_one_in_use": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_copy_is_the_one_in_use_only_while_it_is_the_one_stored_under_its_identifier",
+        "test_rc170_prb042_a_drawing_saved_on_another_server_while_its_regions_are_classified_is_kept"
+      ],
+      "reintroduces": "a route that waited writes in a copy that has been replaced, and answers that it is recorded",
+      "tests": [
+        "backend/tests/unit/test_prb042_two_requests_on_one_copy.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:06:10",
+      "detected": true
+    },
+    "RC170_S19_two_signatures_on_one_draft": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_of_two_confirmations_of_an_ai_draft_at_once_one_is_recorded_and_the_other_refused"
+      ],
+      "reintroduces": "two people who confirm the same draft at once are both told that it is recorded; one signature is stored",
+      "tests": [
+        "backend/tests/unit/test_prb042_two_requests_on_one_copy.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:06:39",
+      "detected": true
+    },
+    "RC170_S20_draft_confirmed_over_a_later_drawing": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_confirmation_is_not_recorded_for_a_drawing_saved_meanwhile[ai-review/confirm]"
+      ],
+      "reintroduces": "the confirmation of a draft is recorded on a drawing saved meanwhile, which nobody confirmed",
+      "tests": [
+        "backend/tests/unit/test_prb042_two_requests_on_one_copy.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:07:07",
+      "detected": true
+    },
+    "RC170_S21_lesions_confirmed_over_what_is_there_now": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 8,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_confirmation_is_not_recorded_for_a_drawing_saved_meanwhile[review/confirm]",
+        "test_rc170_prb042_a_judgement_recorded_through_another_server_meanwhile_is_not_signed_over",
+        "test_rc170_prb042_of_two_radiologists_judging_the_lesions_at_once_one_is_recorded_and_the_other_refused"
+      ],
+      "reintroduces": "of two radiologists who judge the lesions at once both are told that it is recorded, with one judgement stored; and a judgement is recorded on a drawing saved meanwhile",
+      "tests": [
+        "backend/tests/unit/test_prb042_two_requests_on_one_copy.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:07:36",
+      "detected": true
+    },
+    "RC170_S22_judged_through_another_instance_unseen": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_judgement_recorded_through_another_server_meanwhile_is_not_signed_over"
+      ],
+      "reintroduces": "a judgement recorded meanwhile through another instance of the server is signed over",
+      "tests": [
+        "backend/tests/unit/test_prb042_two_requests_on_one_copy.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:08:02",
+      "detected": true
+    },
+    "RC170_S23_saved_elsewhere_answered_as_a_fault": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_drawing_saved_on_another_server_that_this_one_has_not_loaded_is_kept_and_said"
+      ],
+      "reintroduces": "a drawing saved meanwhile through another instance: the classification answers with a fault of the server, in English",
+      "tests": [
+        "backend/tests/unit/test_prb042_two_requests_on_one_copy.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:08:26",
+      "detected": true
+    },
+    "RC170_S24_copy_with_the_regions_of_another_drawing_kept": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc170_prb042_a_drawing_saved_on_another_server_that_this_one_has_not_loaded_is_kept_and_said"
+      ],
+      "reintroduces": "this instance goes on with the regions of the earlier drawing, which were not stored",
+      "tests": [
+        "backend/tests/unit/test_prb042_two_requests_on_one_copy.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:08:50",
+      "detected": true
+    },
+    "RC151_M10_criteria_give_their_time_to_the_table": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc151_prb045_the_page_goes_on_saying_that_the_table_is_outdated_until_it_is_made_again"
+      ],
+      "reintroduces": "after a corrected region is confirmed, the table from before it loses the mark \"Outdated\" (the defect of PRB-045)",
+      "tests": [
+        "backend/tests/unit/test_rc151_prb045_table_of_this_mask.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:09:08",
+      "detected": true
+    },
+    "RC151_M11_table_given_by_its_time_only": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc151_prb045_a_table_of_the_present_mask_is_not_made_twice_and_one_of_unknown_mask_is"
+      ],
+      "reintroduces": "a table that does not say which mask it was made of is given as the one of the present mask",
+      "tests": [
+        "backend/tests/unit/test_rc151_prb045_table_of_this_mask.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:09:30",
+      "detected": true
+    },
+    "RC151_M12_result_of_other_labels_served": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc151_prb045_the_result_of_the_criteria_is_kept_for_its_own_mask_and_labels"
+      ],
+      "reintroduces": "the result of the criteria computed with other labels is served as the one of these",
+      "tests": [
+        "backend/tests/unit/test_rc151_prb045_table_of_this_mask.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:09:50",
+      "detected": true
+    },
+    "RC147_M4_run_permit_checked_as_text": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc147_prb046_the_permit_of_an_ai_run_is_not_taken_for_an_attack"
+      ],
+      "reintroduces": "one permit of an AI run in a hundred is recorded as an attack, or refused in strict mode",
+      "tests": [
+        "backend/tests/unit/test_rc147_request_limits_validation_captcha.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:10:09",
+      "detected": true
+    },
+    "RC151_M13_classified_table_without_its_mask": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc151_prb045_a_table_of_the_present_mask_is_not_made_twice_and_one_of_unknown_mask_is",
+        "test_rc151_prb045_after_a_region_is_corrected_the_table_and_the_criteria_say_the_same"
+      ],
+      "reintroduces": "the table made with a classification does not say which mask it is of, and is made again each time",
+      "tests": [
+        "backend/tests/unit/test_rc151_prb045_table_of_this_mask.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:10:56",
+      "detected": true
+    },
+    "RC170_U1_drawing_not_paused": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 7,
+      "errors": 0,
+      "failing_tests": [
+        "rc170 prb042 from the request until the classified mask is loaded",
+        "rc170 prb042 a panel closed and opened again meanwhile starts no second classification: the pause would end with the first"
+      ],
+      "reintroduces": "what is drawn while the regions are classified is replaced with the rest, and the mask is shown as saved",
+      "tests": [
+        "frontend/src/components/LesionDashboard.prb042.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:11:47",
+      "detected": true
+    },
+    "RC170_U2_pause_never_ends": {
+      "exit": 1,
+      "failed": 4,
+      "passed": 5,
+      "errors": 0,
+      "failing_tests": [
+        "rc170 prb042 it ends when the classification fails too, and the reason of the server is shown",
+        "rc170 prb042 a segmentation saved again meanwhile is said in en",
+        "rc170 prb042 a segmentation saved again meanwhile is said in es",
+        "rc170 prb042 a segmentation saved again meanwhile is said in de"
+      ],
+      "reintroduces": "after a classification that failed nothing can be drawn any more",
+      "tests": [
+        "frontend/src/components/LesionDashboard.prb042.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:12:07",
+      "detected": true
+    },
+    "RC170_U3_another_segmentation_reloaded": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 8,
+      "errors": 0,
+      "failing_tests": [
+        "rc170 prb042 another segmentation opened meanwhile is not reloaded"
+      ],
+      "reintroduces": "a segmentation opened while another one is classified loses the strokes not saved yet",
+      "tests": [
+        "frontend/src/components/LesionDashboard.prb042.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:12:26",
+      "detected": true
+    },
+    "RC170_U4_stroke_while_paused": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 2,
+      "errors": 0,
+      "failing_tests": [
+        "rc170 prb042 a stroke, an undo and a redo change nothing while it is paused, and do again afterwards",
+        "rc170 prb042 a stroke refused leaves the mask as saved: nothing is announced as not saved"
+      ],
+      "reintroduces": "a stroke is painted on a mask that is about to be replaced",
+      "tests": [
+        "frontend/src/hooks/useSegmentationMask.prb042.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:12:37",
+      "detected": true
+    },
+    "RC170_U5_undo_and_redo_while_paused": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "rc170 prb042 a stroke, an undo and a redo change nothing while it is paused, and do again afterwards"
+      ],
+      "reintroduces": "an undo or a redo changes a mask that is about to be replaced",
+      "tests": [
+        "frontend/src/hooks/useSegmentationMask.prb042.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:12:47",
+      "detected": true
+    },
+    "RC170_U6_pause_not_said": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "rc170 prb042 the view says why, only for the open segmentation, and two can be paused at once"
+      ],
+      "reintroduces": "the brush does nothing and the view does not say why",
+      "tests": [
+        "frontend/src/hooks/useSegmentationMask.prb042.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:12:58",
+      "detected": true
+    },
+    "RC170_U7_second_classification_meanwhile": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 8,
+      "errors": 0,
+      "failing_tests": [
+        "rc170 prb042 a panel closed and opened again meanwhile starts no second classification: the pause would end with the first"
+      ],
+      "reintroduces": "from a panel closed and opened again a second classification starts, and the pause ends with the first",
+      "tests": [
+        "frontend/src/components/LesionDashboard.prb042.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:13:19",
+      "detected": true
+    },
+    "RC171_S1_reading_kept_by_its_number": {
+      "exit": 1,
+      "failed": 8,
+      "passed": 35,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_a_lesion_drawn_again_as_it_was_has_its_reading_again",
+        "test_rc171_a_reading_stored_with_its_number_only_is_never_put_on_a_lesion",
+        "test_rc171_a_reading_whose_lesion_changed_waits_and_is_not_put_on_another_lesion",
+        "test_rc171_after_a_lesion_is_drawn_the_reading_follows_its_lesion",
+        "test_rc171_one_lesion_read_again_does_not_silence_the_others",
+        "test_rc171_shown_with_the_numbers_of_the_table_and_counted_again",
+        "test_rc171_the_readings_that_wait_end_when_a_person_puts_them_aside",
+        "test_rc171_the_readings_that_wait_have_a_limit_and_the_oldest_go_to_the_history"
+      ],
+      "reintroduces": "after a lesion is drawn or erased, a reading is shown on the lesion that has its number now (the defect of PRB-043)",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:13:47",
+      "detected": true
+    },
+    "RC171_S2_reading_for_another_table_stored": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 42,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_a_reading_for_a_table_of_other_lesions_is_refused"
+      ],
+      "reintroduces": "a reading entered on a table of other lesions is stored on whatever lesion has that number",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:14:06",
+      "detected": true
+    },
+    "RC171_S3_number_without_lesion": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 42,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_a_reading_for_a_table_of_other_lesions_is_refused"
+      ],
+      "reintroduces": "a number that is no lesion is not refused as such",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:14:25",
+      "detected": true
+    },
+    "RC171_S4_everything_signed_again": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 42,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_only_what_changes_is_signed_by_who_changes_it"
+      ],
+      "reintroduces": "a reading that nobody changed is signed by whoever changed another one",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:14:47",
+      "detected": true
+    },
+    "RC171_S5_replaced_without_trace": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 40,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_a_field_that_is_not_given_is_not_changed_and_one_given_empty_is_withdrawn",
+        "test_rc171_only_what_changes_is_signed_by_who_changes_it",
+        "test_rc171_what_is_stored_says_which_lesion_who_and_what_was_before"
+      ],
+      "reintroduces": "the reading that a new one replaces disappears",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:15:07",
+      "detected": true
+    },
+    "RC171_S6_reading_one_lesion_ends_the_others": {
+      "exit": 1,
+      "failed": 4,
+      "passed": 39,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_a_lesion_drawn_again_as_it_was_has_its_reading_again",
+        "test_rc171_a_reading_whose_lesion_changed_waits_and_is_not_put_on_another_lesion",
+        "test_rc171_one_lesion_read_again_does_not_silence_the_others",
+        "test_rc171_the_readings_that_wait_have_a_limit_and_the_oldest_go_to_the_history"
+      ],
+      "reintroduces": "reading one lesion again silences the notice of the other lesions that changed",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:15:30",
+      "detected": true
+    },
+    "RC171_S7_shown_on_an_older_table": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 41,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_after_a_lesion_is_drawn_the_reading_follows_its_lesion",
+        "test_rc171_nothing_is_shown_while_the_table_is_of_other_lesions"
+      ],
+      "reintroduces": "readings are numbered for the present lesions while the table on screen still numbers the earlier ones",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:15:52",
+      "detected": true
+    },
+    "RC171_S8_opened_with_the_stored_numbers": {
+      "exit": 1,
+      "failed": 4,
+      "passed": 39,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_a_lesion_drawn_again_as_it_was_has_its_reading_again",
+        "test_rc171_after_a_lesion_is_drawn_the_reading_follows_its_lesion",
+        "test_rc171_one_lesion_read_again_does_not_silence_the_others",
+        "test_rc171_what_is_stored_says_which_lesion_who_and_what_was_before"
+      ],
+      "reintroduces": "a segmentation is opened with the readings on their earlier numbers, and with their history",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:16:11",
+      "detected": true
+    },
+    "RC171_S9_classified_without_the_readings": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 40,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_a_lesion_drawn_again_as_it_was_has_its_reading_again",
+        "test_rc171_after_a_lesion_is_drawn_the_reading_follows_its_lesion",
+        "test_rc171_one_lesion_read_again_does_not_silence_the_others"
+      ],
+      "reintroduces": "after a classification the page is not told which number each reading has now",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:16:30",
+      "detected": true
+    },
+    "RC171_S10_counts_what_is_not_shown": {
+      "exit": 1,
+      "failed": 4,
+      "passed": 39,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_after_a_lesion_is_drawn_the_reading_follows_its_lesion",
+        "test_rc171_nothing_is_shown_while_the_table_is_of_other_lesions",
+        "test_rc171_shown_with_the_numbers_of_the_table_and_counted_again",
+        "test_rc171_the_metadata_of_an_answer_carries_no_history_and_the_stored_one_is_not_touched"
+      ],
+      "reintroduces": "a reading that is not shown on any lesion still counts in the summary",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:16:47",
+      "detected": true
+    },
+    "RC171_S11_numbered_otherwise": {
+      "exit": 1,
+      "failed": 10,
+      "passed": 33,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_a_lesion_is_the_same_only_with_the_same_voxels",
+        "test_rc171_a_reading_whose_lesion_changed_waits_and_is_not_put_on_another_lesion",
+        "test_rc171_shown_with_the_numbers_of_the_table_and_counted_again",
+        "test_rc171_the_lesions_are_numbered_as_the_table_of_every_classification[C-geometric]",
+        "test_rc171_the_lesions_are_numbered_as_the_table_of_every_classification[C-parcellation]",
+        "test_rc171_the_lesions_are_numbered_as_the_table_of_every_classification[C-zones]",
+        "test_rc171_the_lesions_are_numbered_as_the_table_of_every_classification[F-geometric]",
+        "test_rc171_the_lesions_are_numbered_as_the_table_of_every_classification[F-parcellation]",
+        "test_rc171_the_lesions_are_numbered_as_the_table_of_every_classification[F-zones]",
+        "test_rc171_the_readings_that_wait_end_when_a_person_puts_them_aside"
+      ],
+      "reintroduces": "the lesions are not numbered as the table on screen numbers them",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:17:04",
+      "detected": true
+    },
+    "RC171_S12_assistant_not_told": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 42,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_the_assistant_is_told_of_the_readings_that_are_not_counted[2]"
+      ],
+      "reintroduces": "the assistant says that no reading is recorded when there are some that are not counted",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:17:23",
+      "detected": true
+    },
+    "RC171_S13_put_aside_without_trace": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 41,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_one_lesion_read_again_does_not_silence_the_others",
+        "test_rc171_the_readings_that_wait_end_when_a_person_puts_them_aside"
+      ],
+      "reintroduces": "the readings that a person puts aside disappear, with no record of who did it",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:17:42",
+      "detected": true
+    },
+    "RC171_S14_waiting_not_answered": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 41,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc171_a_lesion_drawn_again_as_it_was_has_its_reading_again",
+        "test_rc171_one_lesion_read_again_does_not_silence_the_others"
+      ],
+      "reintroduces": "after a reading is stored the page is told that none waits",
+      "tests": [
+        "backend/tests/unit/test_rc171_lesion_readings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:18:02",
+      "detected": true
+    },
+    "RC171_U1_every_reading_sent": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 13,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 only what the reader changed is sent, with the lesions of the table on screen",
+        "rc171 a reading chosen while another one is being stored is stored too",
+        "rc171 a person puts them aside, with a click"
+      ],
+      "reintroduces": "every reading on screen is sent at each change, with values read earlier",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:18:19",
+      "detected": true
+    },
+    "RC171_U2_table_not_named": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 14,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 only what the reader changed is sent, with the lesions of the table on screen",
+        "rc171 the readings are drawn on the numbers the server gives, and one chosen a moment ago is stored before"
+      ],
+      "reintroduces": "the page does not say which lesions its table numbers",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:18:34",
+      "detected": true
+    },
+    "RC171_U3_earlier_numbers_after_a_classification": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 15,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 the readings are drawn on the numbers the server gives, and one chosen a moment ago is stored before"
+      ],
+      "reintroduces": "after a classification the readings stay on the numbers they had (the defect of PRB-043, on screen)",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:18:50",
+      "detected": true
+    },
+    "RC171_U4_chosen_before_a_classification_sent_after": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 15,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 the readings are drawn on the numbers the server gives, and one chosen a moment ago is stored before"
+      ],
+      "reintroduces": "a reading chosen right before a classification is sent for the lesions of the earlier table",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:19:05",
+      "detected": true
+    },
+    "RC171_U5_waiting_not_said": {
+      "exit": 1,
+      "failed": 5,
+      "passed": 11,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 readings whose lesion changed are said to be waiting, and are not counted",
+        "rc171 a table and a classification that are not there any more go from the panel",
+        "rc171 reading one lesion does not silence the notice of the others",
+        "rc171 a person puts them aside, with a click",
+        "rc171 not before the regions are classified: the ones that wait may be of lesions that are there"
+      ],
+      "reintroduces": "stored readings that are not shown are not mentioned",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:19:20",
+      "detected": true
+    },
+    "RC171_U6_refused_without_the_reason": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 15,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 a table of other lesions: the reading is refused aloud and undone"
+      ],
+      "reintroduces": "the reader is not told that the lesions changed, nor what to do",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:19:35",
+      "detected": true
+    },
+    "RC171_U7_chosen_meanwhile_lost": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 14,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 a reading chosen while another one is being stored is stored too",
+        "rc171 a table of other lesions: the reading is refused aloud and undone"
+      ],
+      "reintroduces": "a reading chosen while another one is being stored disappears without a word",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:19:49",
+      "detected": true
+    },
+    "RC171_U8_request_without_the_table": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 0,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 carries the lesions of the table and only the fields given",
+        "rc171 a table that does not say which lesions it numbers sends none, and the server refuses it"
+      ],
+      "reintroduces": "the request leaves out which lesions the table numbers (the server would refuse every reading)",
+      "tests": [
+        "frontend/src/api/segmentation.rc171.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:19:54",
+      "detected": true
+    },
+    "RC171_U9_two_numbers_for_a_lesion": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 14,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 the table with the drop-downs shows the number of the Lesion Table, the slice and the size",
+        "rc171 a lesion that is not in the Lesion Table has no number, and its slice can be opened"
+      ],
+      "reintroduces": "the table with the drop-downs numbers the lesions otherwise than the lesion table above it",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:20:09",
+      "detected": true
+    },
+    "RC171_U10_not_read_again_after_a_save": {
+      "exit": 1,
+      "failed": 4,
+      "passed": 6,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 a reading of a lesion that the save changed is not shown nor counted, and is said to wait",
+        "rc171 also when the panel was closed while it was saved",
+        "rc171 a reading stored while they were being read again stays",
+        "rc171 when they cannot be read again none is shown, and how many there are is said"
+      ],
+      "reintroduces": "the reading of a lesion changed by a save is still shown and counted",
+      "tests": [
+        "frontend/src/hooks/useSegmentationData.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:20:30",
+      "detected": true
+    },
+    "RC171_U11_earlier_answer_shown_over_a_new_reading": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 a reading stored while they were being read again stays"
+      ],
+      "reintroduces": "a reading stored while they were being read again disappears from the screen",
+      "tests": [
+        "frontend/src/hooks/useSegmentationData.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:20:47",
+      "detected": true
+    },
+    "RC171_U12_outdated_mark_removed_by_a_reading": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 7,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 storing a reading does not remove it",
+        "rc171 an analysis asked for before a save is of the mask before it; a new one removes the mark"
+      ],
+      "reintroduces": "storing a reading says that a lesion table made before the last save is up to date",
+      "tests": [
+        "frontend/src/components/LesionDashboard.prb042.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:21:01",
+      "detected": true
+    },
+    "RC171_U13_chosen_on_a_table_about_to_go": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 14,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 nothing is chosen on a table that is about to be replaced",
+        "rc171 a person puts them aside, with a click"
+      ],
+      "reintroduces": "a reading can be chosen while the regions are classified, on numbers that are about to change",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:21:15",
+      "detected": true
+    },
+    "RC171_U14_waiting_silenced_by_a_reading": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 15,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 reading one lesion does not silence the notice of the others"
+      ],
+      "reintroduces": "after one lesion is read the page no longer says that others wait",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:21:30",
+      "detected": true
+    },
+    "RC171_U15_number_guessed": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 1,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 a lesion that is not in the Lesion Table, or could be two, has no number"
+      ],
+      "reintroduces": "a lesion that could be two is given the number of one of them",
+      "tests": [
+        "frontend/src/utils/lesionPairs.rc171.test.ts"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:21:40",
+      "detected": true
+    },
+    "RC171_U16_readings_put_on_the_table_on_screen": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 7,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 \"Discard and load\": every reading is on its own lesion, with the other table and the other labels",
+        "rc171 when what is stored about it cannot be read nothing is discarded, it is said, and it can be tried again",
+        "rc171 when its mask cannot be read nothing is discarded, it is said, and it can be tried again"
+      ],
+      "reintroduces": "after \"Discard and load\" the readings of the other version are put, by number, on the lesions of the table on screen",
+      "tests": [
+        "frontend/src/hooks/useSegmentationData.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:22:03",
+      "detected": true
+    },
+    "RC171_U17_other_version_with_the_earlier_labels": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 \"Discard and load\": every reading is on its own lesion, with the other table and the other labels"
+      ],
+      "reintroduces": "the other version is drawn with the names and colours of the one that was discarded",
+      "tests": [
+        "frontend/src/hooks/useSegmentationData.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:22:22",
+      "detected": true
+    },
+    "RC171_U18_discarded_before_the_other_is_read": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 when what is stored about it cannot be read nothing is discarded, it is said, and it can be tried again"
+      ],
+      "reintroduces": "the edits are lost although what is stored about the other version could not be read",
+      "tests": [
+        "frontend/src/hooks/useSegmentationData.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:22:41",
+      "detected": true
+    },
+    "RC171_U19_question_without_answer": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 when what is stored about it cannot be read nothing is discarded, it is said, and it can be tried again"
+      ],
+      "reintroduces": "after an attempt that failed, the buttons of the question about the two versions do nothing",
+      "tests": [
+        "frontend/src/hooks/useSegmentationData.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:23:01",
+      "detected": true
+    },
+    "RC171_U20_replaced_and_not_read_again": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 \"Replace the newer version with mine\": the table is outdated, and the readings and the labels are the stored ones"
+      ],
+      "reintroduces": "after \"Replace the newer version with mine\" the readings, the table and the labels on screen are the earlier ones",
+      "tests": [
+        "frontend/src/hooks/useSegmentationData.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:23:22",
+      "detected": true
+    },
+    "RC171_U21_unread_readings_shown": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 when they cannot be read again none is shown, and how many there are is said"
+      ],
+      "reintroduces": "when the readings cannot be read again after a save, the earlier ones go on being shown as valid",
+      "tests": [
+        "frontend/src/hooks/useSegmentationData.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:23:47",
+      "detected": true
+    },
+    "RC171_U22_table_left_on_screen": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 15,
+      "errors": 0,
+      "failing_tests": [
+        "rc171 a table and a classification that are not there any more go from the panel"
+      ],
+      "reintroduces": "a table that the stored version does not have stays on screen beside the rest",
+      "tests": [
+        "frontend/src/components/LesionDashboard.rc171.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:24:04",
+      "detected": true
+    },
+    "RC166_U9_notice_without_its_spanish_text": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 prb044 every key used in the code has its text in the three languages",
+        "rc166 prb044 the viewer says it in es"
+      ],
+      "reintroduces": "the notice of an unknown orientation is shown in English on a Spanish screen",
+      "tests": [
+        "frontend/src/i18n/usedKeys.prb044.test.ts",
+        "frontend/src/components/safetyNotices.prb044.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:24:28",
+      "detected": true
+    },
+    "RC166_U10_code_names_a_text_that_does_not_exist": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 prb044 every key used in the code has its text in the three languages"
+      ],
+      "reintroduces": "a text is added to the code without its three translations",
+      "tests": [
+        "frontend/src/i18n/usedKeys.prb044.test.ts",
+        "frontend/src/components/safetyNotices.prb044.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:24:54",
+      "detected": true
+    },
+    "RC166_U11_regions_in_english": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 prb044 the lesion card names the regions in the language of the screen",
+        "rc166 prb044 two regions in one component, and a name written by a person"
+      ],
+      "reintroduces": "the lesion card names the regions in English inside a Spanish or German sentence",
+      "tests": [
+        "frontend/src/i18n/usedKeys.prb044.test.ts",
+        "frontend/src/components/safetyNotices.prb044.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:25:21",
+      "detected": true
+    },
+    "RC166_U12_translation_loses_a_value": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 10,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 prb044 a translation keeps the values of the English text"
+      ],
+      "reintroduces": "a translation leaves out a number that the English text gives",
+      "tests": [
+        "frontend/src/i18n/usedKeys.prb044.test.ts",
+        "frontend/src/components/safetyNotices.prb044.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:25:48",
+      "detected": true
+    },
+    "RC166_U13_two_versions_notice_in_english": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "rc166 prb044 two versions of a drawing: what each button does is said in es",
+        "rc166 prb044 two versions of a drawing: what each button does is said in de"
+      ],
+      "reintroduces": "that discarding one's own drawing cannot be undone is said in English only",
+      "tests": [
+        "frontend/src/i18n/usedKeys.prb044.test.ts",
+        "frontend/src/components/safetyNotices.prb044.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:26:15",
+      "detected": true
+    }
+  },
+  "restored": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 139,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "summary": {
+    "mutations": 77,
+    "detected": 77,
+    "undetected": []
+  }
+}

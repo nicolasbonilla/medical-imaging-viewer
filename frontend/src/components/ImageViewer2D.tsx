@@ -23,6 +23,7 @@ import { QuickScreenBadge } from './QuickScreenBadge';
 import { VoxelValueOverlay } from './VoxelValueOverlay';
 import MeasurementOverlay from './MeasurementOverlay';
 import { SegmentationConflictDialog } from './SegmentationConflictDialog';
+import { DrawingPausedNotice } from './DrawingPausedNotice';
 import { ViewportSafetyOverlay } from './ViewportSafetyOverlay';
 import { FEATURES } from '@/config/features';
 import { labelUnderCursor } from '@/utils/labelUnderCursor';
@@ -126,7 +127,7 @@ function ImageViewer2D({ viewerControls, createSegmentationRef, patientName, pat
     segmentationCanvasMatplotlibRef.current?.refresh();
   }, []);
 
-  const { createSegmentation, paintStrokeMutation, isCreatingSegmentation, saveSegmentation, isSaving, saveStatus, segmentationMask } = useSegmentationData({
+  const { createSegmentation, paintStrokeMutation, isCreatingSegmentation, saveSegmentation, overwriteSegmentation, discardAndReload, isReadingOther, isSaving, saveStatus, segmentationMask } = useSegmentationData({
     onPaintComplete: handlePaintComplete,
   });
 
@@ -643,6 +644,7 @@ function ImageViewer2D({ viewerControls, createSegmentationRef, patientName, pat
                   {t('viewer.save', 'Save')}
                 </button>
               )}
+              <DrawingPausedNotice />
               {/* Save status indicator */}
               {saveStatus === 'saving' && (
                 <div className="flex items-center gap-1 bg-yellow-500 text-black px-2 py-1 rounded text-xs font-medium animate-pulse">
@@ -692,9 +694,9 @@ function ImageViewer2D({ viewerControls, createSegmentationRef, patientName, pat
       {/* A-2: reconcile a concurrent-save conflict without silently losing edits. */}
       <SegmentationConflictDialog
         conflict={segmentationMask.state.conflict}
-        busy={segmentationMask.state.isSaving || segmentationMask.state.isLoading}
-        onOverwrite={() => { void segmentationMask.overwriteSave(); }}
-        onDiscardReload={() => { void segmentationMask.discardAndReload(); }}
+        busy={segmentationMask.state.isSaving || segmentationMask.state.isLoading || isReadingOther}
+        onOverwrite={() => { void overwriteSegmentation(); }}
+        onDiscardReload={() => { void discardAndReload(); }}
         onDismiss={segmentationMask.dismissConflict}
       />
 

@@ -312,7 +312,7 @@ class SegmentationMetadata(BaseModel):
         description=(
             "Cached MAGNIMS analysis results (McDonald 2024). Keys: "
             "'lesion_analysis', 'dis_assessment', 'classification', "
-            "'zone_map_seg_id', 'analysis_mask_modified_at', "
+            "'zone_map_seg_id', 'analysis_mask_modified_at' and 'analysis_mask_sha256' (the mask 'lesion_analysis' is of), "
             "'lesion_annotations', 'cvs_summary', 'prl_summary'."
         )
     )

@@ -42,6 +42,7 @@ from app.services import longitudinal_candidate_safety as lcs
 from app.services import quality_gate as qg
 # PRB-003 (RC-070): DIS only on a segmentation a clinician confirmed for its current mask.
 from app.services import dis_review_gate as dis_gate
+from app.services import lesion_readings
 from app.core.config import get_settings
 from app.utils import load_nifti_from_bytes
 
@@ -237,10 +238,12 @@ async def _visit_check(spec_tp1, spec_tp2, source_tp1, source_tp2) -> dict:
     return check
 
 
-def _stored_review(segmentation_service, tp1_id, tp2_id):
+def _stored_review(segmentation_service, tp1_id, tp2_id, entry=None):
     """Review of PR #63: the reader decisions stored for this pair, or None when none were recorded.
-    Raises when they cannot be read — the caller reports it instead of showing 'awaiting review'."""
-    entry = segmentation_service.get_loaded(tp2_id)
+    Raises when they cannot be read — the caller reports it instead of showing 'awaiting review'.
+    `entry`: the copy the caller is about to write (read again here, it could be another one)."""
+    if entry is None:                                    # RC-170: with the decisions recorded through another instance
+        entry = segmentation_service.get_current(tp2_id)
     if entry is None:
         raise RuntimeError("follow-up segmentation not loaded")
     analysis = getattr(entry["metadata"], "analysis_data", None) or {}
@@ -530,8 +533,12 @@ async def get_lesion_analysis(
         mask_mod = metadata.modified_at.isoformat()
         # PRB-003 (review of PR #68, finding 3): the regions of the lesions are candidates until a radiologist
         # confirmed the classified segmentation — every response says which.
-        region_status = dis_gate.region_status(dis_gate.review_state(metadata, masks_3d))
-        if cached.get("analysis_mask_modified_at") == mask_mod and "lesion_analysis" in cached:
+        state = dis_gate.review_state(metadata, masks_3d)
+        region_status = dis_gate.region_status(state)
+        # PRB-045 (RC-151): a table made of THIS mask. The time alone is not enough: the result of the criteria, stored
+        # after a region was corrected by hand, gave the table from before the correction the time of the new mask.
+        if (cached.get("analysis_mask_modified_at") == mask_mod and "lesion_analysis" in cached
+                and cached.get("analysis_mask_sha256") == state["current_mask_sha256"]):
             logger.info("Returning cached lesion analysis for %s", segmentation_id)
             result = dict(cached["lesion_analysis"])
             result["segmentation_id"] = segmentation_id
@@ -565,15 +572,20 @@ async def get_lesion_analysis(
         result = analyze_lesions(masks_3d, voxel_spacing, label_map)
         result["segmentation_id"] = segmentation_id
 
-        # Persist analysis result in metadata (the region status is computed per response, never stored)
-        metadata.analysis_data = {
-            **cached,
-            "lesion_analysis": result,
-            "analysis_mask_modified_at": mask_mod,
-        }
-        # RC-151 (PRB-036 F2): the analysis is stored in the metadata only — the mask object is never uploaded
-        # again (that advanced its version and refused the clinician's next save with 409).
-        segmentation_service.persist_analysis(segmentation_id, ("lesion_analysis", "analysis_mask_modified_at"))
+        # Persist analysis result in metadata (the region status is computed per response, never stored). RC-170
+        # (PRB-042): beside what the copy holds NOW. The entries as they were before the image was read (`cached`) lack a
+        # reading recorded during that wait: put back, they made it look withdrawn, and the next save erased it.
+        if segmentation_service.still_holds(segmentation_id, seg_data):
+            metadata.analysis_data = {
+                **(metadata.analysis_data or {}),
+                "lesion_analysis": result,
+                "analysis_mask_modified_at": mask_mod,
+                "analysis_mask_sha256": state["current_mask_sha256"],
+            }
+            # RC-151 (PRB-036 F2): the analysis is stored in the metadata only — the mask object is never uploaded
+            # again (that advanced its version and refused the clinician's next save with 409).
+            segmentation_service.persist_analysis(
+                segmentation_id, ("lesion_analysis", "analysis_mask_modified_at", "analysis_mask_sha256"))
         result = {**result, "region_status": region_status}
 
         logger.info("Lesion analysis completed and cached", extra={
@@ -735,9 +747,7 @@ async def assess_dis(segmentation_id, segmentation_service, storage_service,
     # Stale check — return the cached result if the mask hasn't changed and it was evaluated (a block
     # stored before PRB-003, or a "not evaluated" one, is never served as a result).
     cached = metadata.analysis_data or {}
-    mask_mod = metadata.modified_at.isoformat()
     if (not any_external
-            and cached.get("analysis_mask_modified_at") == mask_mod
             and dis_gate.is_evaluated(cached.get("dis_assessment"))
             # RC-133 (review of the papers-in-app change, finding 2): a result stored before the 3-mm size rule is
             # recomputed, never served — it may count components under 3 mm
@@ -745,7 +755,10 @@ async def assess_dis(segmentation_id, segmentation_service, storage_service,
             # PRB-040 (RC-169): nor a result of another judgement of the same mask, or of none (every lesion counted)
             and dis_gate.same_judgement(cached.get("dis_assessment"), state)
             and (cached["dis_assessment"].get("segmentation_review") or {}).get("current_mask_sha256")
-            == state["current_mask_sha256"]):
+            == state["current_mask_sha256"]
+            # PRB-045: and of these labels; by its own record, never by the time of the lesion table
+            and (cached["dis_assessment"].get("segmentation_review") or {}).get("current_labels_sha256")
+            == state["current_labels_sha256"]):
         logger.info("Returning cached DIS assessment for %s", segmentation_id)
         result = dict(cached["dis_assessment"])
         result["segmentation_id"] = segmentation_id
@@ -782,16 +795,16 @@ async def assess_dis(segmentation_id, segmentation_service, storage_service,
     # Only persist the brain-only (unparameterized) assessment to the cache;
     # a result that folds in external evidence must not become the cached one.
     now_entry = segmentation_service.get_loaded(segmentation_id)
-    still_stored = now_entry is not None and dis_gate.SegmentationService.mask_sha256(
+    still_stored = now_entry is seg_data and dis_gate.SegmentationService.mask_sha256(
         now_entry["masks_3d"]) == state["current_mask_sha256"]
     if store and not any_external and still_stored:
         metadata.analysis_data = {
-            **cached,
+            **(metadata.analysis_data or {}),      # RC-170: what the copy holds now, as in the lesion analysis
             "dis_assessment": result,
-            "analysis_mask_modified_at": mask_mod,
         }
-        # RC-151 (PRB-036 F2): metadata only, never the mask object again.
-        segmentation_service.persist_analysis(segmentation_id, ("dis_assessment", "analysis_mask_modified_at"))
+        # RC-151 (PRB-036 F2): metadata only, never the mask object again. PRB-045: and never the time or the digest of the
+        # mask of the lesion table, which this result did not make.
+        segmentation_service.persist_analysis(segmentation_id, ("dis_assessment",))
 
     logger.info("DIS assessment completed", extra={
         "segmentation_id": segmentation_id,
@@ -1165,7 +1178,7 @@ async def review_longitudinal_candidates(
 
     metadata = entry_tp2["metadata"]
     try:
-        record = _stored_review(segmentation_service, tp1_id, tp2_id)
+        record = _stored_review(segmentation_service, tp1_id, tp2_id, entry_tp2)
     except Exception as e:  # noqa: BLE001 — never overwrite decisions that could not be read
         raise HTTPException(status_code=500, detail=(
             "The decisions already recorded for this pair could not be read; nothing was recorded. "
@@ -1329,32 +1342,6 @@ async def detect_slowly_expanding_lesions(
 LESION_MARKER_STATUSES = (None, "positive", "negative", "indeterminate")
 
 
-def summarize_cvs_readings(annotations: list) -> dict:
-    """Count a clinician's central-vein-sign (CVS) readings (CAPA-008).
-
-    Reports counts only; it never states that a criterion is met for a patient.
-    McDonald 2024 CVS rule: ">=6 white matter lesions with CVS; or in cases with <10 white
-    matter lesions, lesions with CVS outnumbering lesions without CVS" (Montalban et al.,
-    Lancet Neurology 2025, as quoted by Solomon et al., Neurology 2026; ECTRIMS 2025 deck
-    slide 35: "select 6, or >50% if the number of lesions is <10").
-    - `meets_select6`: at least 6 lesions read CVS-positive.
-    - `cvs_majority`: CVS-positive readings outnumber CVS-negative ones — counts toward the
-      rule only when the scan has fewer than 10 white matter lesions, which the physician
-      judges; the device does not combine the two.
-    The former "40% rule" is withdrawn: it is an earlier research proposal (Cagol et al. 2024:
-    "previously proposed 40% CVS rule"), not part of McDonald 2024.
-    """
-    evaluated = [a for a in annotations if a.get("cvs_status") in ("positive", "negative")]
-    positive = sum(1 for a in evaluated if a.get("cvs_status") == "positive")
-    negative = len(evaluated) - positive
-    return {
-        "total_evaluated": len(evaluated),
-        "cvs_positive": positive,
-        "cvs_negative": negative,
-        "meets_select6": positive >= 6,
-        "cvs_majority": positive > negative,
-    }
-
 @router.post("/{segmentation_id}/lesion-annotations")
 async def annotate_lesions(
     segmentation_id: str,
@@ -1377,11 +1364,20 @@ async def annotate_lesions(
     - a status other than positive / negative / indeterminate / null is refused (400);
     - the former "40% rule" is withdrawn: it is not part of McDonald 2024.
 
-    Body: { annotations: [{ lesion_id, cvs_status, prl_status, notes }] }
+    PRB-043 (RC-171, REQ-SAFE-088):
+    - a reading is stored with the lesion it was made on, not with its number only. The page says which lesions its
+      table numbers (`lesion_footprint_sha256`, given by the region classification); 409 when they are not the ones of
+      the stored mask, because the same number would then be another lesion;
+    - a field that is not sent is not changed, and what is not changed stays signed by whoever read it;
+    - a reading whose lesion is no longer in the drawing waits: it is not shown or counted, and the answer says how many
+      there are, until a person puts them aside (`put_aside_waiting`), who is recorded with them in the history.
+
+    Body: { lesion_footprint_sha256, annotations: [{ lesion_id, cvs_status, prl_status, notes }], put_aside_waiting }
     """
     try:
         annotations = body.get("annotations", [])
-        if not annotations:
+        put_aside = body.get("put_aside_waiting") is True
+        if not annotations and not put_aside:
             raise HTTPException(status_code=400, detail="No annotations provided")
         for ann in annotations:
             if not isinstance(ann, dict) or not isinstance(ann.get("lesion_id"), int) \
@@ -1399,49 +1395,36 @@ async def annotate_lesions(
             raise HTTPException(status_code=404, detail=f"Segmentation {segmentation_id} not found")
         metadata = seg_data["metadata"]
 
-        from datetime import datetime
+        # RC-171: the numbers of the page's table are numbers of these lesions, or nothing is stored
+        shown = str(body.get("lesion_footprint_sha256") or "").strip().lower()
+        if shown != dis_gate.footprint_sha256(seg_data["masks_3d"]):
+            raise HTTPException(status_code=409, detail=(
+                "The lesions of this table are not the ones of the stored segmentation (it changed after its regions "
+                "were classified, or this page is an earlier version). Nothing was saved. Reload the page, classify the "
+                "regions again, then enter the reading."))
+        present = lesion_readings.lesions(seg_data["masks_3d"])
+        if any(not 1 <= ann["lesion_id"] <= len(present) for ann in annotations):
+            raise HTTPException(status_code=400, detail="There is no lesion with that number. Nothing was saved.")
 
-        # Merge annotations with existing ones
-        existing = (metadata.analysis_data or {}).get("lesion_annotations", [])
-        existing_map = {a.get("lesion_id"): a for a in existing if isinstance(a, dict)}
-
-        for ann in annotations:
-            lesion_id = ann["lesion_id"]
-            existing_map[lesion_id] = {
-                "lesion_id": lesion_id,
-                "cvs_status": ann.get("cvs_status"),
-                "prl_status": ann.get("prl_status"),
-                # CAPA-008: provenance is the authenticated reader, not a client-supplied label.
-                "annotated_by": current_user.id,
-                "annotated_at": datetime.utcnow().isoformat(),
-                "notes": ann.get("notes"),
-            }
-
-        merged_annotations = list(existing_map.values())
-
-        cvs_summary = summarize_cvs_readings(merged_annotations)
-
-        # PRL summary: counts of the clinician's readings. ">=1 PRL" is supportive evidence in
-        # McDonald 2024 only in the specific situation the criteria define.
-        prl_evaluated = [a for a in merged_annotations if a.get("prl_status") in ("positive", "negative")]
-        prl_positive = sum(1 for a in prl_evaluated if a.get("prl_status") == "positive")
-        prl_summary = {
-            "total_evaluated": len(prl_evaluated),
-            "prl_positive": prl_positive,
-            "meets_criteria": prl_positive >= 1,
-        }
-
-        # Persist in analysis_data
+        # CAPA-008: the reader is the authenticated user, not a client-supplied label.
+        analysis = metadata.analysis_data or {}
+        readings, waiting, ended = lesion_readings.record(
+            analysis.get("lesion_annotations"), annotations, present, current_user.id, datetime.utcnow().isoformat(),
+            put_aside=put_aside)
+        cvs_summary = lesion_readings.summarize_cvs(readings)
+        prl_summary = lesion_readings.summarize_prl(readings)
         metadata.analysis_data = {
-            **(metadata.analysis_data or {}),
-            "lesion_annotations": merged_annotations,
+            **analysis,
+            "lesion_annotations": [*readings, *waiting],
+            "lesion_annotations_history": lesion_readings.capped(
+                [*(analysis.get("lesion_annotations_history") or []), *ended]),
             "cvs_summary": cvs_summary,
             "prl_summary": prl_summary,
         }
         # RC-151 (PRB-036 F2): the readings are metadata — the mask object is never uploaded again; a reading that
-        # was not stored is reported, never answered as saved.
-        if segmentation_service.persist_analysis(
-                segmentation_id, ("lesion_annotations", "cvs_summary", "prl_summary")) != "firestore":
+        # was not stored is reported, never answered as saved. RC-170: nor is another session's reading replaced.
+        if segmentation_service.persist_analysis(segmentation_id, (
+                "lesion_annotations", "lesion_annotations_history", "cvs_summary", "prl_summary")) != "firestore":
             segmentation_service.discard_cached(segmentation_id)
             raise HTTPException(status_code=503, detail=(
                 "The lesion readings could not be saved (the stored segmentation could not be updated, or it "
@@ -1449,14 +1432,16 @@ async def annotate_lesions(
 
         logger.info("Lesion annotations saved", extra={
             "segmentation_id": segmentation_id,
-            "annotations_count": len(merged_annotations),
+            "annotations_count": len(readings),
             "cvs_positive": cvs_summary["cvs_positive"],
-            "prl_positive": prl_positive,
+            "prl_positive": prl_summary["prl_positive"],
         })
 
         return {
             "segmentation_id": segmentation_id,
-            "annotations_count": len(merged_annotations),
+            "annotations_count": len(readings),
+            "lesion_annotations": readings,
+            "readings_waiting": len(waiting),
             "cvs_summary": cvs_summary,
             "prl_summary": prl_summary,
         }

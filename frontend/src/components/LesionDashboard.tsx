@@ -41,19 +41,23 @@ import {
   type DISGeometricRegion,
   type DISCountableLesion,
   type LesionInfo,
+  type ClassifiedLesion,
   type RegionClassificationResult,
   type RemovedSmallComponents,
   type ClassificationMethod,
   type LesionAnnotation,
+  type SegmentationAnalysisData,
   type CVSSummary,
   type PRLSummary,
   isDisEvaluated,
 } from '@/types';
 import { AutomaticMarkingNotice } from './AutomaticMarkingNotice';
 import { regionEvidence, REGION_ABBREV } from '../utils/regionEvidence';
+import { regionText } from '../utils/regionText';
+import { rowsOfLesionTable } from '../utils/lesionPairs';
 import { FEATURES } from '../config/features';
 import { fetchWithSession } from '../services/session';
-import { requestDicomSeg } from '../utils/serverError';
+import { messageFromRequestError, requestDicomSeg } from '../utils/serverError';
 import { REGION_DOT_CLASSES, REGION_TEXT_CLASSES } from '@/utils/regionColors';
 
 // CP-SLICE-THICKNESS-001 (DRAFT, RC-058): only reachable through the flag, loaded lazily so that
@@ -253,7 +257,7 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   // can count are counted, and which lesions he judged typical — or that none is, or that no lesion can count.
   const judgedText = useCallback(
     (region: string, typical: ReadonlyArray<DISCountableLesion>, counted: number, count: number) => {
-      const v = { region, n: counted, count, lesions: typical.map(lesionText).join(', ') };
+      const v = { region: regionText(t, region), n: counted, count, lesions: typical.map(lesionText).join(', ') };
       if (count === 0) return fill(t('disReview.judgedNothing', { defaultValue: '{{region}}: no lesion that can count', ...v }), v);
       return typical.length > 0
         ? fill(t('disReview.judgedTypical', { defaultValue: '{{region}} ({{n}} of {{count}} that can count): {{lesions}}', ...v }), v)
@@ -262,19 +266,19 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   // Third review of PR #68 (m-1): every list names a lesion as the lesion table does (its number and the slice its row
   // opens); a component below the lesion-size floor, which the table leaves out, is a "small component".
   const geometricText = useCallback((g: DISGeometricRegion) => {
-    const v = { n: g.lesion, slice: g.slice + 1, voxels: g.voxels, region: g.region_name };
+    const v = { n: g.lesion, slice: g.slice + 1, voxels: g.voxels, region: regionText(t, g.region_name) };
     return g.small_component
       ? fill(t('disReview.geometricSmallComponentItem', { defaultValue: 'Small component ({{voxels}} voxels, slice {{slice}}): {{region}}', ...v }), v)
       : fill(t('disReview.geometricRegionItem', { defaultValue: 'Lesion {{n}} (slice {{slice}}, {{voxels}} voxels): {{region}}', ...v }), v);
   }, [t]);
   const correctionText = useCallback((c: DISRegionCorrection) => {
-    const v = { n: c.lesion, slice: c.slice + 1, voxels: c.voxels, from: c.classified_region_name, to: c.current_region_name };
+    const v = { n: c.lesion, slice: c.slice + 1, voxels: c.voxels, from: regionText(t, c.classified_region_name), to: regionText(t, c.current_region_name) };
     return c.small_component
       ? fill(t('disReview.smallComponentCorrection', { defaultValue: 'Small component ({{voxels}} voxels, slice {{slice}}): {{from}} → {{to}}', ...v }), v)
       : fill(t('disReview.correctionItem', { defaultValue: 'Lesion {{n}} (slice {{slice}}, {{voxels}} voxels): {{from}} → {{to}}', ...v }), v);
   }, [t]);
   const partText = useCallback((p: DISLesionPart) => {
-    const v = { n: p.lesion, slice: p.slice + 1, voxels: p.voxels, label: p.label_name };
+    const v = { n: p.lesion, slice: p.slice + 1, voxels: p.voxels, label: regionText(t, p.label_name) };
     return p.small_component
       ? fill(t('disReview.smallComponentPart', { defaultValue: 'Small component ({{voxels}} voxels, slice {{slice}}): {{label}}', ...v }), v)
       : fill(t('disReview.lesionPart', { defaultValue: 'Lesion {{n}} (slice {{slice}}, {{voxels}} voxels): {{label}}', ...v }), v);
@@ -282,6 +286,10 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   const [classification, setClassification] = useState<RegionClassificationResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isClassifying, setIsClassifying] = useState(false);
+  // RC-170 (PRB-042): also a classification asked for before this panel was closed and opened again. A second one ended
+  // the pause of the drawing while the first still ran.
+  const classifiedNow = useSegmentationStore((s) => s.drawingPausedOn.includes(segmentationId));
+  const classifying = isClassifying || classifiedNow;
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [highlightedLesion, setHighlightedLesion] = useState<number | null>(null);
@@ -293,9 +301,13 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   // RC-160 (PRB-037 item 15): the CVS / PRL readings as last stored, and as chosen now (read when the save runs). A save
   // that fails puts the drop-downs back to the stored values and says so — it failed silently, the drop-down kept
   // showing a reading that was never recorded.
+  // RC-171 (PRB-043): what is chosen here and not stored yet is kept apart, for the lesions of the table it was chosen
+  // on: only that is sent (every reading was, and all were then signed by whoever changed one).
   const storedAnnotationsRef = useRef<Record<number, Partial<LesionAnnotation>>>({});
   const chosenAnnotationsRef = useRef<Record<number, Partial<LesionAnnotation>>>({});
+  const chosenOnLesionsRef = useRef<string | undefined>(undefined);
   const [annotationError, setAnnotationError] = useState<string | null>(null);
+  const [readingsWaiting, setReadingsWaiting] = useState(0);
   // McDonald 2024 external evidence the brain MRI can't supply (spinal cord /
   // optic nerve) + supportive specificity markers. A checked box = present (true);
   // unchecked = not provided. Changing it re-queries the DIS endpoint.
@@ -380,6 +392,24 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     [disEvidence, applyDisEvidence],
   );
 
+  const drawReadings = useCallback(() => {
+    const shown = { ...storedAnnotationsRef.current };
+    for (const [id, chosen] of Object.entries(chosenAnnotationsRef.current)) {
+      shown[Number(id)] = { ...shown[Number(id)], ...chosen };
+    }
+    setLesionAnnotations(shown);
+  }, []);
+
+  /** RC-171: the readings the server says are stored, with the numbers of the table on screen. */
+  const showStoredReadings = useCallback((from: Pick<SegmentationAnalysisData,
+    'lesion_annotations' | 'cvs_summary' | 'prl_summary' | 'readings_waiting'>) => {
+    storedAnnotationsRef.current = Object.fromEntries((from.lesion_annotations ?? []).map((a) => [a.lesion_id, a]));
+    setCvsSummary(from.cvs_summary ?? null);
+    setPrlSummary(from.prl_summary ?? null);
+    setReadingsWaiting(from.readings_waiting ?? 0);
+    drawReadings();
+  }, [drawReadings]);
+
   // Auto-populate from persisted analysis_data
   useEffect(() => {
     // Review of PR #69, M1: only the data of THIS dashboard's segmentation — never the open segmentation of another.
@@ -391,26 +421,16 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
       setDis(null);
       setClassification(null);
       setExpanded(false);
+      showStoredReadings({});
       return;
     }
-    if (cached.lesion_analysis) {
-      setAnalysis(cached.lesion_analysis);
-      setExpanded(true);
-    }
+    // RC-171: as a whole. Readings numbered by one classification, beside the table of another, are on other lesions.
+    setAnalysis(cached.lesion_analysis ?? null);
+    if (cached.lesion_analysis) setExpanded(true);
     // PRB-003 (RC-070): a DIS block stored in the metadata is never shown (see the effect below).
-    if (cached.classification) setClassification(cached.classification);
-    if (cached.lesion_annotations) {
-      const map: Record<number, Partial<LesionAnnotation>> = {};
-      for (const ann of cached.lesion_annotations) {
-        map[ann.lesion_id] = ann;
-      }
-      setLesionAnnotations(map);
-      storedAnnotationsRef.current = map;   // RC-160
-      chosenAnnotationsRef.current = map;
-    }
-    if (cached.cvs_summary) setCvsSummary(cached.cvs_summary);
-    if (cached.prl_summary) setPrlSummary(cached.prl_summary);
-  }, [segmentationId, currentSegmentation?.segmentation_id, currentSegmentation?.metadata?.analysis_data]);
+    setClassification(cached.classification ?? null);
+    showStoredReadings(cached);
+  }, [segmentationId, currentSegmentation?.segmentation_id, currentSegmentation?.metadata?.analysis_data, showStoredReadings]);
 
   // PRB-003 (RC-070): read the DIS state from the gated route whenever a segmentation with stored analysis is
   // opened or its mask is saved again (modified_at) — never from the stored metadata.
@@ -430,13 +450,6 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     const stored = useSegmentationStore.getState().currentSegmentation?.metadata?.analysis_data;
     if (stored?.lesion_analysis || stored?.classification) void refreshDis();
   }, [segmentationId, modifiedAt, refreshDis]);
-
-  // After a save (or a discard) the DIS state is read again: saving a changed mask voids a confirmation.
-  const hadUnsavedChanges = useRef(hasUnsavedMaskChanges);
-  useEffect(() => {
-    if (isOpen && hadUnsavedChanges.current && !hasUnsavedMaskChanges && dis) void refreshDis();
-    hadUnsavedChanges.current = hasUnsavedMaskChanges;
-  }, [isOpen, hasUnsavedMaskChanges, dis, refreshDis]);
 
   // RC-047 / RC-071: after the mask changed on the server (region classification), re-read the review
   // records so the AI draft banner and the store never show a confirmation the server has voided.
@@ -462,6 +475,14 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
       console.error('[LesionDashboard] review records could not be re-read:', e);
     }
   }, [segmentationId]);
+
+  // After a save (or a discard) the DIS state is read again: saving a changed mask voids a confirmation. (The readings,
+  // the classification and the table: `useSegmentationData`, also with this panel closed; RC-171.)
+  const hadUnsavedChanges = useRef(hasUnsavedMaskChanges);
+  useEffect(() => {
+    if (isOpen && hadUnsavedChanges.current && !hasUnsavedMaskChanges && dis) void refreshDis();
+    hadUnsavedChanges.current = hasUnsavedMaskChanges;
+  }, [isOpen, hasUnsavedMaskChanges, dis, refreshDis]);
 
   // Capture finding F09 (release 2026-10-25): the region classification removes lesion components below the minimum
   // lesion size from the mask; the classification card, the DIS card and the confirm dialog say how many and why.
@@ -595,8 +616,13 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   const outdatedByUnsavedEdits = !!analysis && isOpen && hasUnsavedMaskChanges;
   const isAnalysisStale = savedAfterAnalysis || outdatedByUnsavedEdits;
 
-  // Helper: patch Zustand currentSegmentation with updated analysis_data
-  const patchAnalysisData = useCallback((patch: Record<string, unknown>) => {
+  // Helper: patch Zustand currentSegmentation with updated analysis_data. RC-171: the time of the analysed mask goes with a
+  // new analysis only, and is the one the mask had when it was asked for (a stored reading removed the "Outdated" mark).
+  const openMaskTime = useCallback(() => {
+    const cur = useSegmentationStore.getState().currentSegmentation;
+    return cur?.segmentation_id === segmentationId ? cur.metadata?.modified_at : undefined;
+  }, [segmentationId]);
+  const patchAnalysisData = useCallback((patch: Record<string, unknown>, analysedMaskTime?: string) => {
     const store = useSegmentationStore.getState();
     const cur = store.currentSegmentation;
     // Review of PR #69, M1: never write this dashboard's results into another (open) segmentation.
@@ -608,41 +634,84 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
         analysis_data: {
           ...(cur.metadata?.analysis_data || {}),
           ...patch,
-          analysis_mask_modified_at: cur.metadata.modified_at,
+          ...(patch.lesion_analysis ? { analysis_mask_modified_at: analysedMaskTime } : {}),
         },
       },
     });
-  }, []);
+  }, [segmentationId]);
 
   const handleAnalyze = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
+      const maskTime = openMaskTime();
       const [analysisResult] = await Promise.all([
         segmentationAPI.analyzeLesions(segmentationId),
         fetchDis(),
       ]);
       setAnalysis(analysisResult);
       setExpanded(true);
-      patchAnalysisData({ lesion_analysis: analysisResult });
-    } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || String(err));
+      patchAnalysisData({ lesion_analysis: analysisResult }, maskTime);
+    } catch (err) {
+      setError(messageFromRequestError(err));
     } finally {
       setIsLoading(false);
     }
-  }, [segmentationId, patchAnalysisData, fetchDis]);
+  }, [segmentationId, patchAnalysisData, openMaskTime, fetchDis]);
+
+  /** Store the readings chosen and not stored yet. RC-160: a failed save is shown and undone on screen.
+   *  `putAside` (RC-171): the ones that wait end too, signed by this reader; they stay in the history. */
+  const storeChosenReadings = useCallback(async (putAside = false) => {
+    if (annotationDebounceRef.current) clearTimeout(annotationDebounceRef.current);
+    annotationDebounceRef.current = null;
+    const chosen = Object.values(chosenAnnotationsRef.current);
+    if (!chosen.length && !putAside) return;
+    const onLesions = chosen.length ? chosenOnLesionsRef.current : classification?.classified_lesion_footprint_sha256;
+    chosenAnnotationsRef.current = {};      // what is chosen while this is being stored goes with the next one
+    try {
+      const result = putAside
+        ? await segmentationAPI.annotateLesions(segmentationId, chosen, onLesions, true)
+        : await segmentationAPI.annotateLesions(segmentationId, chosen, onLesions);
+      const stored = { lesion_annotations: result.lesion_annotations, cvs_summary: result.cvs_summary,
+        prl_summary: result.prl_summary, readings_waiting: result.readings_waiting ?? 0 };
+      showStoredReadings(stored);
+      patchAnalysisData(stored);
+    } catch (err: any) {
+      console.error('[LesionDashboard] Failed to save annotations:', err?.message || err);
+      // RC-160: back to what is stored, and said so (with the server's reason when it gave one)
+      drawReadings();
+      const reason = err?.response?.data?.detail || err?.response?.data?.error?.message || err?.message || '';
+      setAnnotationError(err?.response?.status === 409
+        ? t('lesions.readingsOfOtherLesions', 'The CVS / PRL reading was not saved: the lesions changed after this table was made, so its numbers are no longer theirs. Classify the regions again, then enter the reading.')
+        : `${t('lesions.annotationSaveFailed',
+          'The CVS / PRL reading was not saved; the previous values are shown again.')}${reason ? ` (${reason})` : ''}`);
+    }
+  }, [segmentationId, classification, patchAnalysisData, showStoredReadings, drawReadings, t]);
 
   const handleClassifyRegions = useCallback(async () => {
     // Review of PR #69, m2: only the open segmentation without unsaved changes (it reloads the open mask).
     const st = useSegmentationStore.getState();
     if (st.currentSegmentation?.segmentation_id !== segmentationId || st.hasUnsavedMaskChanges) return;
+    if (st.drawingPausedOn.includes(segmentationId)) return;      // RC-170: one at a time
     setIsClassifying(true);
     setError(null);
+    // RC-170 (PRB-042): the mask the server makes from this one replaces it here. Nothing is drawn until then: a stroke made
+    // meanwhile was replaced with the rest, and the mask was shown as saved.
+    st.setDrawingPaused(segmentationId, true);
     try {
+      await storeChosenReadings();      // RC-171: chosen a moment ago, on the lesions of the table on screen
       const result = await segmentationAPI.classifyRegions(segmentationId, {
         method: classifyMethod,
       });
       setClassification(result);
+      showStoredReadings(result);       // RC-171: the numbers of the lesions may have moved
+      patchAnalysisData({
+        classification: result,
+        lesion_annotations: result.lesion_annotations,
+        cvs_summary: result.cvs_summary,
+        prl_summary: result.prl_summary,
+        readings_waiting: result.readings_waiting,
+      });
       // Review of PR #69, B1 (1): the sidebar list (and the per-file lists) were fetched before the classification;
       // they are refreshed so that no later open uses the labels from before it.
       void queryClient?.invalidateQueries({ queryKey: ['segmentations'] });
@@ -659,7 +728,9 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
 
       if (result.mask_updated) {
         // Review of PR #69, m1: a failed reload is shown and blocks the confirmation until the segmentation is reopened.
-        const reloaded = await reloadMaskCallback?.();
+        // RC-170: another segmentation opened meanwhile is not reloaded (its unsaved strokes would be lost).
+        const stillOpen = useSegmentationStore.getState().currentSegmentation?.segmentation_id === segmentationId;
+        const reloaded = stillOpen ? await reloadMaskCallback?.() : undefined;
         if (reloaded === false) {
           setMaskReloadFailed(true);
           setError(t('classify.reloadFailed', 'The classified mask could not be reloaded: the view may show the mask from before the classification. Reopen the segmentation before checking or confirming it.'));
@@ -670,25 +741,26 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
         // The region labels changed the mask: any confirmation of the previous mask was voided (RC-047/RC-071).
         await refreshReviewRecords();
       }
+      useSegmentationStore.getState().setDrawingPaused(segmentationId, false);
 
+      const maskTime = openMaskTime();
       const [analysisResult] = await Promise.all([
         segmentationAPI.analyzeLesions(segmentationId),
         fetchDis(),
       ]);
       setAnalysis(analysisResult);
       setExpanded(true);
-
-      patchAnalysisData({
-        classification: result,
-        lesion_analysis: analysisResult,
-      });
+      patchAnalysisData({ lesion_analysis: analysisResult }, maskTime);
     } catch (err: any) {
-      setError(err?.response?.data?.detail || err?.message || String(err));
+      setError(err?.response?.status === 409
+        ? t('classify.savedMeanwhile', 'The segmentation was saved again while its regions were being classified. What was saved is kept and nothing was classified. Reopen the segmentation, then classify the regions again.')
+        : messageFromRequestError(err));
     } finally {
+      useSegmentationStore.getState().setDrawingPaused(segmentationId, false);
       setIsClassifying(false);
     }
-  }, [segmentationId, classifyMethod, onMaskUpdated, reloadMaskCallback, patchAnalysisData, refreshReviewRecords, fetchDis,
-      queryClient, t]);
+  }, [segmentationId, classifyMethod, onMaskUpdated, reloadMaskCallback, patchAnalysisData, openMaskTime, refreshReviewRecords,
+      fetchDis, queryClient, storeChosenReadings, showStoredReadings, t]);
 
   const handleLesionClick = useCallback((lesion: LesionInfo) => {
     const current = useSegmentationStore.getState().selectedLesion;
@@ -701,6 +773,16 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     onNavigateToSlice?.(Math.round(lesion.centroid.z));
     useSegmentationStore.getState().setSelectedLesion(lesion);
   }, [onNavigateToSlice]);
+
+  // RC-171 (PRB-043): one lesion has ONE number in this panel, the one of the Lesion Table and of the DIS card. The table of
+  // the classification showed its own (order of appearance) beside the drop-downs of the readings, so lesion 3 there was not
+  // lesion 3 above; that number is only sent back with a reading.
+  const rowOf = useMemo(() => rowsOfLesionTable(classification?.lesions, analysis?.lesions), [classification, analysis]);
+  const showClassifiedLesion = useCallback((lesion: ClassifiedLesion) => {
+    const row = rowOf.get(lesion.lesion_id);
+    if (row) handleLesionClick(row);
+    else if (lesion.centroid) onNavigateToSlice?.(Math.round(lesion.centroid.z));
+  }, [rowOf, handleLesionClick, onNavigateToSlice]);
 
   const handleExportCSV = useCallback(() => {
     if (!analysis) return;
@@ -720,44 +802,22 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     URL.revokeObjectURL(url);
   }, [analysis, segmentationId]);
 
-  /** Save CVS/PRL annotation change (debounced 1s). RC-160: a failed save is shown and undone on screen. */
+  /** Save CVS/PRL annotation change (debounced 1s): only the field changed, for the lesions of this table (RC-171). */
   const handleAnnotationChange = useCallback((
     lesionId: number,
     field: 'cvs_status' | 'prl_status',
     value: string | null,
   ) => {
-    const chosen = {
+    chosenAnnotationsRef.current = {
       ...chosenAnnotationsRef.current,
-      [lesionId]: { ...chosenAnnotationsRef.current[lesionId], lesion_id: lesionId, [field]: value, annotated_by: 'manual' },
-    } as Record<number, Partial<LesionAnnotation>>;
-    chosenAnnotationsRef.current = chosen;
-    setLesionAnnotations(chosen);
+      [lesionId]: { ...chosenAnnotationsRef.current[lesionId], lesion_id: lesionId, [field]: value },
+    };
+    chosenOnLesionsRef.current = classification?.classified_lesion_footprint_sha256;
+    drawReadings();
     setAnnotationError(null);
     if (annotationDebounceRef.current) clearTimeout(annotationDebounceRef.current);
-    annotationDebounceRef.current = setTimeout(async () => {
-      const toStore = chosenAnnotationsRef.current;
-      try {
-        const allAnnotations = Object.values(toStore);
-        const result = await segmentationAPI.annotateLesions(segmentationId, allAnnotations as LesionAnnotation[]);
-        storedAnnotationsRef.current = toStore;
-        setCvsSummary(result.cvs_summary);
-        setPrlSummary(result.prl_summary);
-        patchAnalysisData({
-          lesion_annotations: allAnnotations,
-          cvs_summary: result.cvs_summary,
-          prl_summary: result.prl_summary,
-        });
-      } catch (err: any) {
-        console.error('[LesionDashboard] Failed to save annotations:', err?.message || err);
-        // RC-160: back to what is stored, and said so (with the server's reason when it gave one)
-        chosenAnnotationsRef.current = storedAnnotationsRef.current;
-        setLesionAnnotations(storedAnnotationsRef.current);
-        const reason = err?.response?.data?.detail || err?.response?.data?.error?.message || err?.message || '';
-        setAnnotationError(`${t('lesions.annotationSaveFailed',
-          'The CVS / PRL reading was not saved; the previous values are shown again.')}${reason ? ` (${reason})` : ''}`);
-      }
-    }, 1000);
-  }, [segmentationId, patchAnalysisData, t]);
+    annotationDebounceRef.current = setTimeout(() => { void storeChosenReadings(); }, 1000);
+  }, [classification, drawReadings, storeChosenReadings]);
 
   const maxRegionVol = analysis
     ? Math.max(...Object.values(analysis.regions).map((r) => r.total_volume_mm3), 1)
@@ -867,7 +927,7 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                     <td className="py-1 px-1.5">
                       <span className="flex items-center gap-1">
                         <span className={`w-2 h-2 rounded-full ${REGION_COLORS[lesion.region] ?? 'bg-gray-500'}`} />
-                        <span className="text-gray-200">{lesion.region}</span>
+                        <span className="text-gray-200">{regionText(t, lesion.region)}</span>
                       </span>
                     </td>
                     <td className="py-1 px-1.5 text-right font-mono text-gray-300">
@@ -931,10 +991,10 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
         )}
         <button
           onClick={handleClassifyRegions}
-          disabled={isClassifying || !(isOpen && !hasUnsavedMaskChanges)}
+          disabled={classifying || !(isOpen && !hasUnsavedMaskChanges)}
           className="w-full flex items-center justify-center gap-1.5 px-2 py-1.5 bg-cyan-600 hover:bg-cyan-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded text-xs text-white font-medium transition-colors"
         >
-          {isClassifying ? (
+          {classifying ? (
             <>
               <Loader2 className="w-3 h-3 animate-spin" />
               {t('classify.classifying', 'Classifying...')}
@@ -1023,7 +1083,7 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                 <span key={region} className="flex items-center gap-1 text-[9px]">
                   <span className={`w-2 h-2 rounded-full ${REGION_COLORS[region] ?? 'bg-gray-500'}`} />
                   <span className={REGION_TEXT_COLORS[region] ?? 'text-gray-300'}>
-                    {region}: {count}
+                    {regionText(t, region)}: {count}
                   </span>
                 </span>
               ))}
@@ -1121,8 +1181,8 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                             ))
                           ) : fill(t('disReview.invalidLesionItem', {
                             defaultValue: 'Lesion {{n}} (slice {{slice}}, {{voxels}} voxels): {{labels}}',
-                            n: les.lesion, slice: les.slice + 1, voxels: les.voxels, labels: les.label_names.join(' + '),
-                          }), { n: les.lesion, slice: les.slice + 1, voxels: les.voxels, labels: les.label_names.join(' + ') })}
+                            n: les.lesion, slice: les.slice + 1, voxels: les.voxels, labels: regionText(t, les.label_names.join(' + ')),
+                          }), { n: les.lesion, slice: les.slice + 1, voxels: les.voxels, labels: regionText(t, les.label_names.join(' + ')) })}
                         </li>
                       ))}
                     </ul>
@@ -1263,9 +1323,9 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                       </p>
                     )}
                     {judgement.regions.map((r) => {
-                      const vals = { region: r.region_name, count: r.count, listed: r.listed };
+                      const vals = { region: regionText(t, r.region_name), count: r.count, listed: r.listed };
                       return (
-                        <div key={r.region} role="group" aria-label={r.region_name} data-testid="dis-region-to-judge">
+                        <div key={r.region} role="group" aria-label={vals.region} data-testid="dis-region-to-judge">
                           <p className="font-semibold">
                             {fill(t('disReview.judgeRegion', { defaultValue: '{{region}} (lesions that can count: {{count}})', ...vals }), vals)}
                           </p>
@@ -1595,6 +1655,27 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
         </div>
       )}
 
+      {/* RC-171 (PRB-043): readings made on lesions that are no longer in the table are kept, never put on another one */}
+      {readingsWaiting > 0 && (
+        <div className="flex items-start gap-1 rounded border border-amber-600/50 bg-amber-950/40 px-1.5 py-1 text-[10px] text-amber-200" role="status" data-testid="readings-waiting">
+          <AlertTriangle className="w-3 h-3 shrink-0 mt-0.5" />
+          <span>
+            {t('lesions.readingsWaiting', 'Stored CVS / PRL readings that are not shown or counted: {{n}}. The lesion of each one has changed since it was read, or the regions have not been classified after the last change. Classify the regions; then read again the lesions left without a reading.', { n: readingsWaiting })}
+            {classification?.classified_lesion_footprint_sha256 && !isAnalysisStale && (
+              <button
+                type="button"
+                onClick={() => { void storeChosenReadings(true); }}
+                disabled={classifying}
+                data-testid="put-waiting-aside"
+                className="mt-1 block rounded border border-amber-500/60 px-1.5 py-0.5 text-amber-100 hover:bg-amber-900/50 disabled:opacity-50"
+              >
+                {t('lesions.putWaitingAside', 'Put those earlier readings aside (they stay in the history)')}
+              </button>
+            )}
+          </span>
+        </div>
+      )}
+
       {/* Clinician CVS/PRL readings — McDonald 2024 supportive markers (CAPA-008: counts only) */}
       {(cvsSummary || prlSummary) && (
         <div className="bg-gray-900/60 rounded-lg p-2 space-y-1.5 border border-indigo-700/40" data-testid="cvs-prl-readings">
@@ -1697,7 +1778,7 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                 <div className="flex items-center justify-between text-[9px]">
                   <span className="flex items-center gap-1">
                     <span className={`w-1.5 h-1.5 rounded-full ${REGION_COLORS[name] ?? 'bg-gray-500'}`} />
-                    <span className="text-gray-300">{name}</span>
+                    <span className="text-gray-300">{regionText(t, name)}</span>
                   </span>
                   <span className="text-gray-400">
                     {region.lesion_count} {'\u2014'} {region.total_volume_ml.toFixed(2)} mL
@@ -1766,14 +1847,30 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                     </tr>
                   </thead>
                   <tbody>
-                    {classification.lesions.map((cl) => (
-                      <tr key={cl.lesion_id} className="border-b border-gray-800">
-                        <td className="py-0.5 px-1 text-gray-400">{cl.lesion_id}</td>
+                    {classification.lesions.map((cl) => {
+                      const row = rowOf.get(cl.lesion_id);
+                      const place = { n: row?.id ?? '\u2014', slice: cl.centroid ? Math.round(cl.centroid.z) + 1 : '\u2014', mm3: cl.volume_mm3.toLocaleString() };
+                      const readingOf = (marker: string) => fill(t('lesions.readingOf', { defaultValue: '{{marker}} of lesion {{n}} (slice {{slice}})', marker, ...place }), { marker, ...place });
+                      return (
+                      <tr key={cl.lesion_id} data-testid="classified-lesion" className={`border-b border-gray-800 ${row && highlightedLesion === row.id ? 'bg-amber-900/40' : ''}`}>
+                        <td className="py-0.5 px-1 text-gray-400">
+                          <button
+                            type="button"
+                            onClick={() => showClassifiedLesion(cl)}
+                            className="text-left hover:text-white"
+                            title={t('lesions.showOnImage', 'Show this lesion on the image')}
+                          >
+                            <span className="font-medium text-gray-200">{place.n}</span>
+                            <span className="block whitespace-nowrap text-[8px]">
+                              {fill(t('lesions.sliceVolume', { defaultValue: 'slice {{slice}} · {{mm3}} mm³', ...place }), place)}
+                            </span>
+                          </button>
+                        </td>
                         <td className="py-0.5 px-1">
                           <span className="flex items-center gap-1">
                             <span className={`w-1.5 h-1.5 rounded-full ${REGION_COLORS[cl.region] ?? 'bg-gray-500'}`} />
                             <span className={REGION_TEXT_COLORS[cl.region] ?? 'text-gray-300'}>
-                              {cl.region}
+                              {regionText(t, cl.region)}
                             </span>
                             {cl.review_zone?.zone && (
                               // REQ-SAFE-065 / RC-139: review aid only; the lesion is never removed or recounted.
@@ -1838,6 +1935,8 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                           <select
                             value={lesionAnnotations[cl.lesion_id]?.cvs_status ?? ''}
                             onChange={(e) => handleAnnotationChange(cl.lesion_id, 'cvs_status', e.target.value || null)}
+                            disabled={classifying}
+                            aria-label={readingOf('CVS')}
                             className="bg-gray-800 text-[8px] text-gray-300 border border-gray-700 rounded px-0.5 py-0 w-10"
                           >
                             <option value="">{'\u2014'}</option>
@@ -1850,6 +1949,8 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                           <select
                             value={lesionAnnotations[cl.lesion_id]?.prl_status ?? ''}
                             onChange={(e) => handleAnnotationChange(cl.lesion_id, 'prl_status', e.target.value || null)}
+                            disabled={classifying}
+                            aria-label={readingOf('PRL')}
                             className="bg-gray-800 text-[8px] text-gray-300 border border-gray-700 rounded px-0.5 py-0 w-10"
                           >
                             <option value="">{'\u2014'}</option>
@@ -1859,7 +1960,8 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                           </select>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

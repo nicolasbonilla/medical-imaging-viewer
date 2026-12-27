@@ -113,7 +113,8 @@
     "orUsePasskey": "o inicie sesión con una llave de acceso",
     "passkey": "Llave de acceso",
     "passkeyUsernameFirst": "Escriba primero su nombre de usuario",
-    "passkeyFailed": "No se pudo iniciar sesión con la llave de acceso"
+    "passkeyFailed": "No se pudo iniciar sesión con la llave de acceso",
+    "profile": "Mi perfil"
   },
   "viewer": {
     "segmentationImageNotInStudy": "La imagen sobre la que se dibujó esta segmentación no está en este estudio; no se dibuja sobre otra imagen.",
@@ -328,7 +329,15 @@
     "showOverlay": "Mostrar superposición",
     "hideOverlay": "Ocultar superposición",
     "originalImages": "Originales",
-    "preprocessedImages": "Preprocesadas"
+    "preprocessedImages": "Preprocesadas",
+    "clearMeasurements": "Borrar las mediciones",
+    "lateralityNotLabelled": "Lateralidad sin etiquetar: confirme el lado en el estudio de origen",
+    "mrn": "MRN",
+    "niivueFast": "W/L GPU",
+    "orientationNonCanonical": "— no es RAS; lateralidad sin verificar",
+    "orientationTitle": "Códigos de los ejes anatómicos leídos de la matriz afín de la imagen",
+    "orientationUnknown": "ORIENTACIÓN DESCONOCIDA: no se puede verificar izquierda/derecha",
+    "patientUnidentified": "PACIENTE SIN IDENTIFICAR: no usar para informar"
   },
   "provenance": {
     "expert": "Experto",
@@ -473,6 +482,17 @@
       "toggleOverlay": "Alternar overlay",
       "brushSize": "Tamaño del pincel",
       "selectLabel": "Seleccionar etiqueta"
+    },
+    "aiDraft": {
+      "boundTo": "Confirmado para la máscara guardada",
+      "confirm": "He revisado este borrador de IA: confirmar",
+      "confirmQuestion": "¿Confirma que ha revisado (y corregido donde hacía falta) este borrador de IA en todos los cortes? Se registrarán su nombre, la hora y la máscara exacta guardada; cualquier cambio posterior de la máscara anula esta confirmación.",
+      "fold": "plegar",
+      "notAllDrawn": "No confirmado: todas las lesiones tienen que estar dibujadas en la pantalla, tal como están guardadas, antes de confirmar la revisión.",
+      "notSaved": "Sin guardar. Nunca se guarda automáticamente: revíselo, corríjalo y después pulse Guardar; quedará guardado como borrador de IA sin revisar.",
+      "saveFirst": "Correcciones sin guardar: guárdelas primero. La revisión solo se puede confirmar sobre la máscara guardada.",
+      "storedLabelsUnknown": "No se pudieron leer las etiquetas guardadas de esta segmentación, así que no se puede comprobar que las lesiones estén dibujadas con ellas: vuelva a cargar la segmentación e inténtelo de nuevo.",
+      "willReset": "guardar los cambios anulará esta confirmación"
     }
   },
   "fileExplorer": {
@@ -651,7 +671,8 @@
       "birthDateFuture": "La fecha de nacimiento no puede ser futura",
       "genderRequired": "El género es obligatorio",
       "invalidEmail": "Correo electrónico inválido",
-      "invalidPhone": "Número de teléfono inválido"
+      "invalidPhone": "Número de teléfono inválido",
+      "phoneMobileRequired": "El teléfono móvil es obligatorio"
     },
     "messages": {
       "createSuccess": "Paciente creado exitosamente",
@@ -661,7 +682,8 @@
       "updateError": "Error al actualizar paciente",
       "deleteError": "Error al desactivar paciente",
       "loadError": "Error al cargar datos del paciente"
-    }
+    },
+    "viewPatient": "Ver paciente"
   },
   "medicalHistory": {
     "title": "Historia Clínica",
@@ -792,7 +814,8 @@
     "uploadStudy": "Subir Estudio",
     "uploadComplete": "Subida completada",
     "createSuccess": "Estudio creado correctamente",
-    "createError": "Error al crear el estudio"
+    "createError": "Error al crear el estudio",
+    "modalityMR": "RM (resonancia magnética)"
   },
   "document": {
     "title": "Documentos",
@@ -889,13 +912,23 @@
     "confirmDelete": "¿Estás seguro de eliminar este documento?",
     "deleteSuccess": "Documento eliminado exitosamente",
     "deleteFailed": "Error al eliminar el documento",
-    "subtitle": "Gestión de Documentos"
+    "subtitle": "Gestión de Documentos",
+    "size": "Tamaño",
+    "version": "Versión"
   },
   "patients": {
     "noAssignedPatients": "Todavía no tiene pacientes asignados",
     "noAssignedPatientsDescription": "Un administrador puede añadirle al equipo de atención de un paciente.",
     "overview": {
-      "assignedToYou": "asignados a usted"
+      "assignedToYou": "asignados a usted",
+      "active": "Activos",
+      "aiReady": "Listos para el análisis con IA",
+      "documents": "Documentos",
+      "inRegistry": "en el registro",
+      "onFile": "registros clínicos",
+      "studies": "Estudios de RM",
+      "total": "Pacientes",
+      "underCare": "en seguimiento activo"
     },
     "title": "Pacientes",
     "subtitle": "Gestión de pacientes del sistema EHR",
@@ -1019,7 +1052,10 @@
         "emergency": "Contacto de Emergencia",
         "insurance": "Seguro"
       }
-    }
+    },
+    "noContactInfo": "No hay datos de contacto",
+    "noEmergencyContact": "No hay contacto de emergencia registrado",
+    "noInsurance": "No hay datos del seguro"
   },
   "ai": {
     "title": "IA",
@@ -1054,7 +1090,9 @@
     "computeError": "Error al calcular la volumetría",
     "atrophy": "Atrofia",
     "enlarged": "Agrandado",
-    "normal": "Normal"
+    "normal": "Normal",
+    "bpf": "Fracción parenquimatosa cerebral (BPF)",
+    "bpfTip": "Fracción parenquimatosa cerebral = parénquima cerebral / volumen intracraneal. Medida de atrofia normalizada por el tamaño de la cabeza."
   },
   "report": {
     "unsavedSegmentation": "La segmentación abierta tiene cambios sin guardar. Guárdela primero: el informe se redacta a partir de la segmentación guardada.",
@@ -1116,7 +1154,8 @@
       "ms_activity": "Actividad EM",
       "ms_comprehensive": "Completo",
       "ms_lesion_burden": "Carga Lesional"
-    }
+    },
+    "lesionDataIncluded": "Los datos del análisis de lesiones se recogerán automáticamente"
   },
   "reportViewer": {
     "verification": {
@@ -1200,7 +1239,23 @@
     "mySegmentation": "Mi segmentación",
     "volumeDiff": "Dif. Vol.",
     "perSliceDice": "Dice por Corte",
-    "agreementMap": "Mapa de Acuerdo"
+    "agreementMap": "Mapa de Acuerdo",
+    "assdTip": "Distancia media simétrica entre superficies (contorno medio)",
+    "avdTip": "Diferencia absoluta de volumen frente a la referencia (MSSEG/ISBI), sin signo",
+    "counts": "A={{a}} · B={{b}} lesiones",
+    "detection": "Detección de lesiones",
+    "diceTip": "Solapamiento de vóxeles (Sørensen–Dice)",
+    "f1Tip": "Media armónica de la sensibilidad y la precisión",
+    "hd95Tip": "Percentil 95 de la distancia entre superficies (caso peor)",
+    "overlap": "Solapamiento",
+    "precTip": "Lesiones predichas que son reales / lesiones predichas",
+    "precision": "Prec.",
+    "prediction": "Predicción (A)",
+    "reference": "Referencia (B)",
+    "sameMask": "Elija dos segmentaciones distintas.",
+    "select": "Elegir…",
+    "sensTip": "Lesiones de referencia detectadas / lesiones de referencia",
+    "sensitivity": "Sens."
   },
   "disReview": {
     "title": "DIS (RM cerebral): no evaluada",
@@ -1289,6 +1344,8 @@
     "outdatedTip": "La máscara se editó después de este análisis. Analice de nuevo.",
     "outdatedUnsavedTip": "La máscara tiene ediciones sin guardar: esta tabla es de la máscara guardada. Guarde y luego analice de nuevo.",
     "annotationSaveFailed": "La lectura de CVS / PRL no se guardó; se vuelven a mostrar los valores anteriores.",
+    "readingsOfOtherLesions": "La lectura de CVS / PRL no se guardó: las lesiones cambiaron después de hacerse esta tabla y sus números ya no son los suyos. Clasifique otra vez las regiones y registre la lectura.",
+    "readingsWaiting": "Lecturas de CVS / PRL guardadas que no se muestran ni se cuentan: {{n}}. La lesión de cada una ha cambiado desde que se leyó, o las regiones no se han clasificado después del último cambio. Clasifique las regiones y vuelva a leer las lesiones que queden sin lectura.",
     "exportSegUnavailable": "La exportación DICOM-SEG todavía no está disponible: la posición, la orientación y el tamaño de píxel de la serie DICOM original no se guardan con la segmentación, y un archivo sin ellos quedaría mal situado en un visor PACS. La tabla de lesiones se puede seguir exportando en CSV.",
     "title": "Análisis de lesiones",
     "analyze": "Analizar",
@@ -1319,7 +1376,24 @@
     "markerReadingsTitle": "Lecturas de CVS / PRL (médico)",
     "markerReadingsNote": "Se leen en resonancia sensible a la susceptibilidad. McDonald 2024 las usa como apoyo solo en situaciones concretas; son recuentos, no un criterio.",
     "cvsPosNeg": "CVS+ {{pos}} · CVS− {{neg}}",
-    "exportCSV": "Exportar CSV"
+    "exportCSV": "Exportar CSV",
+    "classifyFirst": "Clasifique primero las regiones para evaluar los criterios de DIS",
+    "csf": "Específico en LCR (BOC/kFLC)",
+    "cvs": "Signo de la vena central",
+    "decisionSupport": "Solo apoyo a la decisión radiológica; no es un diagnóstico. Requiere la correlación clínica de un neurólogo.",
+    "ditWaiver": "≥4 de 5 topografías: puede no exigirse la diseminación en el tiempo (2024). Requiere correlación clínica.",
+    "exportSegFail": "Falló la exportación DICOM-SEG",
+    "exportSegOk": "DICOM-SEG exportado",
+    "exportingSeg": "Exportando DICOM-SEG…",
+    "mcdonald2024": "McDonald 2024 · 5 topografías",
+    "opticNerve": "Nervio óptico",
+    "prl": "Borde paramagnético",
+    "specificityPresent": "Hay un marcador de apoyo a la especificidad (aumenta la especificidad diagnóstica).",
+    "spinalCord": "Médula espinal",
+    "sliceVolume": "corte {{slice}} · {{mm3}} mm³",
+    "showOnImage": "Mostrar esta lesión en la imagen",
+    "readingOf": "{{marker}} de la lesión {{n}} (corte {{slice}})",
+    "putWaitingAside": "Apartar esas lecturas anteriores (quedan en el historial)"
   },
   "classify": {
     "title": "Clasificación Regional MAGNIMS",
@@ -1346,7 +1420,15 @@
     "outsideZonesTooltip": "Ningún vóxel de esta lesión está en una zona de sustancia blanca de MSMask (puede ser cortical, intraventricular o el atlas puede estar desalineado). Se asignó Sustancia Blanca Profunda por defecto, no por la regla MAGNIMS. Verifique la localización antes de usarla para DIS.",
     "inZoneTooltip": "Fracción de la lesión dentro de la zona MAGNIMS asignada (MSMask). Descriptivo, no es una probabilidad.",
     "distanceDetails": "Distancias de Clasificación (mm)",
-    "region": "Región"
+    "region": "Región",
+    "reviewZoneCap": "Casquete · revisar",
+    "reviewZonePosterior": "Zona posterior · revisar",
+    "reviewZoneTooltip": "Revísela antes de contarla: esta lesión está en un casquete del asta frontal o en la zona periventricular posterior, donde la FLAIR muestra a menudo hiperintensidad normal en adultos sanos y donde los programas automáticos pusieron la mayoría de las marcas que cumplían el patrón de DIS en adultos sanos (estudio en Investigación). Aquí también aparecen lesiones periventriculares de EM. No se ha quitado ni recontado nada.",
+    "reviewZonesAnatomy": "Ventrículos según: {{a}}",
+    "reviewZonesStudy": "Sobre el estudio",
+    "reviewZonesSummary": "{{n}} lesión(es) en zonas periventriculares de revisión (casquetes de las astas frontales, sustancia blanca periventricular posterior), donde la FLAIR muestra a menudo hiperintensidad normal en adultos sanos. Revíselas antes de contarlas; no se ha quitado nada.",
+    "drawingPaused": "Se están clasificando las regiones: el dibujo queda en pausa hasta que se cargue la máscara clasificada.",
+    "savedMeanwhile": "La segmentación se guardó de nuevo mientras se clasificaban sus regiones. Lo guardado se conserva y no se ha clasificado nada. Vuelva a abrir la segmentación y clasifique otra vez las regiones."
   },
   "zoneMap": {
     "title": "Mapa de Zonas MAGNIMS",
@@ -1357,7 +1439,8 @@
     "hide": "Ocultar zonas",
     "brainVoxels": "vóxeles cerebrales",
     "colorizeOn": "Colorizar lesiones por zona",
-    "colorizeOff": "Colores normales"
+    "colorizeOff": "Colores normales",
+    "regenerate": "Volver a generar"
   },
   "longitudinal": {
     "overlayNotRegistered": "Superposición de visitas NO corregistrada: las dos máscaras guardadas se superponen vóxel a vóxel. Un desplazamiento entre las visitas aparece como color «solo en la visita 1» / «solo en la visita 2». La lista de candidatas se calcula por separado.",
@@ -1574,7 +1657,35 @@
     "failed": "Fallido",
     "trackingFailed": "No se pudo leer el progreso ({{reason}}). La tarea se marca como fallida: revise la lista de segmentaciones antes de repetirla.",
     "segmentationReady": "Segmentación lista",
-    "source": "Origen"
+    "source": "Origen",
+    "browserFlames": {
+      "cancel": "Cancelar (su segmentación no cambia)",
+      "confirmSequence": "Confirmo que la imagen seleccionada es una T2-FLAIR (no T1, T2, PD ni con contraste). Esta confirmación queda registrada con el resultado.",
+      "desc": "Ejecuta FLAMeS en este ordenador. Necesita una T2-FLAIR (las demás secuencias se rechazan). Si la imagen todavía tiene el cráneo, el servidor de la aplicación lo quita primero. La primera vez descarga un modelo de 62 MB. Resultado = borrador de IA sin revisar.",
+      "discardAndOpen": "Descartar mis cambios sin guardar y abrir el borrador",
+      "elapsed": "Tiempo transcurrido",
+      "emptyAck": "Entiendo que este borrador vacío no es un resultado sin lesiones.",
+      "emptyText": "La IA no encontró NINGUNA lesión. Esto NO demuestra que la imagen esté libre de lesiones: el modelo puede no devolver nada cuando la imagen no es una FLAIR adecuada, cuando está degradada o cuando el modelo ha fallado. Revise usted mismo la FLAIR.",
+      "emptyTitle": "Resultado vacío: no se encontró ninguna lesión (0 vóxeles)",
+      "expected": "Duración prevista",
+      "expectedShort": "previsto",
+      "failed": "No se produjo ninguna segmentación",
+      "fullNotice": "Aviso completo",
+      "importFailed": "El borrador no coincide con la rejilla de la imagen y no se abrió.",
+      "keepMine": "Conservar mi trabajo (no abrir)",
+      "keepWorking": "Puede seguir trabajando y cancelar cuando quiera; cancelar nunca cambia su segmentación.",
+      "lesions": "lesiones",
+      "licences": "Licencias y atribución",
+      "noViewer": "El visor 2D no está listo; abra primero la imagen.",
+      "open": "Abrir como borrador de IA para revisarlo",
+      "opened": "Borrador abierto en naranja. Revíselo y corríjalo; nunca se guarda automáticamente: solo cuando pulse Guardar, y entonces como borrador de IA sin revisar.",
+      "prototype": "Prototipo",
+      "run": "Segmentar en este navegador",
+      "summary": "Borrador de IA listo",
+      "title": "Ejecutar en este navegador",
+      "unsavedHint": "Pulse Guardar primero para conservarlos. No se ha cambiado nada.",
+      "unsavedWork": "La segmentación abierta tiene cambios sin guardar"
+    }
   },
   "qualityGate": {
     "title": "Control de calidad antes de la IA",
@@ -1762,6 +1873,46 @@
   },
   "pacs": {
     "importInBackground": "La importación avanza en segundo plano en el servidor y puede tardar varios minutos. Mantenga esta página abierta hasta que termine; después, las imágenes aparecen en la ficha del paciente.",
-    "importTrackingFailed": "No se pudo leer el progreso de la importación ({{reason}}). Puede seguir en curso: revise la ficha del paciente antes de volver a importar."
+    "importTrackingFailed": "No se pudo leer el progreso de la importación ({{reason}}). Puede seguir en curso: revise la ficha del paciente antes de volver a importar.",
+    "subtitle": "Integración DICOMweb",
+    "title": "Explorador PACS"
+  },
+  "nav": {
+    "home": "Inicio"
+  },
+  "research": {
+    "heading": "La investigación detrás de MSTool-AI",
+    "intro": "Cada estudio de esta página usó datos abiertos y un protocolo que se publicó y selló con fecha antes de descargar ninguna imagen de las personas analizadas. Lo que encontró un estudio se aplica en la aplicación, y la aplicación se comprueba contra el código del estudio.",
+    "navTitle": "La investigación detrás de MSTool-AI y lo que cambió en la aplicación",
+    "p1": {
+      "design": "Preespecificado · protocolo sellado con fecha 27 de noviembre de 2026 · 5 cohortes abiertas",
+      "disclosure": "Declaración: el estudio lo llevó a cabo el desarrollador de MSTool-AI. La regla de diseminación en el espacio de la propia aplicación no se usó para ningún resultado del estudio. Todas las imágenes son datos abiertos: CC0, y CC BY 4.0 en el caso de MSLesSeg.",
+      "equivalence": "La versión de las zonas que usa la aplicación se ejecutó sobre los propios casos del estudio (adultos sanos, personas con EM y los datos independientes) y se comparó, marca a marca, con el código congelado del estudio: en 4.790 marcas automáticas y lesiones marcadas por expertos de 339 resonancias, la zona fue la misma en todas, y la posición y la distancia coincidieron hasta la última cifra mostrada, salvo en una, en la que un valor situado exactamente a la mitad se redondeó hacia el otro lado.",
+      "found": "Lo que encontró el estudio",
+      "inApp": "Cómo lo usa MSTool-AI",
+      "notText": "Apartar las zonas automáticamente quitó el patrón a cerca de 1 de cada 10 personas con EM con la segmentación de expertos, y a 4 de 20 personas con EM con los mapas automáticos en los datos independientes; necesita una evaluación prospectiva antes de cualquier uso clínico.",
+      "notTitle": "No se aplica: quitar marcas automáticamente.",
+      "repo": "Protocolo, código y sellos de fecha (repositorio público)",
+      "reviewText": "La aplicación evalúa la diseminación en el espacio solo en una segmentación que el médico ha confirmado lesión a lesión, y avisa debajo de cada segmentación automática de que los programas también marcan manchas en cerebros sanos.",
+      "reviewTitle": "Diseminación en el espacio solo después de la revisión.",
+      "status": "Manuscrito · todavía sin revisión por pares",
+      "tested": "Cómo se comprobó la aplicación frente al estudio",
+      "zonesText": "Después de clasificar las regiones, cada lesión situada en un casquete del asta frontal o en la zona periventricular posterior lleva la etiqueta «Revisar», con la misma geometría que el estudio. Es una ayuda para la revisión: no se quita, reclasifica ni recuenta nada, y el resultado de diseminación en el espacio no cambia. En estas zonas también aparecen lesiones periventriculares de EM.",
+      "zonesTitle": "Zonas de revisión en la tabla de lesiones."
+    },
+    "title": "Investigación"
+  },
+  "saveConflict": {
+    "title": "La segmentación ha cambiado en otro sitio",
+    "reason": "Otra persona, u otra página abierta, guardó esta segmentación después de que usted la abriera. Sus cambios siguen aquí, pero no están guardados.",
+    "choose": "Elija qué hacer:",
+    "keepEditing": "Seguir dibujando",
+    "overwrite": "Sustituir la versión más reciente por la mía",
+    "saving": "Guardando…",
+    "discard": "Descartar mis cambios y cargar la versión más reciente…",
+    "discardWarning": "Sus cambios y su historial de deshacer se perderán para siempre y se cargará la otra versión. No se puede deshacer.",
+    "discardConfirm": "Descartar y cargar",
+    "notRead": "No se pudo leer la otra versión del servidor. No se ha descartado nada: sus cambios siguen aquí.",
+    "loading": "Cargando…"
   }
 }

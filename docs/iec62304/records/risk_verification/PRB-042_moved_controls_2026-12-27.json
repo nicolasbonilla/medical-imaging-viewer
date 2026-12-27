@@ -1,0 +1,287 @@
+{
+  "executed": "2026-12-27T03:47:03",
+  "tree": "f31eeb92ba0c0031d36a570837f97b5d98dbe95e",
+  "method": "one mutation at a time; each anchor asserted to occur exactly once (LF text); the bound test files of the mutated control run (frontend vitest, threads pool; backend pytest offline per PRB-002); original bytes restored after each mutation, on exit and on signals, and verified at the end; the baseline must pass first",
+  "hash_basis": "sha256 of the UTF-8 text with LF line endings",
+  "class_c_files_mutated": [],
+  "source_sha256": {
+    "backend/app/api/routes/segmentation.py": "a0d79457d1412c8cabb6a1ac34b2b085ddf572e33992d404d51d902283240702",
+    "backend/app/api/routes/segmentation_analysis.py": "7dc9d264508d83391fb89f5ca2fa348cc90ecb16412739512e2850265f3f3616",
+    "backend/app/services/lesion_readings.py": "7ec72e610682f817a82d8956cc2cf931a720028fddab675fb3224beebe94311b",
+    "backend/app/services/segmentation_service.py": "cb0eca3e02cd7f8fcdbdfed0d21aeb66ba4363ce17bb04f1f2fefad815b03969",
+    "frontend/src/components/LesionDashboard.tsx": "46252893c54e498941e597daf6463573148f393d3f08cbdb1578c6df8a22a72e",
+    "frontend/src/hooks/useSegmentationData.ts": "c7b3346f498e2b401c8b094bcf4bba61f347bae04dbad7fdc0032e7b733f454d"
+  },
+  "test_sha256": {
+    "backend/tests/unit/test_capa008_assistant_read_only.py": "027431ddada72ebf6943703cdafc771d5c49b9419b2a94121ec0baa63e2c943d",
+    "backend/tests/unit/test_longitudinal_clinical_rules.py": "d722a0c04e9ff21c5bbe42aba4070a5cc69b5620a4f58a64c5519e6219cfc38d",
+    "backend/tests/unit/test_prb003_dis_requires_confirmed_segmentation.py": "9955ce59fdadbc4c592baa7131e2e2bbf361459863bb2f9acf6a09bebeedb924",
+    "backend/tests/unit/test_prb003_review1_findings.py": "c34dd375c7572e55783da8e733d9c7c95e0001b80decf6bad5f33eb3d12dde35",
+    "backend/tests/unit/test_prb003_review2_findings.py": "6e99b40afc17f611d1bccb83d8cd8fbd01cc035226a10aec9c9ea16447414565",
+    "backend/tests/unit/test_prb003_review3_findings.py": "88fc06a2dd880a0cf1699680095c2de7b2e42480fb44d1c431b8271afeaa91b3",
+    "backend/tests/unit/test_rc151_analysis_keeps_the_mask.py": "56eb0fce2e1b10d5d01ccdff007282de2a97b510d7821fa53a7d5ca36e1289f5",
+    "backend/tests/unit/test_rc169_typical_lesions.py": "3d4628fe9458e22fdecb7ac972274b6d94c865b0946e9167236f4096193e5596",
+    "frontend/src/components/LesionDashboard.prb003.review1.test.tsx": "cb4f8290ebd59d6f4ab9fb504b61cad841b334d4493b50454135a58625308f8c",
+    "frontend/src/components/LesionDashboard.prb003.review2.test.tsx": "f009a17980d16ebaffe32d75903d9a913373eca6b3cb39bd318c538d604982e0",
+    "frontend/src/components/LesionDashboard.prb003.review3.test.tsx": "3738c4bc5cdc88fce4b28f36a374cc19eecaee26893bda10e7fdd1e8a9ee91ef",
+    "frontend/src/components/LesionDashboard.prb003.test.tsx": "8c0dc488af48fffbb30e66ae97bb767b36ea55e71f5b27d670f160efb6a74929",
+    "frontend/src/components/LesionDashboard.prb037.test.tsx": "fffbb68d518732bb4d5dd1f8c570512f2ec24738958948ede69b1f24ffc9bd57",
+    "frontend/src/components/LesionDashboard.release20261028c.test.tsx": "967ad8efa481a2653c63f62666f2c33df6fbd7efdbf4e5c70fe13beae3e5e6fe",
+    "frontend/src/components/SegmentationPanel.prb003.test.tsx": "361b0e9695ef108cd8414bed9024234bcf1ef113da05c1ac8153bb09119f3cb0",
+    "frontend/src/hooks/useSegmentationData.prb037.test.tsx": "dcbbb95850036a2346e0dcfc344ef7ae8c6bd25c590eff5914010229f959ed64"
+  },
+  "tests": [
+    "backend/tests/unit/test_capa008_assistant_read_only.py",
+    "backend/tests/unit/test_longitudinal_clinical_rules.py",
+    "backend/tests/unit/test_prb003_dis_requires_confirmed_segmentation.py",
+    "backend/tests/unit/test_prb003_review1_findings.py",
+    "backend/tests/unit/test_prb003_review2_findings.py",
+    "backend/tests/unit/test_prb003_review3_findings.py",
+    "backend/tests/unit/test_rc151_analysis_keeps_the_mask.py",
+    "backend/tests/unit/test_rc169_typical_lesions.py",
+    "frontend/src/components/LesionDashboard.prb003.review1.test.tsx",
+    "frontend/src/components/LesionDashboard.prb003.review2.test.tsx",
+    "frontend/src/components/LesionDashboard.prb003.review3.test.tsx",
+    "frontend/src/components/LesionDashboard.prb003.test.tsx",
+    "frontend/src/components/LesionDashboard.prb037.test.tsx",
+    "frontend/src/components/LesionDashboard.release20261028c.test.tsx",
+    "frontend/src/components/SegmentationPanel.prb003.test.tsx",
+    "frontend/src/hooks/useSegmentationData.prb037.test.tsx"
+  ],
+  "baseline": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 322,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "mutations": {
+    "CAPA008_C1_client_chosen_reader": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 45,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc035_reader_is_the_authenticated_user_and_no_40_percent_rule"
+      ],
+      "reintroduces": "the stored reader is whatever the client claims",
+      "tests": [
+        "backend/tests/unit/test_capa008_assistant_read_only.py",
+        "backend/tests/unit/test_longitudinal_clinical_rules.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:50:48",
+      "detected": true
+    },
+    "CAPA008_C3_forty_percent_rule_in_api": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 45,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc035_reader_is_the_authenticated_user_and_no_40_percent_rule"
+      ],
+      "reintroduces": "the withdrawn 40% rule is computed again",
+      "tests": [
+        "backend/tests/unit/test_capa008_assistant_read_only.py",
+        "backend/tests/unit/test_longitudinal_clinical_rules.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:51:25",
+      "detected": true
+    },
+    "PRB003_G6_metadata_route_serves_stored_dis": {
+      "exit": 1,
+      "failed": 3,
+      "passed": 140,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc070_segmentation_metadata_responses_carry_no_stored_dis_conclusion",
+        "test_rc071_n5_names_and_history_only_for_radiologist_and_admin[technician-False]",
+        "test_rc071_n5_names_and_history_only_for_radiologist_and_admin[viewer-False]"
+      ],
+      "reintroduces": "the stored DIS block reaches the viewer with the segmentation metadata",
+      "tests": [
+        "backend/tests/unit/test_prb003_dis_requires_confirmed_segmentation.py",
+        "backend/tests/unit/test_prb003_review1_findings.py",
+        "backend/tests/unit/test_prb003_review2_findings.py",
+        "backend/tests/unit/test_prb003_review3_findings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:52:14",
+      "detected": true
+    },
+    "PRB003_G7_list_route_serves_stored_dis": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 141,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc070_segmentation_metadata_responses_carry_no_stored_dis_conclusion",
+        "test_rc071_n5_the_list_route_hides_names_from_other_roles"
+      ],
+      "reintroduces": "the stored DIS block reaches the viewer with the segmentation list",
+      "tests": [
+        "backend/tests/unit/test_prb003_dis_requires_confirmed_segmentation.py",
+        "backend/tests/unit/test_prb003_review1_findings.py",
+        "backend/tests/unit/test_prb003_review2_findings.py",
+        "backend/tests/unit/test_prb003_review3_findings.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:52:55",
+      "detected": true
+    },
+    "PRB003_F13_no_refresh_after_saving": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 35,
+      "errors": 0,
+      "failing_tests": [
+        "rc070 an evaluated result is withheld while the mask on screen has unsaved changes, and re-read after saving"
+      ],
+      "reintroduces": "after saving a changed mask the panel keeps the result of the confirmed mask",
+      "tests": [
+        "frontend/src/components/LesionDashboard.prb003.test.tsx",
+        "frontend/src/components/LesionDashboard.prb003.review1.test.tsx",
+        "frontend/src/components/LesionDashboard.prb003.review2.test.tsx",
+        "frontend/src/components/LesionDashboard.prb003.review3.test.tsx",
+        "frontend/src/components/SegmentationPanel.prb003.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:53:52",
+      "detected": true
+    },
+    "RC151_M1_lesion_analysis_reuploads_the_mask": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 9,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc151_opening_the_lesion_analysis_does_not_rewrite_the_mask_and_the_next_save_succeeds"
+      ],
+      "reintroduces": "opening the lesion analysis uploads the mask again (the next save is refused with 409)",
+      "tests": [
+        "backend/tests/unit/test_rc151_analysis_keeps_the_mask.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:54:12",
+      "detected": true
+    },
+    "RC160_M2_failed_reading_kept_on_screen": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 3,
+      "errors": 0,
+      "failing_tests": [
+        "rc160 the server refuses: the error is shown and the stored value comes back"
+      ],
+      "reintroduces": "a CVS / PRL reading the server did not store stays shown as chosen",
+      "tests": [
+        "frontend/src/components/LesionDashboard.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:54:28",
+      "detected": true
+    },
+    "RC160_M6_save_keeps_old_modified_at": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 4,
+      "errors": 0,
+      "failing_tests": [
+        "rc160 after a save the open segmentation carries a new modification time"
+      ],
+      "reintroduces": "a save does not move the time the lesion table compares with (never outdated after a save)",
+      "tests": [
+        "frontend/src/hooks/useSegmentationData.prb037.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:54:41",
+      "detected": true
+    },
+    "RC169_S18_stored_confirmation_not_read": {
+      "exit": 1,
+      "failed": 4,
+      "passed": 65,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc169_a_save_through_an_older_copy_does_not_bring_the_earlier_judgement_back",
+        "test_rc169_lesions_judged_again_through_another_instance_count_everywhere",
+        "test_rc169_new_labels_through_an_older_copy_void_a_confirmation_it_had_not_seen",
+        "test_rc169_the_first_judgement_given_again_after_another_one_is_a_new_confirmation"
+      ],
+      "reintroduces": "an instance that had the segmentation in memory serves the result of the earlier judgement",
+      "tests": [
+        "backend/tests/unit/test_rc169_typical_lesions.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:55:14",
+      "detected": true
+    },
+    "RC169_S19_earlier_confirmation_written_back": {
+      "exit": 1,
+      "failed": 5,
+      "passed": 64,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc169_a_changed_mask_saved_through_an_older_copy_voids_a_confirmation_it_had_not_seen",
+        "test_rc169_a_save_through_an_older_copy_does_not_bring_the_earlier_judgement_back",
+        "test_rc169_lesions_judged_again_through_another_instance_count_everywhere",
+        "test_rc169_new_labels_through_an_older_copy_void_a_confirmation_it_had_not_seen",
+        "test_rc169_the_first_judgement_given_again_after_another_one_is_a_new_confirmation"
+      ],
+      "reintroduces": "a save through an older copy writes the earlier judgement back over the later one, or drops a confirmation it had not seen without a trace",
+      "tests": [
+        "backend/tests/unit/test_rc169_typical_lesions.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:55:49",
+      "detected": true
+    },
+    "RC169_S20_new_labels_keep_a_confirmation_not_seen": {
+      "exit": 1,
+      "failed": 1,
+      "passed": 68,
+      "errors": 0,
+      "failing_tests": [
+        "test_rc169_new_labels_through_an_older_copy_void_a_confirmation_it_had_not_seen"
+      ],
+      "reintroduces": "new labels stored through a copy that had not seen the confirmation leave it standing",
+      "tests": [
+        "backend/tests/unit/test_rc169_typical_lesions.py"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:56:19",
+      "detected": true
+    },
+    "RELEASE_I37_classify_allowed_anywhere": {
+      "exit": 1,
+      "failed": 2,
+      "passed": 7,
+      "errors": 0,
+      "failing_tests": [
+        "rc070 release2 m2 not offered on a segmentation that is not open",
+        "rc070 release2 m2 not offered while the open mask has unsaved changes"
+      ],
+      "reintroduces": "m2: classifying a segmentation that is not open, or with unsaved changes, is offered",
+      "tests": [
+        "frontend/src/components/LesionDashboard.release20261028c.test.tsx"
+      ],
+      "applied": true,
+      "executed": "2026-12-27T03:56:38",
+      "detected": true
+    }
+  },
+  "restored": {
+    "exit": 0,
+    "failed": 0,
+    "passed": 322,
+    "errors": 0,
+    "failing_tests": []
+  },
+  "summary": {
+    "mutations": 12,
+    "detected": 12,
+    "undetected": []
+  }
+}

@@ -182,6 +182,10 @@ interface SegmentationState {
   /** RC-047: the open mask has unsaved changes (mirrors the local-first mask state). */
   hasUnsavedMaskChanges: boolean;
 
+  /** RC-170 (PRB-042): segmentations whose mask the server is about to replace (region classification): they are not drawn
+   *  on until the new mask is loaded, because what was drawn meanwhile was replaced with the rest. */
+  drawingPausedOn: string[];
+
   /** Last save timestamp */
   lastSavedAt: string | null;
 
@@ -337,6 +341,7 @@ interface SegmentationState {
   setOverlayOnScreen: (segmentationId: string | null) => void;
   setOverlayImageOnScreen: (image: OverlayImageOnScreen | null) => void;
   setHasUnsavedMaskChanges: (value: boolean) => void;
+  setDrawingPaused: (segmentationId: string, paused: boolean) => void;
 
   // =========================================================================
   // Actions - Labels
@@ -475,6 +480,7 @@ const createInitialState = () => ({
   overlayOnScreen: null as string | null,
   overlayImageOnScreen: null as OverlayImageOnScreen | null,
   hasUnsavedMaskChanges: false,
+  drawingPausedOn: [] as string[],
   lastSavedAt: null as string | null,
 
   // List
@@ -605,6 +611,11 @@ export const useSegmentationStore = create<SegmentationState>()(
         setOverlayImageOnScreen: (image) => set({ overlayImageOnScreen: image }),
 
         setHasUnsavedMaskChanges: (value) => set({ hasUnsavedMaskChanges: value }),
+
+        setDrawingPaused: (segmentationId, paused) => set((state) => {
+          const others = state.drawingPausedOn.filter((id) => id !== segmentationId);
+          return { drawingPausedOn: paused ? [...others, segmentationId] : others };
+        }),
 
         // =====================================================================
         // Label Actions
