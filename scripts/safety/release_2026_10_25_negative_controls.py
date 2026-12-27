@@ -307,7 +307,7 @@ M = {
         [(DASH, "        if (reloaded === false) {\n", "        if (false) {\n")],
         [UI_C], "m1: a failed reload after the classification is silent and does not block the confirmation"),
     "I37_classify_allowed_anywhere": (
-        [(DASH, "          disabled={isClassifying || !(isOpen && !hasUnsavedMaskChanges)}\n", "          disabled={isClassifying}\n")],
+        [(DASH, "          disabled={classifying || !(isOpen && !hasUnsavedMaskChanges)}\n", "          disabled={classifying}\n")],
         [UI_C], "m2: classifying a segmentation that is not open, or with unsaved changes, is offered"),
     "I38_viewer_evaluated_without_conclusion": (
         [(TYPES, "    && typeof (d as { dis_met?: unknown }).dis_met === 'boolean';\n", "    ;\n")],

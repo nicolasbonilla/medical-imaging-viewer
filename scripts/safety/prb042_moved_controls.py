@@ -1,4 +1,4 @@
-"""Eleven earlier negative controls, run again on the change of PRB-042, PRB-043 and PRB-045.
+"""Twelve earlier negative controls, run again on the change of PRB-042, PRB-043 and PRB-045.
 
 RC-170, RC-171 and RC-151 moved or surrounded the code these mutations change. Those whose place moved were pointed to the new
 one in their own script; here all run with the tests bound there and with the machinery of prb038_negative_controls.py (clean
@@ -18,6 +18,7 @@ import prb003_negative_controls as prb003   # noqa: E402
 import prb036_negative_controls as prb036   # noqa: E402
 import prb037_negative_controls as prb037   # noqa: E402
 import prb040_negative_controls as prb040   # noqa: E402
+import release_2026_10_25_negative_controls as release   # noqa: E402
 
 OUT = "docs/iec62304/records/risk_verification/PRB-042_moved_controls_2026-12-27.json"
 
@@ -37,6 +38,8 @@ for name in ("RC160_M2_failed_reading_kept_on_screen", "RC160_M6_save_keeps_old_
 for name in ("RC169_S18_stored_confirmation_not_read", "RC169_S19_earlier_confirmation_written_back",
              "RC169_S20_new_labels_keep_a_confirmation_not_seen"):
     M[name] = prb040.M[name]
+edits, tests, what = release.M["I37_classify_allowed_anywhere"]
+M["RELEASE_I37_classify_allowed_anywhere"] = (edits, what, [f"fe:{t.removeprefix('frontend/')}" for t in tests])
 
 if __name__ == "__main__":
     base.OUT, base.M = OUT, M
