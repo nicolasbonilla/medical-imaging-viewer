@@ -107,7 +107,7 @@ export const DocumentList: React.FC<DocumentListProps> = ({
   if (error) {
     return (
       <div className="text-center" style={{ padding: '48px 0' }}>
-        <p style={{ fontSize: 14, color: '#F87171', marginBottom: 4 }}>{t('common.error')}</p>
+        <p style={{ fontSize: 14, color: '#F87171', marginBottom: 4 }}>{t('common.error.unexpected')}</p>
         <p style={{ fontSize: 12, color: '#96A0B0' }}>{error.message}</p>
       </div>
     );

@@ -316,6 +316,44 @@ export function useSegmentationData({
     [],
   );
 
+  /** RC-171 (PRB-043): once the open mask is saved, what is stored about it is taken as a whole: the readings with the
+   *  classification that numbers them, the lesion table and its time. The reading of a lesion that the save changed was
+   *  still shown; and readings alone, put by number on another classification, are shown on other lesions. What the page
+   *  stored meanwhile is newer than the answer: it is asked for again. When it cannot be read no reading is shown, and
+   *  how many there are is said. In the store, so also with the lesion panel closed.
+   *  `everything`: the labels, the author and the origin too, as when it is opened (they may be another person's). */
+  const takeWhatIsStored = useCallback(async (segmentationId: string, everything = false) => {
+    const shown = () => {
+      const seg = useSegmentationStore.getState().currentSegmentation;
+      return seg?.segmentation_id === segmentationId ? seg : null;
+    };
+    for (let seg = shown(); seg && (everything || seg.metadata?.analysis_data); seg = shown()) {
+      const before = seg.metadata?.analysis_data;
+      let stored: SegmentationResponse | undefined;
+      try {
+        stored = await segmentationAPI.getSegmentation(segmentationId);
+      } catch (e) {
+        console.error('[SegmentationData] What is stored about the segmentation could not be read again:', e);
+      }
+      const cur = shown();
+      if (!cur) return;
+      if (cur.metadata?.analysis_data !== before) continue;
+      if (stored && everything) {
+        lastSyncedIdRef.current = null;
+        setCurrentSegmentation(stored);
+      } else if (stored?.metadata?.analysis_data) {
+        const { analysis_data, modified_at } = stored.metadata;
+        setCurrentSegmentation({ ...cur, metadata: { ...cur.metadata, analysis_data, modified_at } });
+      } else if (before) {
+        setCurrentSegmentation({ ...cur, metadata: { ...cur.metadata, analysis_data: {
+          ...before, lesion_annotations: [], cvs_summary: null, prl_summary: null,
+          readings_waiting: (before.lesion_annotations?.length ?? 0) + (before.readings_waiting ?? 0),
+        } } });
+      }
+      return;
+    }
+  }, [setCurrentSegmentation]);
+
   // Placeholder for backward compatibility (no longer an actual mutation)
   const createSegmentationMutation = {
     mutate: ({ fileId, imageShape }: { fileId: string; imageShape: ImageShape }) =>
@@ -468,6 +506,7 @@ export function useSegmentationData({
         if (!serverSeg && currentSegmentation.metadata?.ai_provenance) {
           await refreshAiProvenance(savedId, currentSegmentation);
         }
+        if (!serverSeg) void takeWhatIsStored(savedId);
         setSaveStatus('saved');
         setLastSaveTime(new Date());
         // Refresh the list so the saved segmentation appears in the sidebar
@@ -483,7 +522,50 @@ export function useSegmentationData({
       saveInFlightRef.current = false;
       useSegmentationStore.getState().setIsSaving(false);
     }
-  }, [currentSegmentation, segmentationMask, setCurrentSegmentation, queryClient, refreshAiProvenance]);
+  }, [currentSegmentation, segmentationMask, setCurrentSegmentation, queryClient, refreshAiProvenance, takeWhatIsStored]);
+
+  /** A-2: the clinician keeps their edits over the newer version. A save like the others: the lesion table is of an
+   *  earlier mask (RC-160) and a confirmed review of an AI draft is void (RC-047). The labels, the classification and the
+   *  readings stored are those of the other version, whose names this drawing has from now on: they are shown (RC-171). */
+  const overwriteSegmentation = useCallback(async (): Promise<boolean> => {
+    const seg = useSegmentationStore.getState().currentSegmentation;
+    if (!seg || !(await segmentationMask.overwriteSave())) return false;
+    const cur = useSegmentationStore.getState().currentSegmentation;
+    if (cur?.segmentation_id !== seg.segmentation_id) return true;
+    setCurrentSegmentation({ ...cur, metadata: { ...cur.metadata, modified_at: new Date().toISOString() } });
+    if (seg.metadata?.ai_provenance) await refreshAiProvenance(seg.segmentation_id, seg);
+    await takeWhatIsStored(seg.segmentation_id, true);
+    void queryClient.invalidateQueries({ queryKey: ['segmentations', 'study', currentStudyId] });
+    return true;
+  }, [segmentationMask, setCurrentSegmentation, refreshAiProvenance, takeWhatIsStored, queryClient, currentStudyId]);
+
+  /** A-2: the clinician discards their edits and takes the other version: with its labels, its analysis and its readings,
+   *  as when it is opened (RC-171, PRB-043). Read before the mask is replaced: when they cannot be read nothing is
+   *  discarded, and it is said. `isReadingOther`: meanwhile (the question on screen can be answered again after it). */
+  const [isReadingOther, setIsReadingOther] = useState(false);
+  const discardAndReload = useCallback(async (): Promise<boolean> => {
+    const id = useSegmentationStore.getState().currentSegmentation?.segmentation_id;
+    if (!id) return false;
+    const stillOpen = () => useSegmentationStore.getState().currentSegmentation?.segmentation_id === id;
+    setIsReadingOther(true);
+    try {
+      const stored = await segmentationAPI.getSegmentation(id);
+      const loaded = await segmentationMask.discardAndReload();
+      if (!stillOpen()) return false;
+      if (!loaded) throw new Error('its mask could not be loaded');
+      publishMaskValues(true);
+      lastSyncedIdRef.current = null;      // its labels, its author and its origin are taken too
+      setCurrentSegmentation(stored);
+      void queryClient.invalidateQueries({ queryKey: ['segmentations', 'study', currentStudyId] });
+      return true;
+    } catch (e) {
+      console.error('[SegmentationData] The other version could not be read; nothing was discarded:', e);
+      if (stillOpen()) toast.error(t('saveConflict.notRead', 'The other version could not be read from the server. Nothing was discarded: your edits are still here.'));
+      return false;
+    } finally {
+      setIsReadingOther(false);
+    }
+  }, [segmentationMask, setCurrentSegmentation, publishMaskValues, queryClient, currentStudyId, t]);
 
   // Legacy save mutation for compatibility
   const saveSegmentationMutation = {
@@ -589,6 +671,9 @@ export function useSegmentationData({
     createSegmentation,
     paintStrokeMutation,
     saveSegmentation,
+    overwriteSegmentation,
+    discardAndReload,
+    isReadingOther,
     saveSegmentationMutation,
     hasUnsavedChanges: segmentationMask.state.isDirty,
     isCreatingSegmentation: createSegmentationMutation.isPending,

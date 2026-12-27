@@ -699,6 +699,12 @@ async def update_labels(
         )
 
 
+# PRB-042 (RC-170): reading the image and writing the record take seconds; what someone else confirmed or saved meanwhile
+# is not signed over, and nothing is answered as recorded that was put in a copy no longer in use.
+_CHANGED_MEANWHILE = ("Someone else saved or confirmed this segmentation while your confirmation was being recorded. Nothing "
+                      "was recorded. Reload it, check it again, then confirm.")
+
+
 @router.post("/{segmentation_id}/ai-review/confirm")
 async def confirm_ai_review(
     segmentation_id: str,
@@ -777,6 +783,9 @@ async def confirm_ai_review(
             lrr.build, segmentation_service, segmentation_id, metadata, entry["masks_3d"], current_user,
             lambda: segmentation_service.list_segmentations(file_id=metadata.file_id), voxel_volume)
         record["reviewed_by_role"] = "radiologist"
+        if (not segmentation_service.still_holds(segmentation_id, entry) or metadata.ai_provenance != provenance
+                or segmentation_service.mask_sha256(entry["masks_3d"]) != current):
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=_CHANGED_MEANWHILE)
         metadata.ai_review_record = record
         update = {"review_record_summary": lrr.banner_summary(record)}
         if newly_confirmed:
@@ -1107,6 +1116,11 @@ async def confirm_segmentation_review(
     problem = _outdated_viewer_problem(body) or _drawn_labels_problem(body, metadata)   # review of PR #74, m7
     if problem is None:   # PRB-030 (RC-092): the image under the mask on screen lies on the mask's grid
         problem = await _displayed_image_problem(body, metadata, entry["masks_3d"], storage_service, current_user)
+        # RC-170: as it is stored now, also through another instance: the mask, its labels, the classification, and the
+        # confirmation in force (two radiologists could confirm at once, and the later one replaced the other unseen)
+        if problem is None and (segmentation_service.get_current(segmentation_id) is not entry
+                                or dis_gate.review_state(metadata, entry["masks_3d"]) != state):
+            problem = _CHANGED_MEANWHILE
     if problem:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=problem)
     # Second review of PR #68, N1: a region changed by hand after the classification is the radiologist's
@@ -1320,8 +1334,9 @@ async def get_binary_mask(
         Format: [depth:4bytes][height:4bytes][width:4bytes][mask_data:D*H*W bytes]
     """
     try:
-        # Load segmentation (from cache or durable storage)
-        seg_data = segmentation_service.get_loaded(segmentation_id)
+        # The stored drawing (RC-170): the names of its regions come from the stored document, and a copy loaded before
+        # would be drawn with the names of a later one
+        seg_data = segmentation_service.get_current(segmentation_id)
         if seg_data is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,

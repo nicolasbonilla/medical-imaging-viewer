@@ -5,7 +5,8 @@ The lesion table is numbered by the region classification in raster order. A rea
 the page sent every reading again at each change:
   - a lesion drawn or erased moves the numbers, so after the next classification a reading was shown on another lesion;
   - a reading whose number no longer existed was not shown, and still counted in the summary;
-  - every reading was signed by whoever changed one, and values a page had read earlier replaced those of another reader.
+  - every reading was signed by whoever changed one, and values a page had read earlier replaced those of another reader;
+  - the page numbered the same lesion in two ways, and one lesion read again silenced the notice of all the others.
 
 Pure functions, and the real routes with the real SegmentationService on an in-memory store. Offline (PRB-002).
 """
@@ -15,6 +16,7 @@ import pytest
 from app.models.schemas import SegmentationMetadata
 from app.services import dis_review_gate as gate
 from app.services import lesion_readings as readings
+from app.services.lesion_analysis_service import analyze_lesions
 from app.services.ms_region_classifier import (
     classify_from_zone_mask, classify_lesions_geometric, classify_lesions_with_parcellation,
 )
@@ -98,9 +100,32 @@ def test_rc171_a_lesion_is_the_same_only_with_the_same_voxels():
     assert readings.lesions(_mask()) == []
 
 
+@pytest.mark.unit
+@pytest.mark.parametrize("classify", [lambda m: classify_lesions_geometric(m, voxel_spacing=(1.0, 1.0, 1.0)),
+                                      _by_parcellation, _by_zones], ids=["geometric", "parcellation", "zones"])
+@pytest.mark.parametrize("seed", range(6))
+def test_rc171_every_lesion_of_the_classification_is_one_row_of_the_lesion_table(classify, seed):
+    """The page shows one number per lesion, the one of the lesion table (by volume), and finds its row by its voxels and
+    its centre (frontend/src/utils/lesionPairs.ts): both tables have to measure the same lesions the same way."""
+    def measures(lesions):
+        return [(les["voxel_count"], *(les["centroid"][axis] for axis in "zyx")) for les in lesions]
+
+    result = classify(_random_mask(seed))
+    table = analyze_lesions(result["classified_mask"], (1.0, 1.0, 1.0), None)["lesions"]
+    assert len(table) > 3 and len(set(measures(table))) == len(table)
+    assert sorted(measures(table)) == sorted(measures(result["lesions"]))
+    assert [les["id"] for les in table] == list(range(1, len(table) + 1))
+
+
 # --------------------------------------------------------------------------------------------- what is recorded
-def _read(stored, given, mask, reader="u-1", now="T1"):
-    return readings.record(stored, given, readings.lesions(mask), reader, now)
+def _read(stored, given, mask, reader="u-1", now="T1", **over):
+    """(what is stored after the reading, what its history gains)"""
+    here, waiting, ended = readings.record(stored, given, readings.lesions(mask), reader, now, **over)
+    return [*here, *waiting], ended
+
+
+def _cvs(some):
+    return [(r["lesion_id"], r["cvs_status"]) for r in some]
 
 
 @pytest.mark.unit
@@ -131,7 +156,7 @@ def test_rc171_a_field_that_is_not_given_is_not_changed_and_one_given_empty_is_w
 
 
 @pytest.mark.unit
-def test_rc171_a_reading_whose_lesion_changed_goes_to_the_history_not_to_another_lesion():
+def test_rc171_a_reading_whose_lesion_changed_waits_and_is_not_put_on_another_lesion():
     stored, _ = _read(None, [{"lesion_id": 1, "cvs_status": "positive"}, {"lesion_id": 2, "cvs_status": "negative"}],
                       _mask(A, B))
     now = _mask(C, B)                                                       # A erased, C drawn: B is still number 2
@@ -139,8 +164,30 @@ def test_rc171_a_reading_whose_lesion_changed_goes_to_the_history_not_to_another
     assert [(r["lesion_id"], r["cvs_status"]) for r in here] == [(2, "negative")]
     assert [r["cvs_status"] for r in others] == ["positive"]
     stored, ended = _read(stored, [{"lesion_id": 1, "prl_status": "positive"}], now, "u-2", "T2")
-    assert [(r["lesion_id"], r["cvs_status"], r["prl_status"]) for r in stored] == [(1, None, "positive"), (2, "negative", None)]
-    assert [(e["cvs_status"], e["reason"]) for e in ended] == [("positive", "lesion_not_in_the_drawing")]
+    here, waiting = readings.of_these_lesions(stored, readings.lesions(now))
+    assert [(r["lesion_id"], r["cvs_status"], r["prl_status"]) for r in here] == [(1, None, "positive"), (2, "negative", None)]
+    assert [(r["cvs_status"], r["cvs_status_by"]) for r in waiting] == [("positive", "u-1")] and ended == []
+    # the erased lesion is drawn again as it was: its reading is there, and the one of the lesion erased now waits
+    here, waiting = readings.of_these_lesions(stored, readings.lesions(_mask(A, B)))
+    assert _cvs(here) == [(1, "positive"), (2, "negative")] and [r["prl_status"] for r in waiting] == ["positive"]
+
+
+@pytest.mark.unit
+def test_rc171_the_readings_that_wait_end_when_a_person_puts_them_aside():
+    stored, _ = _read(None, [{"lesion_id": 1, "cvs_status": "positive"}, {"lesion_id": 2, "cvs_status": "negative"}],
+                      _mask(A, B))
+    stored, ended = _read(stored, [], _mask(C, B), "u-2", "T2", put_aside=True)
+    assert _cvs(stored) == [(2, "negative")]                    # the one whose lesion is there stays
+    assert [(e["cvs_status"], e["cvs_status_by"], e["ended_by"], e["ended_at"], e["reason"]) for e in ended] == [
+        ("positive", "u-1", "u-2", "T2", "put_aside")]
+
+
+@pytest.mark.unit
+def test_rc171_the_readings_that_wait_have_a_limit_and_the_oldest_go_to_the_history():
+    many = [{"lesion_id": 1, "lesion_sha256": f"{i:064x}", "cvs_status": "positive"} for i in range(readings.HISTORY_CAP + 3)]
+    stored, ended = _read(many, [{"lesion_id": 1, "cvs_status": "negative"}], _mask(A))
+    assert len(stored) == readings.HISTORY_CAP + 1 and stored[1:] == many[3:]
+    assert [e["lesion_sha256"] for e in ended] == [r["lesion_sha256"] for r in many[:3]]
 
 
 @pytest.mark.unit
@@ -262,6 +309,44 @@ def test_rc171_after_a_lesion_is_drawn_the_reading_follows_its_lesion(page):
     for answer in (table, page.opened()):
         assert [(x["lesion_id"], x["cvs_status"]) for x in answer["lesion_annotations"]] == [(2, "positive")]
         assert answer["readings_waiting"] == 0 and answer["cvs_summary"]["cvs_positive"] == 1
+
+
+@pytest.mark.unit
+def test_rc171_one_lesion_read_again_does_not_silence_the_others(page):
+    page.draw(_mask(A, B))
+    page.classify()
+    assert page.read({"lesion_id": 1, "cvs_status": "positive"}, {"lesion_id": 2, "cvs_status": "positive"}).status_code == 200
+    grown = _mask(A, B)
+    grown[4, 3, 3] = grown[8, 12, 12] = 1                                   # one voxel more in each
+    page.draw(grown)
+    assert page.classify()["readings_waiting"] == 2
+    r = page.read({"lesion_id": 1, "cvs_status": "positive"})
+    assert r.status_code == 200 and _cvs(r.json()["lesion_annotations"]) == [(1, "positive")]
+    assert r.json()["readings_waiting"] == 2                                # the notice stays
+    shown = page.opened()
+    assert shown["readings_waiting"] == 2 and shown["cvs_summary"]["cvs_positive"] == 1
+    assert "lesion_annotations_history" not in page.stored() or not page.stored()["lesion_annotations_history"]
+
+    assert page.read().status_code == 400 and page.read(put_aside_waiting="yes").status_code == 400
+    r = page.read(put_aside_waiting=True)
+    assert r.status_code == 200, r.text[:300]
+    assert r.json()["readings_waiting"] == 0 and _cvs(r.json()["lesion_annotations"]) == [(1, "positive")]
+    assert [(e["cvs_status"], e["reason"], e["ended_by"]) for e in page.stored()["lesion_annotations_history"]] == [
+        ("positive", "put_aside", "u-1")] * 2
+    assert page.opened()["readings_waiting"] == 0
+
+
+@pytest.mark.unit
+def test_rc171_a_lesion_drawn_again_as_it_was_has_its_reading_again(page):
+    page.draw(_mask(A, B))
+    page.classify()
+    assert page.read({"lesion_id": 1, "cvs_status": "positive"}).status_code == 200
+    page.draw(_mask(B))                                                     # erased, and another lesion read meanwhile
+    page.classify()
+    assert page.read({"lesion_id": 1, "cvs_status": "negative"}).json()["readings_waiting"] == 1
+    page.draw(_mask(A, B))
+    assert page.classify()["readings_waiting"] == 0
+    assert _cvs(page.opened()["lesion_annotations"]) == [(1, "positive"), (2, "negative")]
 
 
 @pytest.mark.unit

@@ -237,8 +237,6 @@ def test_rc170_prb042_the_list_and_the_opened_segmentation_say_what_is_stored(tw
     one, two = two_instances
     one.get_current("seg-1")["metadata"].labels = RENAMED
     assert one.persist_metadata_fields("seg-1", ("labels",)) == "firestore"
-    client = prb036_client(two)                                # the instance with the older copy answers
-    assert [x["name"] for x in client.get("/api/v1/segmentation/seg-1").json()["metadata"]["labels"]][1] == "Renamed"
 
     class _Doc:
         id = "seg-1"
@@ -252,8 +250,25 @@ def test_rc170_prb042_the_list_and_the_opened_segmentation_say_what_is_stored(tw
         found.where = lambda *a: type("Q", (), {"stream": lambda self: [_Doc()]})()
         return found
     two.db.collection = with_query
-    listed = two.list_segmentations(file_id=FILE)
+    listed = two.list_segmentations(file_id=FILE)              # the instance with the older copy answers; the list first:
     assert [x.name for x in listed[0].metadata.labels][1] == "Renamed" and listed[0].total_slices == D
+    two.db.collection = collection                             # opening it brings that copy up to date
+    assert two.segmentations_cache["seg-1"]["metadata"].labels[1].name == "Lesion"
+    opened = prb036_client(two).get("/api/v1/segmentation/seg-1").json()
+    assert [x["name"] for x in opened["metadata"]["labels"]][1] == "Renamed"
+
+
+@pytest.mark.unit
+def test_rc170_prb042_the_drawing_that_is_opened_is_the_stored_one(two_instances, prb036_client):  # noqa: F811
+    """The page asks for the names of the regions and for the drawing apart: both are of the stored version."""
+    one, two = two_instances
+    entry = one.get_current("seg-1")
+    entry["masks_3d"] = entry["masks_3d"] * 2
+    entry["metadata"].labels = [*LABELS, LabelInfo(id=2, name="Juxtacortical", color="#00FF00")]
+    assert one.persist("seg-1") == "gcs"                       # generation 2; the other instance has the first in memory
+    r = prb036_client(two).get("/api/v1/segmentation/seg-1/mask/binary")
+    assert r.status_code == 200 and r.headers["X-Mask-Generation"] == "2", r.text[:300]
+    assert r.content[12:] == entry["masks_3d"].tobytes()
 
 
 @pytest.mark.unit

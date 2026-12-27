@@ -47,7 +47,8 @@ def test_rc151_opening_the_lesion_analysis_does_not_rewrite_the_mask_and_the_nex
     assert len(bucket.uploads) == 1 and bucket.store[MASK_OBJECT][0] == 1        # the mask object untouched
     kind, _doc, fields = db.writes[-1]
     assert kind == "update" and set(fields) == {"analysis_data.lesion_analysis",
-                                               "analysis_data.analysis_mask_modified_at"}
+                                               "analysis_data.analysis_mask_modified_at",
+                                               "analysis_data.analysis_mask_sha256"}     # PRB-045
     assert db.docs["seg-1"]["analysis_data"]["lesion_analysis"]["total_count"] == 2
 
     # the clinician saves an edit with the generation they loaded (1): accepted, not 409
@@ -202,4 +203,4 @@ def test_rc151_a_durable_classification_stores_its_analysis_in_the_metadata_only
     assert r.json()["durable"] is True and "storage_warning" not in r.json()
     assert seg.persisted == ["les"]                                      # the classified mask, once
     assert seg.analysis_writes == [("les", ("classification", "lesion_analysis", "dis_assessment",
-                                            "analysis_mask_modified_at"))]
+                                            "analysis_mask_modified_at", "analysis_mask_sha256"))]

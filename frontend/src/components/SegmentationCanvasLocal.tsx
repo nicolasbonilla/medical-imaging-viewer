@@ -1024,7 +1024,7 @@ export const SegmentationCanvasLocal = forwardRef<SegmentationCanvasLocalRef, Se
     }
 
     if (maskOffGrid) return;   // RC-159
-    segmentationMask.beginStroke(sliceIndex);
+    if (segmentationMask.beginStroke(sliceIndex) === false) return;   // RC-170: the drawing is paused
     strokeSliceRef.current = sliceIndex;   // RC-162
     setIsPainting(true);
     const pos = getMousePos(e);

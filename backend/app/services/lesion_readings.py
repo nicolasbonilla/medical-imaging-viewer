@@ -59,14 +59,23 @@ def of_these_lesions(stored: Any, present: List[Dict[str, Any]]) -> Tuple[List[D
     return here, others
 
 
-def record(stored: Any, given: Iterable[Dict[str, Any]], present: List[Dict[str, Any]], reader: str,
-           now: str) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-    """(the readings to store, what their history gains) after `reader` gives new ones.
+def record(stored: Any, given: Iterable[Dict[str, Any]], present: List[Dict[str, Any]], reader: str, now: str,
+           put_aside: bool = False) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """(the readings of the lesions of the drawing, the ones that wait, what the history gains) after `reader` gives new
+    ones. The first two are what is stored.
 
     A field that is not given stays as it was; one given with the value it had stays with whoever read it. Only what
-    changes is signed by this reader. What is replaced, and what no longer has its lesion, goes to the history."""
-    here, others = of_these_lesions(stored, present)
-    history = [{**reading, "ended_at": now, "reason": "lesion_not_in_the_drawing"} for reading in others]
+    changes is signed by this reader. What is replaced goes to the history. A reading whose lesion is no longer in the
+    drawing waits: reading one lesion again says nothing of the others. It ends when a person puts the ones that wait
+    aside (`put_aside`), who is recorded, or when its lesion is drawn again as it was."""
+    here, waiting = of_these_lesions(stored, present)
+    history = []
+    if put_aside:
+        history = [{**reading, "ended_at": now, "ended_by": reader, "reason": "put_aside"} for reading in waiting]
+        waiting = []
+    elif len(waiting) > HISTORY_CAP:       # the document has a maximum size: the oldest ones go to the history
+        history = [{**reading, "ended_at": now, "reason": "lesion_not_in_the_drawing"} for reading in waiting[:-HISTORY_CAP]]
+        waiting = waiting[-HISTORY_CAP:]
     current = {reading["lesion_id"]: reading for reading in here}
     lesion_of = {lesion["lesion_id"]: lesion for lesion in present}
     for new in given:
@@ -87,7 +96,7 @@ def record(stored: Any, given: Iterable[Dict[str, Any]], present: List[Dict[str,
             current[lesion["lesion_id"]] = after
         else:
             current.pop(lesion["lesion_id"], None)      # nothing is read on this lesion any more
-    return [current[number] for number in sorted(current)], history
+    return [current[number] for number in sorted(current)], waiting, history
 
 
 def capped(history: List[Dict[str, Any]]) -> List[Dict[str, Any]]:

@@ -133,6 +133,18 @@ def test_rc147_passwords_and_passkey_blobs_are_never_validated(recorder):
     assert not recorder.log_security_event.called
 
 
+def test_rc147_prb046_the_permit_of_an_ai_run_is_not_taken_for_an_attack(recorder):
+    """One permit in a hundred holds "--", or letters that spell a word of the list: it was recorded as an attack, and in
+    strict mode the clinician would have been refused the result of a run."""
+    from app.api.routes.clinical_tools import QualityGateRequest
+    assert "run_token" in QualityGateRequest.model_fields      # the name it travels with
+    calls = []
+    client = _validated_app(True, calls, recorder)
+    r = client.post("/api/v1/notes", json={"file_id": "patients/p1/a.nii.gz", "run_token": "qg1.eyJhIjoxfQ.ab--cdEXECgh"})
+    assert r.status_code == 200 and len(calls) == 1
+    assert not recorder.log_security_event.called
+
+
 def test_rc147_validators_never_write_the_typed_value(recorder):
     secret = "Robert'); DROP TABLE students;--"
     with pytest.raises(v.SQLInjectionDetected):

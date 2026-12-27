@@ -15,6 +15,7 @@ import { useState, useRef, useCallback } from 'react';
 import { apiClient } from '@/services/apiClient';
 import { TRANSFER_TIMEOUT } from '@/services/requestTimeouts';   // RC-167: masks are large transfers
 import { brushCovers, type BrushShape } from '@/utils/brushFootprint';
+import { useSegmentationStore } from '@/store/useSegmentationStore';
 
 const API_BASE = '/api/v1/segmentation';
 const MAX_UNDO = 50;
@@ -99,8 +100,9 @@ export interface UseSegmentationMaskReturn {
   getVoxel: (x: number, y: number, z: number) => number;
   isLoaded: boolean;
   markClean: () => void;
-  /** Call on mousedown before painting — captures a slice snapshot for undo */
-  beginStroke: (sliceIndex: number) => void;
+  /** Call on mousedown before painting — captures a slice snapshot for undo. False: nothing can be drawn now (no mask, or
+   *  the server is about to replace it — RC-170). */
+  beginStroke: (sliceIndex: number) => boolean;
   /** Call on mouseup / mouseleave */
   endStroke: () => void;
   /** Undo the last stroke. Returns true if successful. */
@@ -148,6 +150,11 @@ function applyBrush(
     }
   }
 }
+
+/** RC-170 (PRB-042): the server is about to replace this mask (region classification). Every change a person makes goes
+ *  through beginStroke, paintStroke, undo or redo: none of them changes it until the new one is loaded. */
+const drawingPaused = (segmentationId: string | null): boolean => segmentationId !== null
+  && useSegmentationStore.getState().drawingPausedOn.includes(segmentationId);
 
 // ---------------------------------------------------------------------------
 // Hook
@@ -335,10 +342,10 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
   // -----------------------------------------------------------------------
 
   /** Capture a snapshot of the current slice BEFORE painting begins. */
-  const beginStroke = useCallback((sliceIndex: number): void => {
+  const beginStroke = useCallback((sliceIndex: number): boolean => {
     const mask = maskRef.current;
     const dims = dimensionsRef.current;
-    if (!mask || !dims) return;
+    if (!mask || !dims || drawingPaused(segmentationIdRef.current)) return false;
 
     const { height, width } = dims;
     const sliceOffset = sliceIndex * height * width;
@@ -352,6 +359,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
     // New action invalidates redo history
     redoStackRef.current = [];
     setUndoVersion(v => v + 1);
+    return true;
   }, []);
 
   const endStroke = useCallback((): void => {
@@ -361,7 +369,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
   const undo = useCallback((): boolean => {
     const mask = maskRef.current;
     const dims = dimensionsRef.current;
-    if (!mask || !dims || undoStackRef.current.length === 0) return false;
+    if (!mask || !dims || undoStackRef.current.length === 0 || drawingPaused(segmentationIdRef.current)) return false;
 
     const entry = undoStackRef.current.pop()!;
     const { sliceIndex, previousData } = entry;
@@ -384,7 +392,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
   const redo = useCallback((): boolean => {
     const mask = maskRef.current;
     const dims = dimensionsRef.current;
-    if (!mask || !dims || redoStackRef.current.length === 0) return false;
+    if (!mask || !dims || redoStackRef.current.length === 0 || drawingPaused(segmentationIdRef.current)) return false;
 
     const entry = redoStackRef.current.pop()!;
     const { sliceIndex, previousData } = entry;
@@ -415,6 +423,7 @@ export function useSegmentationMask(): UseSegmentationMaskReturn {
       console.warn('[useSegmentationMask] Cannot paint: mask not loaded');
       return;
     }
+    if (drawingPaused(segmentationIdRef.current)) return;
 
     const { depth, height, width } = dims;
     const { x, y, sliceIndex, brushSize, labelId, erase, drawOverMode, drawOverLabel, brushShape = 'circle' } = stroke;

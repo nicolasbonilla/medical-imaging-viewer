@@ -12,6 +12,7 @@ import numpy as np
 
 from app.security import get_current_active_user
 from app.security.models import User
+from app.core.exceptions import ConflictException
 from app.core.logging import get_logger
 from app.utils import VoxelSpacingUnavailableError
 from app.core.interfaces.storage_interface import IStorageService
@@ -98,6 +99,11 @@ def _care_team_service():
 router = APIRouter(prefix="/segmentation", tags=["segmentation"])
 logger = get_logger(__name__)
 
+# PRB-042 (RC-170): the images and the zones take a while. What a clinician saved meanwhile is never replaced by the regions
+# of the drawing from before.
+_SAVED_MEANWHILE = ("The segmentation was saved again while its regions were being classified. What was saved is kept and "
+                    "nothing was classified. Classify the regions again.")
+
 
 # =============================================================================
 # Region Classification Endpoint (SynthSeg + EDT / Geometric)
@@ -180,6 +186,7 @@ async def classify_regions(
                 detail=f"Segmentation {segmentation_id} not found",
             )
         lesion_mask = seg_data["masks_3d"]  # (D, H, W), uint8
+        began_with = segmentation_service.mask_sha256(lesion_mask)      # RC-170: compared before anything is stored
         metadata = seg_data["metadata"]
         # Review of PR #69, M2: the classification record before this run (its removal may be carried forward).
         previous_classification = (metadata.analysis_data or {}).get("classification")
@@ -511,6 +518,11 @@ async def classify_regions(
         # --- Update the segmentation mask in place ---
         classified_mask = result.get("classified_mask")
         if classified_mask is not None:
+            # PRB-042 (RC-170): the images and the zones take a while. These are the regions of the drawing this began
+            # with: one saved meanwhile, and answered as saved, is never replaced by it.
+            if (not segmentation_service.still_holds(segmentation_id, seg_data)
+                    or segmentation_service.mask_sha256(seg_data["masks_3d"]) != began_with):
+                raise HTTPException(status_code=409, detail=_SAVED_MEANWHILE)
             seg_data["masks_3d"] = classified_mask
 
             # Update labels to MAGNIMS
@@ -526,6 +538,7 @@ async def classify_regions(
             ]
             metadata.labels = magnims_labels
             metadata.modified_at = datetime.utcnow()
+            mask_mod = metadata.modified_at.isoformat()     # the analysis below is of this mask, not of a later one
 
             # Save classified mask to GCS. RC-151 (PRB-036 F6e): the durability is checked and reported — a save that
             # reached only the instance's local copy is lost on restart and invisible to the other instances.
@@ -626,18 +639,19 @@ async def classify_regions(
                     dis_result = dis_gate.not_evaluated(segmentation_id, review)
                 dis_result["segmentation_id"] = segmentation_id
 
-                mask_mod = metadata.modified_at.isoformat()
                 metadata.analysis_data = {
                     **(metadata.analysis_data or {}),
                     "classification": response_data,
                     "lesion_analysis": _sanitize(analysis_result),
                     "dis_assessment": _sanitize(dis_result),
                     "analysis_mask_modified_at": mask_mod,
+                    "analysis_mask_sha256": segmentation_service.mask_sha256(classified_mask),      # PRB-045 (RC-151)
                 }
                 # RC-151 (PRB-036 F2): the mask was stored just above; the analysis goes to the metadata only (a second
                 # upload of the same mask advanced its version once more).
                 if segmentation_service.persist_analysis(segmentation_id, (
-                        "classification", "lesion_analysis", "dis_assessment", "analysis_mask_modified_at")) != "firestore":
+                        "classification", "lesion_analysis", "dis_assessment", "analysis_mask_modified_at",
+                        "analysis_mask_sha256")) != "firestore":
                     raise RuntimeError("analysis data not stored")
 
                 logger.info(
@@ -675,6 +689,11 @@ async def classify_regions(
 
     except HTTPException:
         raise
+    except ConflictException:
+        # PRB-042 (RC-170): saved through another instance of the server, which this one had not loaded. That save is kept;
+        # this copy, with the regions of the earlier drawing in it, is dropped.
+        segmentation_service.discard_cached(segmentation_id)
+        raise HTTPException(status_code=409, detail=_SAVED_MEANWHILE)
     except VoxelSpacingUnavailableError as e:
         # The study's geometry cannot be read: a client-actionable condition, not a server fault.
         raise HTTPException(status_code=422, detail=str(e))

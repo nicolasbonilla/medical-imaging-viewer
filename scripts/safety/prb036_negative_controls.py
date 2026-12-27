@@ -73,8 +73,9 @@ M = {  # name: ([(file, anchor, replacement), ...], what it re-introduces, bound
         "the export route answers as if a file were exported", T["RC150"]),
     # -- RC-151: analysis never rewrites the mask; the stored version; durable saves --
     "RC151_M1_lesion_analysis_reuploads_the_mask": (
-        [(ANR, "        segmentation_service.persist_analysis(segmentation_id, (\"lesion_analysis\", \"analysis_mask_modified_at\"))\n",
-          "        segmentation_service.persist(segmentation_id)\n")],
+        [(ANR, "            segmentation_service.persist_analysis(\n"
+               "                segmentation_id, (\"lesion_analysis\", \"analysis_mask_modified_at\", \"analysis_mask_sha256\"))\n",
+          "            segmentation_service.persist(segmentation_id)\n")],
         "opening the lesion analysis uploads the mask again (the next save is refused with 409)", T["RC151"]),
     "RC151_M2_analysis_of_an_older_mask_stored": (
         [(SEG, "            if stored != known:\n                logger.warning(\"Analysis not stored: the stored mask changed since it was loaded here\",",

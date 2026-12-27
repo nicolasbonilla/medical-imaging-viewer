@@ -13,6 +13,7 @@
 | Version | Date | Author | Changes | Approved By |
 |---------|------|--------|---------|-------------|
 | 1.0 | 2026-04-14 | Development Team | Initial release — ISO 27001 Annex A control mapping | — |
+| 1.1 (draft) | 2026-12-27 | Development Team | The internal compliance scores say what they are and when they were given, as the README does (PRB-039). *pending owner approval* | — |
 
 ---
 
@@ -123,7 +124,7 @@ This ISMS covers:
 | A.5.28 | Collection of evidence | Immutable audit trail in Firestore (QMS), structured JSON logs | 5.3.7 | IMPLEMENTED |
 | A.5.29 | Information security during disruption | Cloud Run auto-scaling, multi-zone Firestore, GCS versioning | 5.3.8 | PARTIAL |
 | A.5.30 | ICT readiness for business continuity | Cloud Run 0→N auto-scaling, no single points of failure | 5.3.8 | IMPLEMENTED |
-| A.5.36 | Compliance with policies | QMS automated compliance scoring (97.1% IEC 62304, 93.9% Cybersecurity) | 5.3.1 | IMPLEMENTED |
+| A.5.36 | Compliance with policies | QMS automated compliance scoring (April 2026: 97.1% IEC 62304, 93.9% Cybersecurity; the project's own check, not an audit) | 5.3.1 | IMPLEMENTED |
 
 ### 3.2 People Controls (A.6)
 

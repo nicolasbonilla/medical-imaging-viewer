@@ -230,6 +230,12 @@ class SegmentationService:
         """Return the cached entry without touching durable storage (None if not loaded)."""
         return self.segmentations_cache.get(segmentation_id)
 
+    def still_holds(self, segmentation_id: str, entry: dict) -> bool:
+        """PRB-042 (RC-170): is `entry` still the copy this instance stores under that identifier? A route that waited
+        (for an image, for a record) asks before it writes: a copy replaced meanwhile would be the one stored, and the
+        answer would say that what was put in the other one is recorded."""
+        return self.segmentations_cache.get(segmentation_id) is entry
+
     def discard_cached(self, segmentation_id: str) -> None:
         """Drop ALL in-memory state for a segmentation (mask cache + A-2 generation
         baseline) so the next access reloads the authoritative durable version.

@@ -56,6 +56,9 @@ class _FakeSeg:
         e = self.get_loaded(sid)
         return e["masks_3d"] if e else None
 
+    def still_holds(self, sid, entry):      # PRB-042 (RC-170): the copy that was read is the one in use
+        return True
+
     def persist_analysis(self, sid, keys, include_modified_at=False):
         if hasattr(self, "persist"):
             self.persist(sid)

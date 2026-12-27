@@ -80,8 +80,8 @@ M = {  # name: (file, anchor, replacement, what it re-introduces)
     # (re-anchored with the tenth review of PR #78, I16: the panel maps the server's code, nothing_to_report)
     "R2_ui_hides_the_reason": (PANEL, "  nothing_to_report: ['report.noMeasurements', ", "  nothing_to_report_unmapped: ['report.noMeasurements', ",
                                "the report panel no longer explains the refusal"),
-    "C1_client_chosen_reader": (ANALYSIS, "annotations, present, current_user.id, datetime.utcnow().isoformat())\n",      # re-anchored, PRB-043
-                                'annotations, present, annotations[0].get("annotated_by", "manual"), datetime.utcnow().isoformat())\n',
+    "C1_client_chosen_reader": (ANALYSIS, "annotations, present, current_user.id, datetime.utcnow().isoformat(),\n",      # re-anchored, PRB-043
+                                'annotations, present, annotations[0].get("annotated_by", "manual"), datetime.utcnow().isoformat(),\n',
                                 "the stored reader is whatever the client claims"),
     "C2_any_status_accepted": (ANALYSIS, "                if ann.get(field) not in LESION_MARKER_STATUSES:\n", "                if False:\n",
                                "any CVS/PRL status string is stored"),

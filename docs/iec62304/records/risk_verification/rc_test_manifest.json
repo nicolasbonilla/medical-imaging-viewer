@@ -1781,7 +1781,7 @@
       "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
     },
     "RC-147": {
-      "description": "Rate-limit and validation exemptions by exact match ('/' only itself); sign-in limited per address; input validation on every route in detection mode by default, secrets never validated, no typed value logged; CAPTCHA served as an image, its answer never sent.",
+      "description": "Rate-limit and validation exemptions by exact match ('/' only itself); sign-in limited per address; input validation on every route in detection mode by default, secrets, tokens and the permit of an AI run (PRB-046) never validated, no typed value logged; CAPTCHA served as an image, its answer never sent.",
       "hazard": "HAZ-010",
       "status": "implemented",
       "implementation": "backend/app/core/security/rate_limit_middleware.py; backend/app/core/security/validation_middleware.py; backend/app/core/security/validators.py; backend/app/core/config.py; backend/app/security/captcha.py; backend/app/api/routes/authentication.py; frontend/src/pages/LoginPage.tsx; frontend/src/components/SessionExpiredDialog.tsx",
@@ -1789,8 +1789,8 @@
         "tests/unit/test_rc147_request_limits_validation_captcha.py"
       ],
       "requirement": "REQ-SAFE-070",
-      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035",
-      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC147_M1_root_exempts_every_path, RC147_M2_captcha_returns_its_answer, RC147_M3_secrets_validated); baseline 93 passed, restored 93 passed / 0 failed.",
+      "change": "branch fix/app-review-2026-12 (2026-12-15), PRB-035; branch fix/lesion-records-kept (2026-12-27), PRB-046",
+      "negative_control": "Executed 2026-12-15 by scripts/safety/prb035_negative_controls.py on 586aa82 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-035_negative_controls_2026-12-15.json): 3 of 3 mutations for this control detected (RC147_M1_root_exempts_every_path, RC147_M2_captcha_returns_its_answer, RC147_M3_secrets_validated); baseline 93 passed, restored 93 passed / 0 failed. PRB-046 (2026-12-27): {{NC147}}",
       "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Server security review of 2026-12-15 (PRB-035); not merged, not deployed."
     },
     "RC-148": {
@@ -1833,18 +1833,19 @@
       "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M. Client: frontend/src/utils/serverError.prb036.test.ts."
     },
     "RC-151": {
-      "description": "Integrity of the stored segmentation record: analysis fields stored in the metadata only (persist_analysis; never the mask; refused when the stored mask changed); analysis routes read the stored version (get_current); readings and decisions not stored answer 503; zone maps replaced only after a durable save; classify-regions reports durable and stores no record otherwise; local backup {id}_seg.nii.gz. Extended 2026-12-26 (PRB-041): the record of the region classification has a form that the metadata store accepts (one map per lesion, never a list inside a list); a record that was not stored is said in the answer (regions_recorded: false) and on the card, as is a classified mask that reached a temporary copy only.",
+      "description": "Integrity of the stored segmentation record: analysis fields stored in the metadata only (persist_analysis; never the mask; refused when the stored mask changed); analysis routes read the stored version (get_current); readings and decisions not stored answer 503; zone maps replaced only after a durable save; classify-regions reports durable and stores no record otherwise; local backup {id}_seg.nii.gz. Extended 2026-12-26 (PRB-041): the record of the region classification has a form that the metadata store accepts (one map per lesion, never a list inside a list); a record that was not stored is said in the answer (regions_recorded: false) and on the card, as is a classified mask that reached a temporary copy only. Extended 2026-12-27 (PRB-045): the stored lesion table has the time and the digest of the mask it was made of (analysis_mask_modified_at, analysis_mask_sha256), written only with it; it is given as the present one only when both are those of the stored mask; the result of the criteria is kept for its own mask, labels and judgement, and writes neither.",
       "hazard": "HAZ-028",
       "status": "implemented",
       "implementation": "backend/app/services/segmentation_service.py; backend/app/api/routes/segmentation_analysis.py; backend/app/api/routes/segmentation_regions.py; backend/app/services/dis_review_gate.py (classification_record); frontend/src/components/LesionDashboard.tsx; frontend/src/types/lesion.ts",
       "tests": [
         "tests/unit/test_rc151_analysis_keeps_the_mask.py",
         "tests/unit/test_prb041_classification_stored.py",
+        "tests/unit/test_rc151_prb045_table_of_this_mask.py",
         "frontend/src/components/LesionDashboard.prb041.test.tsx"
       ],
       "requirement": "REQ-SAFE-074",
-      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036; branch feat/typical-lesions-dis (2026-12-26), PRB-041",
-      "negative_control": "Extension of 2026-12-26 (PRB-041): executed 2026-12-26 by scripts/safety/prb040_negative_controls.py on abf6d70 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-040_negative_controls_2026-12-26.json): 3 of 3 mutations for it detected (RC151_S16_classification_that_cannot_be_stored, RC151_S17_record_not_stored_in_silence, RC151_U13_not_stored_not_shown). Before it: Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 6 of 6 mutations for this control detected (RC151_M1_lesion_analysis_reuploads_the_mask, RC151_M2_analysis_of_an_older_mask_stored, RC151_M3_copy_never_refreshed, RC151_M4_local_backup_named_after_the_image, RC151_M5_old_zone_maps_deleted_without_a_durable_new_one, RC151_M6_classification_record_for_an_unstored_mask); baseline 35 passed, restored 35 passed / 0 failed.",
+      "change": "branch fix/app-review-2026-12 (2026-12-16), PRB-036; branch feat/typical-lesions-dis (2026-12-26), PRB-041; branch fix/lesion-records-kept (2026-12-27), PRB-045",
+      "negative_control": "Extension of 2026-12-26 (PRB-041): executed 2026-12-26 by scripts/safety/prb040_negative_controls.py on abf6d70 (backend offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-040_negative_controls_2026-12-26.json): 3 of 3 mutations for it detected (RC151_S16_classification_that_cannot_be_stored, RC151_S17_record_not_stored_in_silence, RC151_U13_not_stored_not_shown). Before it: Executed 2026-12-16 by scripts/safety/prb036_negative_controls.py on 092e387 (offline per PRB-002; record docs/iec62304/records/risk_verification/PRB-036_negative_controls_2026-12-15.json): 6 of 6 mutations for this control detected (RC151_M1_lesion_analysis_reuploads_the_mask, RC151_M2_analysis_of_an_older_mask_stored, RC151_M3_copy_never_refreshed, RC151_M4_local_backup_named_after_the_image, RC151_M5_old_zone_maps_deleted_without_a_durable_new_one, RC151_M6_classification_record_for_an_unstored_mask); baseline 35 passed, restored 35 passed / 0 failed. Extended by PRB-045 (2026-12-27). {{NC151}}",
       "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Clinical-chain review of 2026-12-15 (PRB-036); SRS/RMF Addendum M. The extension of 2026-12-26 (PRB-041; SRS/RMF Addendum Q): pending owner approval."
     },
     "RC-152": {
@@ -2081,13 +2082,15 @@
       "note": "N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). Release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038); SRS/RMF Addendum O; traceability Annex O."
     },
     "RC-166": {
-      "description": "Texts, languages and claims: the language is the user's choice or the browser's base language, never fixed; the same keys in English, Spanish and German; Spanish and German clinical texts with accents and umlauts; no performance figure, comparison, 'state of the art' or 'Recommended' label for a research tool (interface, server tool list, Class C service text, API documentation); the full regulatory statement; 'Not enabled on this installation'; only working sign-in methods, translated.",
+      "description": "Texts, languages and claims: the language is the user's choice or the browser's base language, never fixed; the same keys in English, Spanish and German, and every text that the code names in the three (PRB-044); the lesion card names the regions, and the notice of two versions of a drawing is, in the language of the screen; Spanish and German clinical texts with accents and umlauts; no performance figure, comparison, 'state of the art' or 'Recommended' label for a research tool (interface, server tool list, Class C service text, API documentation); the full regulatory statement; 'Not enabled on this installation'; only working sign-in methods, translated.",
       "hazard": "HAZ-001",
       "status": "implemented",
-      "implementation": "frontend/src/i18n/config.ts; frontend/src/i18n/locales/en.json; frontend/src/i18n/locales/es.json; frontend/src/i18n/locales/de.json; frontend/src/components/ClinicalToolsPanel.tsx; frontend/src/pages/LoginPage.tsx; backend/app/services/tool_runner_service.py; backend/app/services/ai_segmentation_service.py; backend/app/api/routes/clinical_tools.py",
+      "implementation": "frontend/src/i18n/config.ts; frontend/src/i18n/locales/en.json; frontend/src/i18n/locales/es.json; frontend/src/i18n/locales/de.json; frontend/src/components/ClinicalToolsPanel.tsx; frontend/src/pages/LoginPage.tsx; backend/app/services/tool_runner_service.py; backend/app/services/ai_segmentation_service.py; backend/app/api/routes/clinical_tools.py; frontend/src/components/SegmentationConflictDialog.tsx",
       "tests": [
         "frontend/src/i18n/locales.prb038.test.ts",
         "frontend/src/i18n/config.prb038.test.tsx",
+        "frontend/src/i18n/usedKeys.prb044.test.ts",
+        "frontend/src/components/safetyNotices.prb044.test.tsx",
         "frontend/src/components/ClinicalToolsPanel.prb038.test.tsx",
         "frontend/src/pages/LoginPage.prb038.test.tsx",
         "tests/unit/test_prb038_release_configuration.py"
@@ -2142,12 +2145,15 @@
       "note": "SRS/RMF Addendum Q; traceability Annex Q: pending owner approval. lesion_analysis_service.compute_dis_criteria (Class C) and the frozen claim check are not changed."
     },
     "RC-170": {
-      "description": "What a clinician records is not lost between the instances of the server. The stored metadata are read before they are used, added to or written whole (_take_stored_records): each field, and each entry of analysis_data, that this instance has not changed since it last read or wrote the document takes the stored value; the DIS confirmation keeps its own rule (RC-071). Every write carries the update time of the document it was compared with and is made again on what is stored when that changed (5 times; then the save is answered as not durable). A record (labels, readings, follow-up decisions, review of an AI draft) whose stored value is not the one this instance last read is refused: 409 or 503, never written over in silence. The list and the opened segmentation give what is stored.",
+      "description": "What a clinician records is not lost when the same segmentation is used twice at once. The stored metadata are read before they are used, added to or written whole (_take_stored_records): each field, and each entry of analysis_data, that this instance has not changed since it last read or wrote the document takes the stored value; the DIS confirmation keeps its own rule (RC-071). Every write of a record, and of the whole document, carries the update time of the document it was compared with and is made again on what is stored when that changed (5 times; then the save is answered as not durable). A record (labels, readings, follow-up decisions, review of an AI draft) whose stored value is not the one this instance last read is refused: 409 or 503, never written over in silence. The list and the opened segmentation give what is stored. On one instance: an operation that waited (image, thread) writes only while its copy is the one in use, beside what that copy holds then; a classification whose drawing changed meanwhile, on this instance or on another one, and a confirmation or a judgement of the lesions whose copy, mask or record changed store nothing and say so (409). The page does not let the open segmentation be changed while its regions are being classified, says why, and asks for one classification at a time.",
       "hazard": "HAZ-028",
       "status": "implemented",
-      "implementation": "backend/app/services/segmentation_service.py (_take_stored_records, _update_document, _write_document, get_current, persist_analysis, persist_metadata_fields, list_segmentations); backend/app/api/routes/segmentation.py; backend/app/api/routes/segmentation_analysis.py",
+      "implementation": "backend/app/services/segmentation_service.py (_take_stored_records, _update_document, _write_document, get_current, still_holds, persist_analysis, persist_metadata_fields, list_segmentations); backend/app/api/routes/segmentation.py; backend/app/api/routes/segmentation_analysis.py; backend/app/api/routes/segmentation_regions.py; frontend/src/hooks/useSegmentationMask.ts; frontend/src/store/useSegmentationStore.ts; frontend/src/components/DrawingPausedNotice.tsx; frontend/src/components/LesionDashboard.tsx",
       "tests": [
-        "tests/unit/test_prb042_records_between_instances.py"
+        "tests/unit/test_prb042_records_between_instances.py",
+        "tests/unit/test_prb042_two_requests_on_one_copy.py",
+        "frontend/src/hooks/useSegmentationMask.prb042.test.tsx",
+        "frontend/src/components/LesionDashboard.prb042.test.tsx"
       ],
       "requirement": "REQ-SAFE-074",
       "change": "branch fix/lesion-records-kept (2026-12-27), PRB-042",
@@ -2155,14 +2161,17 @@
       "note": "pending owner approval. SRS/RMF Addendum R. Closes limits 9 and 10 of RMF Addendum Q."
     },
     "RC-171": {
-      "description": "A reading of the central vein or of the paramagnetic rim stays with the lesion it was made on and with its reader. Stored with a digest of the voxels of the lesion, and with who read each sign and when; the page says which lesions its table numbers and a reading for others is refused (409), as is a number that is no lesion (400). The server works out which lesion of the present mask each reading belongs to, with the numbering of the classification; none is shown while the stored lesions are not the classified ones; what has no lesion is neither shown nor counted, and the page and the assistant say how many there are. Only what changes is sent and signed; what is replaced, withdrawn or left without its lesion goes to a history (200). Residual limit: a lesion changed by one voxel has to be read again.",
+      "description": "A reading of the central vein or of the paramagnetic rim stays with the lesion it was made on and with its reader. Stored with a digest of the voxels of the lesion, and with who read each sign and when; the page says which lesions its table numbers and a reading for others is refused (409), as is a number that is no lesion (400). The server works out which lesion of the present mask each reading belongs to, with the numbering of the classification; none is shown while the stored lesions are not the classified ones; what has no lesion is neither shown nor counted, and the page and the assistant say how many there are until a person puts them aside. A lesion has one number in the panel, the one of the lesion table; where a reading is entered, its slice and volume are shown and a click shows it on the image. After a save, and when a person takes or replaces the version that somebody else saved, the page takes what is stored whole (the readings with the table and the classification that number them, and the labels), also with the panel closed; while it cannot be read no reading is shown and nothing drawn is discarded. Only what changes is sent and signed; what is replaced, withdrawn or put aside goes to a history (200), with who ended it. Residual limit: a lesion changed by one voxel has to be read again.",
       "hazard": "HAZ-008",
       "status": "implemented",
-      "implementation": "backend/app/services/lesion_readings.py; backend/app/api/routes/segmentation_analysis.py (annotate_lesions); backend/app/api/routes/segmentation.py; backend/app/api/routes/segmentation_regions.py; backend/app/mcp/ms_clinical_server.py; frontend/src/components/LesionDashboard.tsx; frontend/src/api/segmentation.ts; frontend/src/i18n/locales/{en,es,de}.json",
+      "implementation": "backend/app/services/lesion_readings.py; backend/app/api/routes/segmentation_analysis.py (annotate_lesions); backend/app/api/routes/segmentation.py; backend/app/api/routes/segmentation_regions.py; backend/app/mcp/ms_clinical_server.py; frontend/src/hooks/useSegmentationData.ts; frontend/src/components/LesionDashboard.tsx; frontend/src/utils/lesionPairs.ts; frontend/src/api/segmentation.ts; frontend/src/i18n/locales/{en,es,de}.json",
       "tests": [
         "tests/unit/test_rc171_lesion_readings.py",
+        "frontend/src/hooks/useSegmentationData.rc171.test.tsx",
         "frontend/src/components/LesionDashboard.rc171.test.tsx",
-        "frontend/src/api/segmentation.rc171.test.ts"
+        "frontend/src/api/segmentation.rc171.test.ts",
+        "frontend/src/components/LesionDashboard.prb042.test.tsx",
+        "frontend/src/utils/lesionPairs.rc171.test.ts"
       ],
       "requirement": "REQ-SAFE-088",
       "change": "branch fix/lesion-records-kept (2026-12-27), PRB-043",

@@ -113,7 +113,8 @@
     "orUsePasskey": "oder mit einem Passkey anmelden",
     "passkey": "Passkey",
     "passkeyUsernameFirst": "Geben Sie zuerst Ihren Benutzernamen ein",
-    "passkeyFailed": "Die Anmeldung mit dem Passkey ist fehlgeschlagen"
+    "passkeyFailed": "Die Anmeldung mit dem Passkey ist fehlgeschlagen",
+    "profile": "Mein Profil"
   },
   "viewer": {
     "segmentationImageNotInStudy": "Das Bild, auf dem diese Segmentierung gezeichnet wurde, ist nicht in dieser Studie; sie wird nicht über ein anderes Bild gelegt.",
@@ -328,7 +329,15 @@
     "wlOptimal": "Optimal",
     "wlOptimalHint": "Optimales Fenster anwenden (DICOM-Tag oder Auto-Perzentil)",
     "wlReset": "Voll",
-    "wlResetHint": "Zurück zum automatischen vollen Bereich"
+    "wlResetHint": "Zurück zum automatischen vollen Bereich",
+    "clearMeasurements": "Messungen löschen",
+    "lateralityNotLabelled": "Seite nicht gekennzeichnet – Seite anhand der Originalstudie bestätigen",
+    "mrn": "MRN",
+    "niivueFast": "W/L GPU",
+    "orientationNonCanonical": "— nicht RAS; Seite nicht überprüft",
+    "orientationTitle": "Anatomische Achsencodes aus der affinen Matrix des Bildes",
+    "orientationUnknown": "ORIENTIERUNG UNBEKANNT – links/rechts nicht überprüfbar",
+    "patientUnidentified": "PATIENT NICHT IDENTIFIZIERT – nicht zur Befundung verwenden"
   },
   "provenance": {
     "expert": "Experte",
@@ -473,6 +482,17 @@
       "brush": "Pinsel",
       "eraser": "Radierer",
       "fill": "Füllen"
+    },
+    "aiDraft": {
+      "boundTo": "Für die gespeicherte Maske bestätigt",
+      "confirm": "Ich habe diesen KI-Entwurf geprüft – bestätigen",
+      "confirmQuestion": "Bestätigen Sie, dass Sie diesen KI-Entwurf in jedem Schnitt geprüft (und wo nötig korrigiert) haben? Ihr Name, die Uhrzeit und die genaue gespeicherte Maske werden aufgezeichnet; jede spätere Änderung der Maske hebt diese Bestätigung auf.",
+      "fold": "einklappen",
+      "notAllDrawn": "Nicht bestätigt: Jede Läsion muss so, wie sie gespeichert ist, auf dem Bildschirm eingezeichnet sein, bevor Sie die Prüfung bestätigen.",
+      "notSaved": "Nicht gespeichert. Der Entwurf wird nie automatisch gespeichert: Prüfen und korrigieren Sie ihn und klicken Sie dann auf „Speichern“; er wird als ungeprüfter KI-Entwurf gespeichert.",
+      "saveFirst": "Nicht gespeicherte Korrekturen: Speichern Sie sie zuerst. Die Prüfung kann nur für die gespeicherte Maske bestätigt werden.",
+      "storedLabelsUnknown": "Die für diese Segmentierung gespeicherten Labels konnten nicht gelesen werden; daher lässt sich nicht prüfen, ob die Läsionen mit ihnen eingezeichnet sind: Laden Sie die Segmentierung neu und versuchen Sie es noch einmal.",
+      "willReset": "das Speichern Ihrer Änderungen hebt diese Bestätigung auf"
     }
   },
   "fileExplorer": {
@@ -651,7 +671,8 @@
       "birthDateFuture": "Geburtsdatum kann nicht in der Zukunft liegen",
       "genderRequired": "Geschlecht ist erforderlich",
       "invalidEmail": "Ungültige E-Mail-Adresse",
-      "invalidPhone": "Ungültige Telefonnummer"
+      "invalidPhone": "Ungültige Telefonnummer",
+      "phoneMobileRequired": "Die Mobilnummer ist erforderlich"
     },
     "messages": {
       "createSuccess": "Patient erfolgreich erstellt",
@@ -661,7 +682,8 @@
       "updateError": "Fehler beim Aktualisieren des Patienten",
       "deleteError": "Fehler beim Deaktivieren des Patienten",
       "loadError": "Fehler beim Laden der Patientendaten"
-    }
+    },
+    "viewPatient": "Patient anzeigen"
   },
   "medicalHistory": {
     "title": "Krankengeschichte",
@@ -792,7 +814,8 @@
     "segmentationsTooltip": "{{count}} Segmentierung(en) verfügbar",
     "errors": {
       "dateRequired": "Studiendatum ist erforderlich"
-    }
+    },
+    "modalityMR": "MRT (Magnetresonanztomographie)"
   },
   "document": {
     "title": "Dokumente",
@@ -889,13 +912,23 @@
     "confirmDelete": "Sind Sie sicher, dass Sie dieses Dokument löschen möchten?",
     "deleteSuccess": "Dokument erfolgreich gelöscht",
     "deleteFailed": "Fehler beim Löschen des Dokuments",
-    "subtitle": "Dokumentenverwaltung"
+    "subtitle": "Dokumentenverwaltung",
+    "size": "Größe",
+    "version": "Version"
   },
   "patients": {
     "noAssignedPatients": "Ihnen sind noch keine Patienten zugewiesen",
     "noAssignedPatientsDescription": "Eine Administratorin oder ein Administrator kann Sie dem Behandlungsteam eines Patienten hinzufügen.",
     "overview": {
-      "assignedToYou": "Ihnen zugewiesen"
+      "assignedToYou": "Ihnen zugewiesen",
+      "active": "Aktiv",
+      "aiReady": "Bereit für die KI-Analyse",
+      "documents": "Dokumente",
+      "inRegistry": "im Register",
+      "onFile": "klinische Unterlagen",
+      "studies": "MRT-Studien",
+      "total": "Patienten",
+      "underCare": "in aktiver Betreuung"
     },
     "title": "Patienten",
     "subtitle": "EHR Patientenverwaltung",
@@ -1019,7 +1052,10 @@
         "emergency": "Notfallkontakt",
         "insurance": "Versicherung"
       }
-    }
+    },
+    "noContactInfo": "Keine Kontaktdaten vorhanden",
+    "noEmergencyContact": "Kein Notfallkontakt eingetragen",
+    "noInsurance": "Keine Versicherungsdaten vorhanden"
   },
   "ai": {
     "title": "KI",
@@ -1054,7 +1090,9 @@
     "computeError": "Volumetrie-Berechnung fehlgeschlagen",
     "atrophy": "Atrophie",
     "enlarged": "Vergrößert",
-    "normal": "Normal"
+    "normal": "Normal",
+    "bpf": "Hirnparenchymfraktion (BPF)",
+    "bpfTip": "Hirnparenchymfraktion = Hirnparenchym / intrakranielles Volumen. Auf die Kopfgröße normiertes Atrophiemaß."
   },
   "report": {
     "unsavedSegmentation": "Die geöffnete Segmentierung hat nicht gespeicherte Änderungen. Speichern Sie sie zuerst: Der Bericht wird aus der gespeicherten Segmentierung erstellt.",
@@ -1116,7 +1154,8 @@
       "ms_activity": "MS-Aktivität",
       "ms_comprehensive": "Umfassend",
       "ms_lesion_burden": "Läsionslast"
-    }
+    },
+    "lesionDataIncluded": "Die Daten der Läsionsanalyse werden automatisch übernommen"
   },
   "reportViewer": {
     "verification": {
@@ -1207,7 +1246,23 @@
     "lfprTip": "Falsch vorhergesagte Läsionen / vorhergesagte Läsionen (= 1 − Präzision)",
     "bySize": "Erkennung nach Läsionsgröße",
     "detected": "erkannt",
-    "caveat": "Bewertungsmetriken gegenüber der Referenzmaske (B) — kein Maß für klinische Genauigkeit."
+    "caveat": "Bewertungsmetriken gegenüber der Referenzmaske (B) — kein Maß für klinische Genauigkeit.",
+    "assdTip": "Mittlere symmetrische Oberflächendistanz (mittlere Kontur)",
+    "avdTip": "Absolute Volumendifferenz gegenüber der Referenz (MSSEG/ISBI), ohne Vorzeichen",
+    "counts": "A={{a}} · B={{b}} Läsionen",
+    "detection": "Läsionserkennung",
+    "diceTip": "Voxelüberlappung (Sørensen–Dice)",
+    "f1Tip": "Harmonisches Mittel aus Sensitivität und Präzision",
+    "hd95Tip": "95. Perzentil der Oberflächendistanz (ungünstigster Fall)",
+    "overlap": "Überlappung",
+    "precTip": "Vorhergesagte Läsionen, die echt sind / vorhergesagte Läsionen",
+    "precision": "Präz.",
+    "prediction": "Vorhersage (A)",
+    "reference": "Referenz (B)",
+    "sameMask": "Wählen Sie zwei verschiedene Segmentierungen.",
+    "select": "Auswählen…",
+    "sensTip": "Erkannte Referenzläsionen / Referenzläsionen",
+    "sensitivity": "Sens."
   },
   "disReview": {
     "title": "DIS (Gehirn-MRT): nicht beurteilt",
@@ -1328,7 +1383,24 @@
     "markerReadingsTitle": "CVS-/PRL-Befunde (ärztlich)",
     "markerReadingsNote": "Auf suszeptibilitätsgewichteter MRT befundet. McDonald 2024 nutzt sie nur in bestimmten Situationen als unterstützenden Hinweis; dies sind Zählungen, kein Kriterium.",
     "cvsPosNeg": "CVS+ {{pos}} · CVS− {{neg}}",
-    "exportCSV": "CSV exportieren"
+    "exportCSV": "CSV exportieren",
+    "classifyFirst": "Klassifizieren Sie zuerst die Regionen, um die DIS-Kriterien auszuwerten",
+    "csf": "Liquorspezifisch (OKB/kFLC)",
+    "cvs": "Zentralvenenzeichen",
+    "decisionSupport": "Nur Unterstützung der radiologischen Entscheidung – keine Diagnose. Erfordert die klinische Korrelation durch eine neurologische Fachperson.",
+    "ditWaiver": "≥4 von 5 Topographien – auf die zeitliche Dissemination kann verzichtet werden (2024). Klinische Korrelation erforderlich.",
+    "exportSegFail": "DICOM-SEG-Export fehlgeschlagen",
+    "exportSegOk": "DICOM-SEG exportiert",
+    "exportingSeg": "DICOM-SEG wird exportiert…",
+    "mcdonald2024": "McDonald 2024 · 5 Topographien",
+    "opticNerve": "Sehnerv",
+    "prl": "Paramagnetischer Randsaum",
+    "specificityPresent": "Unterstützender Spezifitätsmarker vorhanden (erhöht die diagnostische Spezifität).",
+    "spinalCord": "Rückenmark",
+    "sliceVolume": "Schicht {{slice}} · {{mm3}} mm³",
+    "showOnImage": "Diese Läsion im Bild anzeigen",
+    "readingOf": "{{marker}} der Läsion {{n}} (Schicht {{slice}})",
+    "putWaitingAside": "Diese früheren Befundungen beiseitelegen (sie bleiben im Verlauf)"
   },
   "classify": {
     "title": "MAGNIMS-Regionsklassifikation",
@@ -1355,7 +1427,15 @@
     "outsideZonesTooltip": "Kein Voxel dieser Läsion liegt in einer MSMask-Zone der weißen Substanz (sie kann kortikal oder intraventrikulär sein, oder der Atlas ist falsch ausgerichtet). Tiefe weiße Substanz wurde standardmäßig zugewiesen, nicht durch die MAGNIMS-Regel. Lage vor der Verwendung für DIS prüfen.",
     "inZoneTooltip": "Anteil der Läsion innerhalb der zugewiesenen MAGNIMS-Zone (MSMask). Beschreibend, keine Wahrscheinlichkeit.",
     "distanceDetails": "Klassifikationsabstände (mm)",
-    "region": "Region"
+    "region": "Region",
+    "reviewZoneCap": "Kappe · prüfen",
+    "reviewZonePosterior": "Hintere Zone · prüfen",
+    "reviewZoneTooltip": "Vor dem Zählen prüfen: Diese Läsion liegt an einer Kappe des Vorderhorns oder in der hinteren periventrikulären Zone, wo die FLAIR bei gesunden Erwachsenen häufig normale Hyperintensität zeigt und wo automatische Programme bei gesunden Erwachsenen die meisten der Markierungen setzten, die das DIS-Muster erfüllten (Studie unter „Forschung“). Auch periventrikuläre MS-Läsionen kommen hier vor. Es wurde nichts entfernt oder neu gezählt.",
+    "reviewZonesAnatomy": "Ventrikel aus: {{a}}",
+    "reviewZonesStudy": "Zur Studie",
+    "reviewZonesSummary": "{{n}} Läsion(en) in periventrikulären Prüfzonen (Kappen der Vorderhörner, hintere periventrikuläre weiße Substanz), wo die FLAIR bei gesunden Erwachsenen häufig normale Hyperintensität zeigt. Prüfen Sie sie vor dem Zählen; es wurde nichts entfernt.",
+    "drawingPaused": "Die Regionen werden klassifiziert: Das Zeichnen ist angehalten, bis die klassifizierte Maske geladen ist.",
+    "savedMeanwhile": "Die Segmentierung wurde erneut gespeichert, während ihre Regionen klassifiziert wurden. Das Gespeicherte bleibt erhalten, und es wurde nichts klassifiziert. Öffnen Sie die Segmentierung erneut und klassifizieren Sie die Regionen dann noch einmal."
   },
   "zoneMap": {
     "title": "MAGNIMS-Zonenkarte",
@@ -1366,7 +1446,8 @@
     "hide": "Zonen ausblenden",
     "brainVoxels": "Gehirnvoxel",
     "colorizeOn": "Läsionen nach Zone einfärben",
-    "colorizeOff": "Normale Labelfarben"
+    "colorizeOff": "Normale Labelfarben",
+    "regenerate": "Neu erzeugen"
   },
   "longitudinal": {
     "overlayNotRegistered": "Visitenüberlagerung NICHT koregistriert: Die beiden gespeicherten Masken werden Voxel auf Voxel gelegt. Eine Verschiebung zwischen den Visiten erscheint als Farbe „nur bei Visite 1“ / „nur bei Visite 2“. Die Kandidatenliste wird getrennt berechnet.",
@@ -1576,7 +1657,35 @@
     "failed": "Fehlgeschlagen",
     "trackingFailed": "Der Fortschritt konnte nicht gelesen werden ({{reason}}). Die Aufgabe wird als fehlgeschlagen angezeigt: Prüfen Sie die Segmentierungsliste, bevor Sie sie erneut starten.",
     "segmentationReady": "Segmentierung bereit",
-    "source": "Quelle"
+    "source": "Quelle",
+    "browserFlames": {
+      "cancel": "Abbrechen (Ihre Segmentierung bleibt unverändert)",
+      "confirmSequence": "Ich bestätige, dass das ausgewählte Bild eine T2-FLAIR ist (nicht T1, T2, PD oder nach Kontrastmittelgabe). Diese Bestätigung wird mit dem Ergebnis aufgezeichnet.",
+      "desc": "Führt FLAMeS auf diesem Computer aus. Benötigt eine T2-FLAIR (andere Sequenzen werden abgelehnt). Enthält das Bild noch den Schädel, entfernt ihn zuerst der Server der Anwendung. Beim ersten Mal wird ein 62 MB großes Modell heruntergeladen. Ergebnis = ungeprüfter KI-Entwurf.",
+      "discardAndOpen": "Meine nicht gespeicherten Änderungen verwerfen und den Entwurf öffnen",
+      "elapsed": "Verstrichene Zeit",
+      "emptyAck": "Mir ist klar, dass dieser leere Entwurf kein läsionsfreies Ergebnis ist.",
+      "emptyText": "Die KI hat KEINE Läsion gefunden. Das zeigt NICHT, dass die Aufnahme frei von Läsionen ist: Das Modell liefert unter Umständen nichts, wenn das Bild keine geeignete FLAIR ist, wenn es beeinträchtigt ist oder wenn das Modell versagt hat. Prüfen Sie die FLAIR selbst.",
+      "emptyTitle": "Leeres Ergebnis – keine Läsion gefunden (0 Voxel)",
+      "expected": "Voraussichtliche Dauer",
+      "expectedShort": "erwartet",
+      "failed": "Es wurde keine Segmentierung erstellt",
+      "fullNotice": "Vollständiger Hinweis",
+      "importFailed": "Der Entwurf passt nicht zum Bildgitter und wurde nicht geöffnet.",
+      "keepMine": "Meine Arbeit behalten (nicht öffnen)",
+      "keepWorking": "Sie können weiterarbeiten und jederzeit abbrechen; ein Abbruch ändert Ihre Segmentierung nie.",
+      "lesions": "Läsionen",
+      "licences": "Lizenzen und Quellenangaben",
+      "noViewer": "Der 2D-Viewer ist nicht bereit; öffnen Sie zuerst das Bild.",
+      "open": "Als KI-Entwurf zur Prüfung öffnen",
+      "opened": "Entwurf in Orange geöffnet. Prüfen und korrigieren Sie ihn; er wird nie automatisch gespeichert – nur wenn Sie auf „Speichern“ klicken, und dann als ungeprüfter KI-Entwurf.",
+      "prototype": "Prototyp",
+      "run": "In diesem Browser segmentieren",
+      "summary": "KI-Entwurf fertig",
+      "title": "In diesem Browser ausführen",
+      "unsavedHint": "Klicken Sie zuerst auf „Speichern“, um sie zu behalten. Es wurde nichts geändert.",
+      "unsavedWork": "Die geöffnete Segmentierung enthält nicht gespeicherte Änderungen"
+    }
   },
   "qualityGate": {
     "title": "Qualitätsprüfung vor der KI",
@@ -1764,6 +1873,46 @@
   },
   "pacs": {
     "importInBackground": "Der Import läuft im Hintergrund auf dem Server und kann mehrere Minuten dauern. Lassen Sie diese Seite geöffnet, bis er abgeschlossen ist; danach erscheinen die Bilder in der Patientenakte.",
-    "importTrackingFailed": "Der Fortschritt des Imports konnte nicht gelesen werden ({{reason}}). Er läuft möglicherweise noch: Prüfen Sie die Patientenakte, bevor Sie erneut importieren."
+    "importTrackingFailed": "Der Fortschritt des Imports konnte nicht gelesen werden ({{reason}}). Er läuft möglicherweise noch: Prüfen Sie die Patientenakte, bevor Sie erneut importieren.",
+    "subtitle": "DICOMweb-Integration",
+    "title": "PACS-Browser"
+  },
+  "nav": {
+    "home": "Startseite"
+  },
+  "research": {
+    "heading": "Die Forschung hinter MSTool-AI",
+    "intro": "Jede der folgenden Studien verwendete offene Daten und ein Protokoll, das veröffentlicht und mit einem Zeitstempel versehen wurde, bevor ein Bild der untersuchten Personen heruntergeladen wurde. Was eine Studie ergab, wird in der Anwendung umgesetzt, und die Anwendung wird gegen den Code der Studie getestet.",
+    "navTitle": "Die Forschung hinter MSTool-AI und was sie in der Anwendung geändert hat",
+    "p1": {
+      "design": "Präspezifiziert · Protokoll mit Zeitstempel vom 27. November 2026 · 5 offene Kohorten",
+      "disclosure": "Offenlegung: Die Studie wurde vom Entwickler von MSTool-AI durchgeführt. Die anwendungseigene Regel zur räumlichen Dissemination wurde für kein Studienergebnis verwendet. Alle Bilder sind offene Daten: CC0 und, bei MSLesSeg, CC BY 4.0.",
+      "equivalence": "Die Umsetzung der Zonen in der Anwendung wurde auf die eigenen Fälle der Studie angewendet (gesunde Erwachsene, Menschen mit MS und die unabhängigen Daten) und Markierung für Markierung mit dem eingefrorenen Code der Studie verglichen: Bei 4.790 automatischen Markierungen und von Fachleuten markierten Läsionen aus 339 Aufnahmen war die Zone in jedem Fall dieselbe, und Position und Abstand stimmten bis zur letzten angezeigten Stelle überein, mit einer Ausnahme, bei der ein genau in der Mitte liegender Wert in die andere Richtung gerundet wurde.",
+      "found": "Was die Studie ergab",
+      "inApp": "Wie MSTool-AI es nutzt",
+      "notText": "Das automatische Ausschließen der Zonen entfernte das Muster bei etwa 1 von 10 Menschen mit MS bei Segmentierung durch Fachleute und bei 4 von 20 Menschen mit MS auf automatischen Karten in den unabhängigen Daten; vor jeder klinischen Anwendung ist eine prospektive Prüfung nötig.",
+      "notTitle": "Nicht umgesetzt: automatisches Entfernen.",
+      "repo": "Protokoll, Code und Zeitstempel (öffentliches Repositorium)",
+      "reviewText": "Die Anwendung wertet die räumliche Dissemination nur bei einer Segmentierung aus, die ärztlich Läsion für Läsion bestätigt wurde, und weist unter jeder automatischen Segmentierung darauf hin, dass Programme auch in gesunden Gehirnen Stellen markieren.",
+      "reviewTitle": "Räumliche Dissemination erst nach der Prüfung.",
+      "status": "Manuskript · noch ohne Peer-Review",
+      "tested": "Wie die Anwendung gegen die Studie getestet wurde",
+      "zonesText": "Nach der Klassifikation der Regionen trägt jede Läsion an einer Kappe des Vorderhorns oder in der hinteren periventrikulären Zone die Kennzeichnung „Prüfen“, mit derselben Geometrie wie in der Studie. Es ist eine Prüfhilfe: Nichts wird entfernt, neu klassifiziert oder neu gezählt, und das Ergebnis zur räumlichen Dissemination ändert sich nicht. Auch periventrikuläre MS-Läsionen kommen in diesen Zonen vor.",
+      "zonesTitle": "Prüfzonen in der Läsionstabelle."
+    },
+    "title": "Forschung"
+  },
+  "saveConflict": {
+    "title": "Die Segmentierung wurde an anderer Stelle geändert",
+    "reason": "Diese Segmentierung wurde von einer anderen Person oder auf einer anderen Seite gespeichert, nachdem Sie sie geöffnet haben. Ihre Änderungen sind noch hier, aber nicht gespeichert.",
+    "choose": "Wählen Sie, was geschehen soll:",
+    "keepEditing": "Weiter bearbeiten",
+    "overwrite": "Die neuere Version durch meine ersetzen",
+    "saving": "Wird gespeichert…",
+    "discard": "Meine Änderungen verwerfen und die neuere Version laden…",
+    "discardWarning": "Ihre Änderungen und deren Verlauf gehen endgültig verloren, und die andere Version wird geladen. Das lässt sich nicht rückgängig machen.",
+    "discardConfirm": "Verwerfen und laden",
+    "notRead": "Die andere Version konnte nicht vom Server gelesen werden. Es wurde nichts verworfen: Ihre Änderungen sind noch hier.",
+    "loading": "Wird geladen…"
   }
 }
