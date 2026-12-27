@@ -55,6 +55,8 @@ describe('PRB-044: notices in the language of the screen', () => {
     expect(screen.getByRole('button', { name: mine })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: discard }));
     expect(reload).not.toHaveBeenCalled();                               // asked twice: it destroys what was drawn
+    expect(screen.getByText(i18n.t('saveConflict.discardWarning'))).toBeInTheDocument();      // and that it cannot be undone is said
+    if (lng !== 'en') expect(document.body.textContent).not.toMatch(/undone|Discard|edits/);
     fireEvent.click(screen.getByRole('button', { name: sure }));
     expect(reload).toHaveBeenCalledTimes(1);
     expect(overwrite).not.toHaveBeenCalled();
