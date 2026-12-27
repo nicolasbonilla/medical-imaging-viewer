@@ -76,7 +76,34 @@ chosen for the version on the screen.
 
 ## 3. Verification
 
-{{VERIFICATION}}
+- `test_prb042_records_between_instances.py`, 17 passed. Two instances of the service work on one store that keeps an update time
+  for each document and refuses a write made on an earlier one. Covered: a save, a second reading, the review of an AI draft,
+  new label names, the list, the drawing that is opened, a record that arrives between the read and the write, and a store
+  that keeps changing.
+- `test_prb042_two_requests_on_one_copy.py`, 11 passed. The real application answers two requests on one stored segmentation; the
+  download of the image waits until the second one has been answered. Covered: a reading made while the lesions are measured or
+  the dissemination in space is assessed, a drawing saved while its regions are classified (on this instance and on another
+  one), two confirmations of the same draft at once, two judgements of the same lesions (on one instance and on two), and a
+  drawing saved during each kind of confirmation.
+- `useSegmentationMask.prb042.test.tsx`, 4 passed, and `LesionDashboard.prb042.test.tsx`, 9 passed: nothing is drawn, undone or
+  redone from the request of a classification until its mask is loaded; the pause ends whatever happens; another segmentation
+  opened meanwhile is not reloaded.
+- The correction of findings 1 and 2 was reviewed on 2026-12-27 by another AI session, which had not written it and was asked
+  to look for faults. It confirmed eight, with scripts that reproduce them: findings 3 to 6 above, and findings 2 (the
+  readings that wait) and 6 to 8 of PRB-043.
+- A light check of the corrected branch, by another AI session, found ten of its eleven points resolved and one in part (finding 7 of
+  PRB-043, with the panel closed). It also found a fault that the correction had brought in (with "Discard and load", the readings
+  of the other version were put by number on the table on screen), that two judgements at once and a save through another
+  instance were not answered as this report said, and PRB-045. All were corrected, each with its test.
+- Negative controls (`cf43cac`): 31 of 31 mutations of RC-170 detected. In an earlier run one was not (the list giving an older
+  copy): its test opened the segmentation before asking for the list, and opening it brings the copy up to date. The order was
+  changed.
+- Twelve earlier mutations change code that this change moved or surrounded (CAPA-008 C1 and C3, PRB-003 F13, G6 and G7, RC-151
+  M1, RC-160 M2 and M6, RC-169 S18 to S20, and I37 of the release of 2026-10-25). They were run again (`prb042_moved_controls.py`, on
+  `f31eeb9`): 12 of 12 detected. That the line changed by I37 had another name was found by the audit of the negative-control scripts.
+- The 92 server test files that use this service: 3,293 passed, 76 skipped (they need a store or a library that is not
+  installed here; the checks of the repository run them). Two of the 3,293 failed at first and passed after their correction: a
+  stand-in for the service lacked a function that the routes now call, and the other failure led to PRB-046.
 
 ## 4. Limits
 

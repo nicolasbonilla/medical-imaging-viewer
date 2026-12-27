@@ -50,7 +50,18 @@ tests of the readings never changed it; nor did any test look at the two tables 
 
 ## 2. Verification
 
-{{VERIFICATION}}
+- Server: `test_rc171_lesion_readings.py`, 43 passed. A lesion is drawn, the regions are classified again and each
+  reading is followed on the lesion it was made on, through the routes the page uses; also what is refused, what goes to the
+  history and what the assistant is given. The numbering is compared with the one of the classifier for its three methods.
+- Viewer: `useSegmentationData.rc171.test.tsx`, 10 passed. The save, the question about two versions and the lesion
+  panel work together, as in the viewer; only the server is simulated. Covered: a save with the panel open and closed, a
+  reading stored meanwhile, what is stored that cannot be read, and the two answers to that question.
+  `LesionDashboard.rc171.test.tsx`, 16 passed; `LesionDashboard.prb042.test.tsx`, 9 passed;
+  `lesionPairs.rc171.test.ts`, 2 passed; `segmentation.rc171.test.ts`, 2 passed; the 62 test files of the lesion
+  card, of the drawing, of the lists and of the texts, 430 passed.
+- On the server, every lesion of a classification made on simulated masks is one row of the lesion table, with the same number
+  of voxels and the same centre: that is how the page finds its number.
+- Negative controls (`cf43cac`): 36 of 36 mutations of RC-171 detected.
 
 ## 3. Limits
 

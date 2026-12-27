@@ -46,7 +46,13 @@ of its title. They now ask for a text.
 
 ## 2. Verification
 
-{{VERIFICATION}}
+- `usedKeys.prb044.test.ts`, 3 passed: it reads every key written in the code and looks for it in the three files; it also
+  compares the values of each text in the three languages. `safetyNotices.prb044.test.tsx`, 8 passed: the notices of the viewer
+  and the one of two versions of a drawing in the three languages, and the names of the regions in the lesion card.
+- Negative controls (`cf43cac`): 5 of 5 mutations detected (a notice without its Spanish text, a text added to the code
+  without its translations, the regions in English, a translation that leaves out a number, the notice of two versions in
+  English). In the run on `c5021c3` the last one was not detected: its test did not look at the warning that comes after "Discard my
+  edits". It now looks for it in the three languages, and the whole run was repeated.
 
 ## 3. Limits
 

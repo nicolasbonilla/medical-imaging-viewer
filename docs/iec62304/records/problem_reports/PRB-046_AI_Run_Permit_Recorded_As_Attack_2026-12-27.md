@@ -30,7 +30,9 @@ refused the result of one AI run in a hundred.
 
 ## 2. Verification
 
-{{VERIFICATION}}
+- The test sends a permit with two hyphens in a row and a word of the list, in strict mode: the request reaches its route and
+  nothing is recorded. It also checks that the field has the name that the route reads.
+- Negative control (`cf43cac`): detected.
 
 ## 3. Owner actions
 

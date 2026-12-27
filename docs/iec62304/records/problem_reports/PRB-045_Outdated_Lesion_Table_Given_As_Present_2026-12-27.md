@@ -31,7 +31,11 @@ the dissemination-in-space card. The patient's report was not affected: the serv
 
 ## 2. Verification
 
-{{VERIFICATION}}
+- `test_rc151_prb045_table_of_this_mask.py`, 4 passed: a segmentation is classified, a region is corrected by hand, saved and
+  confirmed through the routes the page uses. The table and the result of the criteria name the same region; the mark
+  "Outdated" stays until the table is made again; a table of the present mask is not made twice; the result of the criteria is
+  kept for its own mask and labels.
+- Negative controls (`cf43cac`): 4 of 4 mutations detected.
 
 ## 3. Limits
 
