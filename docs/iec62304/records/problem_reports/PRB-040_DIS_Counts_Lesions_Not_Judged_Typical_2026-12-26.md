@@ -8,11 +8,11 @@ GitHub Issue: not raised — owner action.*
 criteria and with the registered plan of paper 2.
 **Date**: 2026-12-26
 **Version**: `main` @ `504b027` (published)
-**Severity**: **Major** proposed — *pending owner approval*. A DIS result shown as met can rest on lesions that the criteria
+**Severity**: **Major** proposed — N. G. Bonilla Vargas — approved 2026-12-30 (PR #97). A DIS result shown as met can rest on lesions that the criteria
 do not count (HAZ-008). The nearest case, PRB-028, was classed Major; SPR-001 §2 classes a safety impact as Critical, so the
 choice between the two is the owner's. The dashboard, the report draft and the assistant already said, beside a met result,
 that it was an automatic count of lesion locations and not evidence of multiple sclerosis without a physician's review.
-**Status**: OPEN — fixed on branch `feat/typical-lesions-dis`, not merged, not deployed. *pending owner approval*.
+**Status**: OPEN — fixed on branch `feat/typical-lesions-dis`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-30 (PR #97).
 
 Requirement: REQ-SAFE-087, new (SRS Addendum Q); REQ-SAFE-061, REQ-SAFE-062 and REQ-SAFE-066 amended. Hazard: HAZ-008
 (existing), cause (bu) (RMF Addendum Q). Risk control: RC-169, new; RC-134, RC-136 and RC-141 extended. Tests:
@@ -108,7 +108,7 @@ stored result is served only for the same judgement; tests and negative controls
 
 ## 4. Owner actions
 
-1. Severity, requirement, risk control and residual risk (SRS and RMF Addendum Q, Annex Q). *pending owner approval*.
+1. Severity, requirement, risk control and residual risk (SRS and RMF Addendum Q, Annex Q). N. G. Bonilla Vargas — approved 2026-12-30 (PR #97).
 2. One design point: whether "none of its lesions is typical" should also ask for the slices to be opened (proposed: no; the
    screen says that a result that is not met does not exclude multiple sclerosis).
 3. The agent cards `ms-clinical-assistant` and `report-drafter` 2026-12-26.1 (`approved_by` empty): the re-validation steps

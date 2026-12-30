@@ -8,10 +8,10 @@ GitHub Issue: not raised — owner action.*
 study's current manuscript, result files and supplement.
 **Date**: 2026-12-23
 **Version**: `main` @ `504b027` (published)
-**Severity**: **Minor** proposed — *pending owner approval*. Information for safety only: no calculation, label, count or
+**Severity**: **Minor** proposed — N. G. Bonilla Vargas — approved 2026-12-30 (PR #97). Information for safety only: no calculation, label, count or
 result of the application is affected. The page overstated what is known about the cause of a difference between sites and
 about an independent test (HAZ-008, HAZ-026: a reader who trusts the zones more than the evidence allows).
-**Status**: OPEN — fixed on branch `fix/research-page-statements`, not merged, not deployed. *pending owner approval*.
+**Status**: OPEN — fixed on branch `fix/research-page-statements`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-30 (PR #97).
 
 Requirement: REQ-SAFE-065, extended (SRS Addendum P). Hazards: HAZ-008, HAZ-026 (existing; RMF Addendum P). Risk control:
 RC-139, extended. Test: `frontend/src/pages/ResearchPage.rc139.test.tsx`. Negative controls:
@@ -59,5 +59,5 @@ lists the findings with the state of the manuscript they come from, to be review
 
 ## 4. Owner actions
 
-1. Severity (Minor proposed) and the wording of the page, including the study's title. *pending owner approval*.
+1. Severity (Minor proposed) and the wording of the page, including the study's title. N. G. Bonilla Vargas — approved 2026-12-30 (PR #97).
 2. Merge and publication of the branch.

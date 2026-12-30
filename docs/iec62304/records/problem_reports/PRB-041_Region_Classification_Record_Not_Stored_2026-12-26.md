@@ -7,10 +7,10 @@ owner action.*
 **Reporter**: AI coding agent, while building the change of PRB-040.
 **Date**: 2026-12-26
 **Version**: `main` @ `504b027` (published). In the code since commit `4d3e4e9` (2026-10-24, PRB-003, merged with PR #72).
-**Severity**: **Major** proposed — *pending owner approval*. A step that a dissemination-in-space (DIS) result needs did not
+**Severity**: **Major** proposed — N. G. Bonilla Vargas — approved 2026-12-30 (PR #97). A step that a dissemination-in-space (DIS) result needs did not
 keep its record. No wrong result follows: without the record the gate stays closed and DIS is "not evaluated". It can be
 worked around by classifying again, until the next restart of the server.
-**Status**: OPEN — fixed on branch `feat/typical-lesions-dis`, not merged, not deployed. *pending owner approval*.
+**Status**: OPEN — fixed on branch `feat/typical-lesions-dis`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-30 (PR #97).
 
 Requirement: REQ-SAFE-074 (d), extended (SRS Addendum Q). Hazard: HAZ-028 (existing), cause (bv) (RMF Addendum Q). Risk
 control: RC-151 (existing), extended. Tests: `backend/tests/unit/test_prb041_classification_stored.py`,
@@ -60,6 +60,6 @@ refuse a list inside a list and the types that the store does not accept.
 ## 4. Owner actions
 
 1. Severity, the extension of REQ-SAFE-074 (d) and of RC-151, and whether a CAPA is needed (proposed: none; the cause is
-   corrected in the stand-ins of the tests). *pending owner approval*.
+   corrected in the stand-ins of the tests). N. G. Bonilla Vargas — approved 2026-12-30 (PR #97).
 2. After publication: classify one segmentation on the published server, restart it, and check that DIS asks for the
    confirmation and not for a new classification.

@@ -72,8 +72,8 @@
 | 1.32 (draft) | 2026-12-16 | Development Team | Addendum M — clinical-chain review of 2026-12-15 (PRB-036): causes (ah)–(ar) (HAZ-011, HAZ-006, HAZ-014, HAZ-002, HAZ-007, HAZ-001, HAZ-004, HAZ-005, HAZ-009, HAZ-010, HAZ-027), HAZ-028 (new: integrity of the stored segmentation record and its analysis), RC-150..RC-156; SRS Addendum M (REQ-SAFE-073..077); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.33 (draft) | 2026-12-16 | Development Team | Addendum N — viewer, segmentation and review findings of the 2026-12-15 review (PRB-037): causes (as)–(bf) (HAZ-028, HAZ-006, HAZ-005, HAZ-008, HAZ-003, HAZ-007, HAZ-009, HAZ-004), RC-157..RC-163; no new hazard (HAZ-029, HAZ-030 not used); SRS Addendum N (REQ-SAFE-078..082); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
 | 1.34 (draft) | 2026-12-16 | Development Team | Addendum O — release, configuration, libraries, languages and texts of the 2026-12-15 review (PRB-038): causes (bg)–(bs) (HAZ-029 new: the running software is not the verified one; HAZ-027, HAZ-010, HAZ-001, HAZ-013, HAZ-012, HAZ-028), RC-164..RC-168; RC-139, RC-141 and RC-142 added to the test manifest with their real tests and negative controls; rows 1.29 and 1.30 corrected as a fact (PR #92 and PR #94 merged and published; the proposed acceptabilities of HAZ-020..HAZ-026 unchanged); SRS Addendum O (REQ-SAFE-083..086); branch `fix/app-review-2026-12`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-16 (PR #95). |
-| 1.35 (draft) | 2026-12-23 | Development Team | Addendum P — statements of the Research page (PRB-039): cause (bt) (HAZ-008, HAZ-026), RC-139 extended; no severity, probability or acceptability changed; branch `fix/research-page-statements`, not merged, not deployed. *pending owner approval* |
-| 1.36 (draft) | 2026-12-26 | Development Team | Addendum Q — dissemination in space counts only the lesions a radiologist judged typical, one by one (PRB-040), and the record of the region classification can be stored (PRB-041): causes (bu) and (bw) (HAZ-008) and (bv) (HAZ-028), RC-169 (new), RC-071, RC-134, RC-136, RC-141 and RC-151 extended; no severity, probability or acceptability changed; SRS Addendum Q (REQ-SAFE-087); branch `feat/typical-lesions-dis`, not merged, not deployed. *pending owner approval* |
+| 1.35 (draft) | 2026-12-23 | Development Team | Addendum P — statements of the Research page (PRB-039): cause (bt) (HAZ-008, HAZ-026), RC-139 extended; no severity, probability or acceptability changed; branch `fix/research-page-statements`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-30 (PR #97) |
+| 1.36 (draft) | 2026-12-26 | Development Team | Addendum Q — dissemination in space counts only the lesions a radiologist judged typical, one by one (PRB-040), and the record of the region classification can be stored (PRB-041): causes (bu) and (bw) (HAZ-008) and (bv) (HAZ-028), RC-169 (new), RC-071, RC-134, RC-136, RC-141 and RC-151 extended; no severity, probability or acceptability changed; SRS Addendum Q (REQ-SAFE-087); branch `feat/typical-lesions-dis`, not merged, not deployed. N. G. Bonilla Vargas — approved 2026-12-30 (PR #97) |
 
 ---
 
@@ -1710,7 +1710,7 @@ reasoning in §5c). (3) `cryptography` 43.0.1 keeps 5 published advisories (pinn
 BE-035). (4) Changing the passkey domain invalidates passkeys registered on `brain-mri-476110.web.app` (owner decision
 D2). (5) Session affinity is best effort: state stays in Firestore. Residual (1) of Addendum N is closed by RC-168.
 
-## Addendum P — Statements of the Research page (PRB-039) (pending owner approval)
+## Addendum P — Statements of the Research page (PRB-039) (N. G. Bonilla Vargas — approved 2026-12-30 (PR #97))
 
 *Proposed 2026-12-23 on branch `fix/research-page-statements`; not merged, not deployed. SRS Addendum P (REQ-SAFE-065
 extended).*
@@ -1724,7 +1724,7 @@ independent test with the two criteria it did not meet, states the cost in peopl
 adults, and dates the plan as the study's public record dates it; tests in `ResearchPage.rc139.test.tsx`, negative controls RC139_M4 .. RC139_M8. Severity, probability and
 acceptability of HAZ-008 and HAZ-026 are not changed. No calculation, label or count of the application changed.
 
-## Addendum Q — Dissemination in space counts only the lesions a radiologist judged typical (PRB-040) (pending owner approval)
+## Addendum Q — Dissemination in space counts only the lesions a radiologist judged typical (PRB-040) (N. G. Bonilla Vargas — approved 2026-12-30 (PR #97))
 
 *Proposed 2026-12-26 on branch `feat/typical-lesions-dis`; not merged, not deployed. SRS Addendum Q (REQ-SAFE-087;
 REQ-SAFE-061, REQ-SAFE-062, REQ-SAFE-066 and REQ-SAFE-074 amended). Nothing in this addendum is approved until the owner

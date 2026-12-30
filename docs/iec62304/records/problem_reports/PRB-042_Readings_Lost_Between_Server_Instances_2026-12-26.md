@@ -7,10 +7,10 @@ owner action.*
 **Reporter**: AI coding agent, in the last check of the change of PRB-040.
 **Date**: 2026-12-26
 **Version**: `main` @ `504b027` (published).
-**Severity**: **Major** proposed — *pending owner approval*. What a radiologist recorded can disappear without notice. No
+**Severity**: **Major** proposed — N. G. Bonilla Vargas — approved 2026-12-30 (PR #97). What a radiologist recorded can disappear without notice. No
 dissemination-in-space result is changed by it.
 **Status**: OPEN — **not corrected**. The branch `feat/typical-lesions-dis` corrects the same fault for the confirmation of
-dissemination in space only (PRB-040, finding 4). *pending owner approval*.
+dissemination in space only (PRB-040, finding 4). N. G. Bonilla Vargas — approved 2026-12-30 (PR #97).
 
 Requirement: REQ-SAFE-074. Hazard: HAZ-028 (existing). Risk control to extend: RC-151. Reproduction:
 `backend/tests/unit/test_prb042_records_between_instances.py`, three tests that fail today (strict xfail).
@@ -43,4 +43,4 @@ It is a change of its own, with its tests, negative controls and review, after t
 ## 3. Owner actions
 
 1. Severity, and when it is corrected (proposed: in the next change of the application, before any clinical use).
-   *pending owner approval*.
+   N. G. Bonilla Vargas — approved 2026-12-30 (PR #97).
