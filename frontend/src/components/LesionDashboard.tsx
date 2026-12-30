@@ -9,7 +9,7 @@
  * @module components/LesionDashboard
  */
 
-import { useState, useCallback, useEffect, useRef, useContext, lazy, Suspense } from 'react';
+import { useState, useCallback, useEffect, useMemo, useRef, useContext, lazy, Suspense } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { confirmDrawCheck, undrawnText } from '../utils/confirmDrawCheck';
@@ -39,6 +39,7 @@ import {
   type DISLesionPart,
   type DISRegionCorrection,
   type DISGeometricRegion,
+  type DISCountableLesion,
   type LesionInfo,
   type RegionClassificationResult,
   type RemovedSmallComponents,
@@ -98,23 +99,44 @@ function regionBarWidth(vol: number, maxVol: number): string {
  * "can be met" in vascular disease: RMF Addendum H. No figure of the internal studies is kept in the application.
  * The same text, in each language, as the verified report's code-written line
  * (backend `verified_report.DIS_INTERPRETATION`; a backend test checks that the locales equal it).
+ * PRB-040 (RC-169): the rule counts only the lesions the radiologist judged typical, and the text says so.
  */
 export const DIS_INTERPRETATION_EN =
-  'This result is an automatic count of lesion locations only, not the full diagnostic criteria: lesion shape, age ' +
-  'and vascular risk are not taken into account, and location rules like this one are also met in many older adults ' +
-  'and can be met in people with vascular white matter disease. It is not evidence of multiple sclerosis without a ' +
-  'physician\'s review of the lesions and of the case as a whole.';
+  'This result counts only the locations of the lesions that a radiologist judged typical, one by one; it is not the ' +
+  'full diagnostic criteria: age and vascular risk are not taken into account, and location rules like this one are ' +
+  'also met in many older adults and can be met in people with vascular white matter disease. It is not evidence of ' +
+  'multiple sclerosis without a physician\'s review of the case as a whole.';
+
+/** PRB-040: a result that is not met, in the words of the report (backend `verified_report.DIS_INTERPRETATION_NOT_MET`; a
+ *  backend test checks that the locales equal it): only the lesions judged typical count, so it is not reassurance. */
+export const DIS_INTERPRETATION_NOT_MET_EN =
+  'This result counts only the locations of the lesions that a radiologist judged typical, one by one; it is not the ' +
+  'full diagnostic criteria, and a result that is not met does not exclude multiple sclerosis: the spinal cord and ' +
+  'optic nerve were not assessed, and lesions below the minimum size or not judged typical are not counted.';
+
+/** PRB-040: the same, once something was marked for the spinal cord or the optic nerve: the brain result leaves it out. */
+export const DIS_INTERPRETATION_NOT_MET_BRAIN_EN =
+  'This result counts only the locations of the lesions that a radiologist judged typical, one by one; it is not the ' +
+  'full diagnostic criteria, and a result that is not met does not exclude multiple sclerosis: it reads the brain MRI ' +
+  'only, without what is marked below for the spinal cord or the optic nerve, and lesions below the minimum size or ' +
+  'not judged typical are not counted.';
+
+const DIS_NOT_READ_EN = 'The DIS result could not be read from the server. Try again.';
 
 /** RC-133 (REQ-FUNC-121): what the per-region count means (MAGNIMS 2021 size: 3 mm in the largest extent, measured
- *  between voxel centres — up to one voxel shorter than the edge-to-edge length on screen). */
+ *  between voxel centres — up to one voxel shorter than the edge-to-edge length on screen); RC-169: of the lesions
+ *  judged typical. */
 export const QUALIFYING_TOOLTIP_EN =
-  'Lesions in this region of at least 3 mm in their largest extent, measured between voxel centres ' +
-  '(MAGNIMS 2021 size); the region counts toward DIS when this is 1 or more';
+  'Lesions in this region that the radiologist judged typical and of at least 3 mm in their largest extent, measured ' +
+  'between voxel centres (MAGNIMS 2021 size); the region counts toward DIS when this is 1 or more';
 
 /** RC-133: lesions of the DIS regions (those of the lesion table) too short to count, shown instead of dropped. */
 export const BELOW_SIZE_EN =
   'Lesions in the DIS regions under 3 mm in their largest extent (between voxel centres), which do not count ' +
   'toward DIS: {{count}}';
+
+/** PRB-040 (RC-169): a lesion that can count toward DIS, by its first voxel and its region (as the geometric ticks). */
+const disLesionKey = (les: DISCountableLesion) => `${les.first_voxel.join(',')}:${les.region}`;
 
 /** Interpolates {{name}} placeholders left by `t` (also when no i18n instance is initialised, e.g. in tests). */
 function fill(text: string, values: Record<string, unknown>): string {
@@ -144,7 +166,19 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   const isOpen = currentSegmentation?.segmentation_id === segmentationId;
   // The result belongs to the SAVED mask: while the open mask has unsaved changes it is not shown.
   const disHeldForUnsavedChanges = isDisEvaluated(dis) && isOpen && hasUnsavedMaskChanges;
-  const disOk = isDisEvaluated(dis) && !disHeldForUnsavedChanges ? dis : null;
+  // PRB-040: a judgement can be corrected. While he judges the lesions again the result given before is not on screen; it
+  // stays recorded until he confirms, and what is stored is read again if he leaves it as it was.
+  const [judgingAgain, setJudgingAgain] = useState(false);
+  const [leavingAsItWas, setLeavingAsItWas] = useState(false);
+  const judgingEndsWithNextRead = useRef(false);      // recorded or left as it was: over once the stored state is read
+  // The confirmation the result read rests on. The same one read again (an analysis, other evidence) does not interrupt
+  // him; another one, or none any more, does.
+  const confirmationRead = isDisEvaluated(dis)
+    ? [dis.segmentation_review?.current_mask_sha256, dis.segmentation_review?.reviewed_at,
+      ...(dis.typical_lesions ?? []).map(disLesionKey), 'none', ...(dis.regions_without_typical_lesion ?? [])].join('|')
+    : '';
+  useEffect(() => { setJudgingAgain(false); }, [confirmationRead, isOpen]);
+  const disOk = isDisEvaluated(dis) && !disHeldForUnsavedChanges && !judgingAgain ? dis : null;
   const disPending = dis && !disOk ? dis : null;
   // Finding 8: every DIS request takes a ticket; only the reply of the latest request is shown.
   const disSeq = useRef(0);
@@ -186,6 +220,45 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   }, [isOpen]);
   const allGeometricChecked = !geometricDigest
     || (!geometricTooMany && geometricListed.every((g) => checkedGeometric.has(geometricKey(g))));
+  // PRB-040 (RC-169): DIS counts only the lesions the radiologist judges typical of multiple sclerosis, one by one. The
+  // lesions that can count are listed by region: a tick each, live only after its slice was opened, and one statement per
+  // region that none of them is typical. Nothing is ticked beforehand and nothing ticks several at once. Confirm stays
+  // off until every such region has a typical lesion or that statement, never both. All of it is cleared when the saved
+  // mask or the list changes, and when the segmentation is closed or another one is opened (as the geometric ticks).
+  const [typicalTicks, setTypicalTicks] = useState<ReadonlySet<string>>(new Set());
+  const [openedToJudge, setOpenedToJudge] = useState<ReadonlySet<string>>(new Set());
+  const [noneTypical, setNoneTypical] = useState<ReadonlySet<number>>(new Set());
+  const judgeAllowed = ticksAllowed && !hasUnsavedMaskChanges;      // the list is that of the saved mask
+  const judgement = useMemo(() => {
+    const regions = (pendingRegions?.dis_lesion_counts ?? []).filter((c) => c.count > 0).map((c) => {
+      const lesions = (pendingRegions?.dis_lesions ?? []).filter((les) => les.region === c.region);
+      return { ...c, lesions, typical: lesions.filter((les) => typicalTicks.has(disLesionKey(les))),
+        none: noneTypical.has(c.region) };
+    });
+    return { regions, complete: regions.every((r) => (r.typical.length > 0) !== r.none) };
+  }, [pendingRegions, typicalTicks, noneTypical]);
+  const maskOfList = disPending && 'segmentation_review' in disPending
+    ? disPending.segmentation_review?.current_mask_sha256 ?? '' : '';
+  const judgedList = [maskOfList, ...(pendingRegions?.dis_lesions ?? []).map(disLesionKey)].join('|');
+  useEffect(() => {
+    setTypicalTicks(new Set());
+    setOpenedToJudge(new Set());
+    setNoneTypical(new Set());
+  }, [judgedList, isOpen]);
+  const lesionText = useCallback((les: DISCountableLesion) => {
+    const v = { n: les.lesion ?? '-', slice: les.slice + 1, voxels: les.voxels };
+    return fill(t('disReview.judgeLesion', { defaultValue: 'Lesion {{n}} (slice {{slice}}, {{voxels}} voxels)', ...v }), v);
+  }, [t]);
+  // One region of a judgement in words, the same in the confirm dialog and in the result: how many of the lesions that
+  // can count are counted, and which lesions he judged typical — or that none is, or that no lesion can count.
+  const judgedText = useCallback(
+    (region: string, typical: ReadonlyArray<DISCountableLesion>, counted: number, count: number) => {
+      const v = { region, n: counted, count, lesions: typical.map(lesionText).join(', ') };
+      if (count === 0) return fill(t('disReview.judgedNothing', { defaultValue: '{{region}}: no lesion that can count', ...v }), v);
+      return typical.length > 0
+        ? fill(t('disReview.judgedTypical', { defaultValue: '{{region}} ({{n}} of {{count}} that can count): {{lesions}}', ...v }), v)
+        : fill(t('disReview.judgedNone', { defaultValue: '{{region}} (0 of {{count}} that can count): none is typical', ...v }), v);
+    }, [t, lesionText]);
   // Third review of PR #68 (m-1): every list names a lesion as the lesion table does (its number and the slice its row
   // opens); a component below the lesion-size floor, which the table leaves out, is a "small component".
   const geometricText = useCallback((g: DISGeometricRegion) => {
@@ -227,36 +300,79 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
   // optic nerve) + supportive specificity markers. A checked box = present (true);
   // unchecked = not provided. Changing it re-queries the DIS endpoint.
   const [disEvidence, setDisEvidence] = useState<DISExternalEvidence>({});
+  const disEvidenceRef = useRef<DISExternalEvidence>(disEvidence);      // what the next reading of the DIS state carries
+  const disEvidenceShown = useRef<DISExternalEvidence>(disEvidence);    // what the result on screen was read with
   const [disEvidenceLoading, setDisEvidenceLoading] = useState(false);
 
   // PRB-003 (RC-070; review of PR #68, finding 8): the only way the panel reads the DIS state; a reply that
   // arrives after a newer request was made is dropped, so an old "met" can never replace a newer state.
+  // PRB-040: every reading carries the evidence marked on screen (after a confirmation or an analysis the result came
+  // back without it, with the boxes still ticked); when the latest reading fails, the boxes go back to what the result on
+  // screen was read with.
   const fetchDis = useCallback(
-    async (evidence?: DISExternalEvidence) => {
+    async () => {
       const ticket = ++disSeq.current;
-      const r = evidence
-        ? await segmentationAPI.getDISAssessment(segmentationId, evidence)
-        : await segmentationAPI.getDISAssessment(segmentationId);
-      if (ticket === disSeq.current) setDis(r);
-      return r;
+      const evidence = disEvidenceRef.current;
+      try {
+        const r = Object.values(evidence).some((v) => v !== undefined)
+          ? await segmentationAPI.getDISAssessment(segmentationId, evidence)
+          : await segmentationAPI.getDISAssessment(segmentationId);
+        if (ticket === disSeq.current) setDis(r);
+        if (ticket === disSeq.current) disEvidenceShown.current = evidence;
+        if (ticket === disSeq.current && judgingEndsWithNextRead.current) {
+          judgingEndsWithNextRead.current = false;
+          setJudgingAgain(false);
+        }
+        return r;
+      } catch (e) {
+        if (ticket === disSeq.current) {
+          disEvidenceRef.current = disEvidenceShown.current;
+          setDisEvidence(disEvidenceShown.current);
+        }
+        throw e;
+      }
     },
     [segmentationId],
   );
 
   const applyDisEvidence = useCallback(
     async (next: DISExternalEvidence) => {
+      const notRead = t('disReview.notRead', DIS_NOT_READ_EN);
+      disEvidenceRef.current = next;
       setDisEvidence(next);
       setDisEvidenceLoading(true);
+      const reading = fetchDis();
+      const ticket = disSeq.current;
       try {
-        await fetchDis(next);
+        await reading;
+        setError((shown) => (shown === notRead ? null : shown));
       } catch (e) {
         console.error('[LesionDashboard] DIS re-eval failed:', e);
+        if (ticket === disSeq.current) setError(notRead);      // a newer reading says itself how it went
       } finally {
         setDisEvidenceLoading(false);
       }
     },
-    [segmentationId, fetchDis],
+    [fetchDis, t],
   );
+
+  // PRB-040: "leave it as it was" shows what is stored NOW, never the result kept in memory: a confirmation that gave an
+  // error may have been recorded, or somebody else may have judged meanwhile. Until it is read, no result is shown.
+  const leaveAsItWas = useCallback(async () => {
+    setConfirmError(null);
+    setConfirmRefusal(null);
+    setLeavingAsItWas(true);
+    judgingEndsWithNextRead.current = true;
+    try {
+      await fetchDis();
+    } catch (e) {
+      console.error('[LesionDashboard] the stored DIS result could not be read:', e);
+      judgingEndsWithNextRead.current = false;
+      setConfirmError(t('disReview.notRead', DIS_NOT_READ_EN));
+    } finally {
+      setLeavingAsItWas(false);
+    }
+  }, [fetchDis, t]);
 
   const toggleDisEvidence = useCallback(
     (key: keyof DISExternalEvidence) =>
@@ -373,6 +489,8 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     if (correctionsDigest && ackedCorrections !== correctionsDigest) return;
     // PRB-028: every geometric-fallback region listed must have been ticked (and all of them listed).
     if (geometricDigest && !allGeometricChecked) return;
+    // PRB-040: in every region with lesions that can count, a lesion marked typical or the statement that none is.
+    if (!judgement.complete) return;
     // Release 2026-10-25 (review of PR #69, B1/M3; final check, R1/R2): the browser refuses the confirmation, before
     // any dialog or request, unless the standard 2D view on screen draws this segmentation (segmentation mode on),
     // and every value present in the open mask has a label there, visible and not too faint — on a classified
@@ -408,9 +526,14 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     );
     // PRB-028: the per-lesion check of the geometric-fallback regions is named in the dialog too.
     const geometricVals = { count: pendingRegions?.geometric_region_count ?? geometricListed.length };
-    const dialogText = geometricDigest
+    const checkedText = geometricDigest
       ? `${correctionsText}\n\n${fill(t('disReview.confirmGeometric', { defaultValue: 'You also confirm that you checked the region of each of these {{count}} lesions one by one (geometric fallback: coordinate rules, not anatomy).', ...geometricVals }), geometricVals)}`
       : correctionsText;
+    // PRB-040: what he declares typical, region by region, is named in the dialog too.
+    const dialogText = judgement.regions.length > 0
+      ? `${checkedText}\n\n${t('disReview.confirmJudgement', 'You also declare which lesions are typical of multiple sclerosis; only these count toward dissemination in space:')}\n${
+        judgement.regions.map((r) => judgedText(r.region_name, r.typical, r.typical.length, r.count)).join('\n')}`
+      : checkedText;
     // F09: the components the classification removed are named in the dialog too.
     const ok = window.confirm(confirmRemovedText ? `${dialogText}\n\n${confirmRemovedText}` : dialogText);
     if (!ok) return;
@@ -423,7 +546,9 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
         throw new Error(t('disReview.maskUnreadable', 'The open mask could not be read; reload the segmentation and try again.'));
       }
       const review = await segmentationAPI.confirmSegmentationReview(segmentationId, digest, correctionsDigest ?? null,
-        drawnLabels, { geometricRegionsReviewedSha256: geometricDigest, displayedImageFileId });
+        drawnLabels, { geometricRegionsReviewedSha256: geometricDigest, displayedImageFileId,
+          typicalLesions: judgement.regions.flatMap((r) => r.typical.map((les) => les.first_voxel)),
+          regionsWithoutTypicalLesion: judgement.regions.filter((r) => r.none).map((r) => r.region) });
       const store = useSegmentationStore.getState();
       const cur = store.currentSegmentation;
       if (cur && cur.segmentation_id === segmentationId) {
@@ -431,6 +556,7 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
       }
       // F10: recorded — the card says so until the DIS state of the confirmed mask is read (one request, awaited).
       setConfirmPhase('refreshing');
+      judgingEndsWithNextRead.current = true;      // also when it is the judgement that was already stored
       try {
         await fetchDis();
       } catch (refreshError) {
@@ -442,12 +568,16 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
     } catch (e: any) {
       // The server's reason (409: classification missing, lesions without one region, corrections not acknowledged).
       setConfirmError(e?.response?.data?.error?.message || e?.response?.data?.detail || e?.message || String(e));
+      // PRB-040: without an answer it may have been recorded all the same: what is stored is read again.
+      void fetchDis().catch((readError) => {
+        console.error('[LesionDashboard] DIS state could not be read after a confirmation with an error:', readError);
+      });
     } finally {
       setConfirmBusy(false);
       setConfirmPhase(null);
     }
   }, [segmentationId, fetchDis, t, correctionsDigest, ackedCorrections, pendingRegions, correctionText, confirmRemovedText,
-      maskReloadFailed, geometricDigest, allGeometricChecked, geometricListed.length]);
+      maskReloadFailed, geometricDigest, allGeometricChecked, geometricListed.length, judgement, judgedText]);
 
   // m5: a new DIS state ends the "recorded, not read" state; m1: another opened segmentation ends the reload failure.
   useEffect(() => { setConfirmedUnread(false); }, [dis]);
@@ -863,6 +993,21 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                 </span>
               </div>
             )}
+            {/* PRB-041 (RC-151): the server says when it could not store the classified mask or its record. */}
+            {(classification.durable === false || classification.regions_recorded === false) && (
+              <div
+                className="flex items-start gap-1 text-[9px] text-amber-300 bg-amber-900/20 border border-amber-700/40 rounded px-1.5 py-1"
+                role="alert"
+                data-testid="classification-not-stored"
+              >
+                <AlertTriangle className="w-3 h-3 flex-shrink-0 mt-px" aria-hidden="true" />
+                <span>
+                  {classification.durable === false
+                    ? t('classify.maskNotStored', 'The classified segmentation was not saved: the server holds a temporary copy only. Classify the regions again before going on.')
+                    : t('classify.recordNotStored', 'The segmentation with its regions is saved, but the record of the classification is not: if the server restarts, DIS is not evaluated until the regions are classified again.')}
+                </span>
+              </div>
+            )}
             {removedText && (
               <div
                 className="flex items-start gap-1 text-[9px] text-amber-300 bg-amber-900/20 border border-amber-700/40 rounded px-1.5 py-1"
@@ -903,13 +1048,15 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
             <span className="text-xs font-bold text-amber-200">
-              {t('disReview.title', 'DIS (brain MRI): not evaluated')}
+              {judgingAgain && !disHeldForUnsavedChanges
+                ? t('disReview.judgeAgainTitle', 'DIS (brain MRI): judging the lesions again')
+                : t('disReview.title', 'DIS (brain MRI): not evaluated')}
             </span>
           </div>
           <p className="text-[10px] text-amber-100 leading-snug">
             {t(
               'disReview.body',
-              'Dissemination in space requires clinician review of the segmentation: it is evaluated only on a segmentation a radiologist has confirmed, lesion by lesion and region by region, for this exact saved mask.',
+              'Dissemination in space requires clinician review of the segmentation: it is evaluated only on a segmentation a radiologist has confirmed, lesion by lesion and region by region, for this exact saved mask, stating which lesions are typical of multiple sclerosis: only those count.',
             )}
           </p>
           {(() => {
@@ -919,7 +1066,8 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
             // Blocker 1: the confirmation is offered only once the regions are classified (and, for an AI draft,
             // after its own review); finding 7: only on the open segmentation.
             const confirmable = !disHeldForUnsavedChanges
-              && (reason === 'segmentation_not_confirmed' || reason === 'confirmation_outdated'
+              && (judgingAgain || reason === 'segmentation_not_confirmed' || reason === 'confirmation_outdated'
+                || reason === 'lesions_not_judged'
                 || reason === 'geometric_regions_not_reviewed');
             if (confirmedUnread) {
               return (
@@ -944,6 +1092,18 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                 {disHeldForUnsavedChanges ? (
                   <p className="text-[10px] text-amber-100/80" data-testid="dis-unsaved-changes">
                     {t('disReview.reasonUnsaved', 'The mask on screen has unsaved changes: the confirmation and the result apply to the saved mask only. Saving a changed mask cancels the confirmation.')}
+                  </p>
+                ) : judgingAgain ? (
+                  <p className="text-[10px] text-amber-100/80" data-testid="dis-judging-again">
+                    {t('disReview.judgeAgainNote', 'Judge every lesion listed from the start. The result given before stays recorded until you confirm.')}{' '}
+                    <button
+                      type="button"
+                      className="underline text-amber-300 hover:text-amber-200"
+                      disabled={leavingAsItWas || confirmBusy}
+                      onClick={() => { void leaveAsItWas(); }}
+                    >
+                      {t('disReview.judgeAgainCancel', 'Leave it as it was')}
+                    </button>
                   </p>
                 ) : reason === 'regions_not_classified' ? (
                   <p className="text-[10px] text-amber-100/80" data-testid="dis-regions-not-classified">
@@ -977,6 +1137,10 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                 ) : reason === 'geometric_regions_not_reviewed' ? (
                   <p className="text-[10px] text-amber-100/80" data-testid="dis-reason-geometric">
                     {t('disReview.reasonGeometricNotReviewed', 'The regions come from the geometric fallback, and the confirmation did not cover a check of each lesion\'s region one by one. Check (or correct) every region listed, then confirm again.')}
+                  </p>
+                ) : reason === 'lesions_not_judged' ? (
+                  <p className="text-[10px] text-amber-100/80" data-testid="dis-reason-not-judged">
+                    {t('disReview.reasonNotJudged', 'The confirmation does not say which lesions are typical of multiple sclerosis, and only typical lesions count. Judge the lesions listed, then confirm again.')}
                   </p>
                 ) : reason === 'confirmation_outdated' ? (
                   <p className="text-[10px] text-amber-100/80">
@@ -1082,6 +1246,89 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                     )}
                   </div>
                 )}
+                {confirmable && !geometricTooMany && judgement.regions.length > 0 && (
+                  <div className="text-[10px] text-amber-100 flex flex-col gap-1" data-testid="dis-lesions-to-judge">
+                    <p className="font-semibold">
+                      {t('disReview.judgeTitle', 'Only lesions typical of multiple sclerosis count toward dissemination in space. In each region, open the lesions and tick the typical ones, or state that none of them is typical:')}
+                    </p>
+                    {/* Confirm is off until the judgement is complete, so the reason why nothing can be ticked is said here */}
+                    {isOpen && !drawnOnScreen && (
+                      <p className="text-amber-300" data-testid="dis-judge-not-drawn">
+                        {t('disReview.undrawnNotOnScreen', 'The view on screen does not draw this segmentation with its region labels. Switch to the Standard view (2D, one panel) with Segmentation mode on to confirm.')}
+                      </p>
+                    )}
+                    {pendingRegions?.dis_lesions_size_checked === false && (
+                      <p className="text-amber-300" data-testid="dis-judge-size-not-checked">
+                        {t('disReview.judgeSizeNotChecked', 'The size of these lesions was not checked (the regions were classified before this check existed): a lesion under 3 mm does not count, even when it is ticked. A new region classification checks it.')}
+                      </p>
+                    )}
+                    {judgement.regions.map((r) => {
+                      const vals = { region: r.region_name, count: r.count, listed: r.listed };
+                      return (
+                        <div key={r.region} role="group" aria-label={r.region_name} data-testid="dis-region-to-judge">
+                          <p className="font-semibold">
+                            {fill(t('disReview.judgeRegion', { defaultValue: '{{region}} (lesions that can count: {{count}})', ...vals }), vals)}
+                          </p>
+                          {r.listed < r.count && (
+                            <p className="text-amber-300" data-testid="dis-judge-not-all-listed">
+                              {fill(t('disReview.judgeNotAllListed', { defaultValue: 'The {{listed}} largest of {{count}} are listed; the statement that none is typical covers all {{count}}.', ...vals }), vals)}
+                            </p>
+                          )}
+                          <ul className="pl-1">
+                            {r.lesions.map((les) => {
+                              const key = disLesionKey(les);
+                              const typicalText = t('disReview.judgeTypical', 'typical of MS');
+                              return (
+                                <li key={key} className="flex flex-wrap items-center gap-x-1" data-testid="dis-lesion-to-judge">
+                                  <span>{lesionText(les)}</span>
+                                  {onNavigateToSlice && (
+                                    <button
+                                      type="button"
+                                      className="underline text-amber-300 hover:text-amber-200"
+                                      onClick={() => {
+                                        setOpenedToJudge((prev) => new Set(prev).add(key));
+                                        onNavigateToSlice(les.slice);
+                                      }}
+                                    >
+                                      {fill(t('disReview.openSlice', { defaultValue: 'open slice {{slice}}', slice: les.slice + 1 }), { slice: les.slice + 1 })}
+                                    </button>
+                                  )}
+                                  <label className="flex items-center gap-1">
+                                    <input
+                                      type="checkbox"
+                                      aria-label={`${lesionText(les)}: ${typicalText}`}
+                                      checked={typicalTicks.has(key)}
+                                      disabled={!judgeAllowed || !openedToJudge.has(key) || r.none}
+                                      onChange={(e) => {
+                                        const next = new Set(typicalTicks);
+                                        if (e.target.checked) next.add(key); else next.delete(key);
+                                        setTypicalTicks(next);
+                                      }}
+                                    />
+                                    <span>{typicalText}</span>
+                                  </label>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                          <label className="flex items-center gap-1">
+                            <input
+                              type="checkbox"
+                              checked={r.none}
+                              disabled={!judgeAllowed || r.typical.length > 0}
+                              onChange={(e) => {
+                                const next = new Set(noneTypical);
+                                if (e.target.checked) next.add(r.region); else next.delete(r.region);
+                                setNoneTypical(next);
+                              }}
+                            />
+                            <span>{fill(t('disReview.judgeNone', { defaultValue: '{{region}}: none of its lesions is typical of MS', ...vals }), vals)}</span>
+                          </label>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
                 {confirmable && !(geometricDigest && geometricTooMany) && (
                   !isOpen ? (
                     <p className="text-[10px] text-amber-300" data-testid="dis-open-to-confirm">
@@ -1107,7 +1354,7 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                       <button
                         onClick={confirmSegmentation}
                         disabled={confirmBusy || (!!correctionsDigest && ackedCorrections !== correctionsDigest)
-                          || !allGeometricChecked}
+                          || !allGeometricChecked || !judgement.complete}
                         className="self-start mt-0.5 px-2 py-0.5 rounded bg-amber-700 hover:bg-amber-600 disabled:opacity-50 text-[10px] text-white"
                       >
                         {t('disReview.confirm', 'I have checked every lesion and region — confirm this segmentation')}
@@ -1134,17 +1381,17 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
       ) : disOk ? (
         // RC-134 (REQ-SAFE-061): a met location rule is not good news and not a diagnosis — it is
         // shown in an attention colour (amber), never as a success (green), and a not-met result as neutral (gray)
-        <div className={`flex items-center gap-2 p-2 rounded-lg ${
+        <div className={`flex items-start gap-2 p-2 rounded-lg ${
           (disOk.dis_met_brain ?? disOk.dis_met) ? 'bg-amber-900/25 border border-amber-700/50' : 'bg-gray-800/50 border border-gray-700/50'
         }`} data-testid="dis-result">
           {(disOk.dis_met_brain ?? disOk.dis_met) ? (
-            <Info className="w-4 h-4 text-amber-400 shrink-0" />
+            <Info className="w-4 h-4 mt-px text-amber-400 shrink-0" />
           ) : (
-            <Info className="w-4 h-4 text-gray-400 shrink-0" />
+            <Info className="w-4 h-4 mt-px text-gray-400 shrink-0" />
           )}
           <div className="flex-1 min-w-0">
             <div className={`text-xs font-bold ${(disOk.dis_met_brain ?? disOk.dis_met) ? 'text-amber-200' : 'text-gray-300'}`}>
-              DIS (Brain MRI): {disOk.brain_regions_with_lesions ?? disOk.regions_with_lesions}/{disOk.brain_regions_evaluated ?? 3} {t('lesions.regions', 'regions')}
+              {t('lesions.disBrain', 'DIS (Brain MRI)')}: {disOk.brain_regions_with_lesions ?? disOk.regions_with_lesions}/{disOk.brain_regions_evaluated ?? 3} {t('lesions.regions', 'regions')}
               {(disOk.dis_met_brain ?? disOk.dis_met) ? ` \u2014 ${t('lesions.criterionMet', 'Criterion Met')}` : ` \u2014 ${t('lesions.criterionNotMet', 'Not Met')}`}
             </div>
             <div className="flex flex-wrap gap-x-2 gap-y-0.5 mt-1">
@@ -1168,6 +1415,38 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
                 </span>
               ))}
             </div>
+            {/* PRB-040 (RC-169): what the result counts — the lesions he judged typical, by region, and the regions
+                declared without any or without a lesion that can count */}
+            {disOk.typical_lesions && (
+              <div className="text-[9px] text-gray-300 mt-1" data-testid="dis-typical-lesions">
+                <p className="font-semibold">
+                  {t('disReview.typicalTitle', 'Lesions the radiologist judged typical of MS, one by one (only these count):')}
+                </p>
+                <ul className="list-disc pl-4">
+                  {Object.entries(disOk.region_details ?? {}).map(([name, detail]) => (
+                    <li key={name}>
+                      {judgedText(name, (disOk.typical_lesions ?? []).filter((les) => les.region === detail.label_id),
+                        detail.qualifying_lesion_count ?? 0, detail.confirmed_lesion_count ?? 0)}
+                    </li>
+                  ))}
+                </ul>
+                {isOpen && (disOk.regions?.dis_lesion_counts ?? []).some((c) => c.count > 0) && (
+                  <button
+                    type="button"
+                    className="underline text-amber-300 hover:text-amber-200 text-[10px]"
+                    data-testid="dis-judge-again"
+                    onClick={() => {
+                      judgingEndsWithNextRead.current = false;
+                      setConfirmError(null);
+                      setConfirmRefusal(null);
+                      setJudgingAgain(true);
+                    }}
+                  >
+                    {t('disReview.judgeAgain', 'Judge the lesions again')}
+                  </button>
+                )}
+              </div>
+            )}
             {/* RC-133 (REQ-FUNC-121): lesions under 3 mm in their largest extent are shown, never silently dropped */}
             {(disOk.below_size_lesion_count ?? 0) > 0 && (
               <div className="text-[9px] text-gray-400 mt-1" data-testid="dis-below-size">
@@ -1180,6 +1459,14 @@ export function LesionDashboard({ segmentationId, onNavigateToSlice, onMaskUpdat
             {(disOk.dis_met_brain ?? disOk.dis_met) && (
               <p className="text-[10px] text-amber-100/90 mt-1.5 leading-snug" data-testid="dis-interpretation">
                 {t('lesions.disInterpretation', DIS_INTERPRETATION_EN)}
+              </p>
+            )}
+            {/* PRB-040: nor a result that is not met, which now also depends on which lesions he judged typical */}
+            {!(disOk.dis_met_brain ?? disOk.dis_met) && (
+              <p className="text-[10px] text-gray-300 mt-1.5 leading-snug" data-testid="dis-interpretation-not-met">
+                {disOk.spinal_cord_evaluated || disOk.optic_nerve_evaluated
+                  ? t('lesions.disInterpretationNotMetBrain', DIS_INTERPRETATION_NOT_MET_BRAIN_EN)
+                  : t('lesions.disInterpretationNotMet', DIS_INTERPRETATION_NOT_MET_EN)}
               </p>
             )}
             {/* RC-138 (REQ-SAFE-064): under a met result, the 2024 rule for people older than 50 years or with vascular

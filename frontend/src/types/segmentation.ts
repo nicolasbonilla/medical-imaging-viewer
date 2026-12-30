@@ -5,7 +5,7 @@
  * from ./index.ts, so `@/types` consumers are unchanged.
  */
 
-import type { CVSSummary, DISAssessment, LesionAnalysisResult, LesionAnnotation, PRLSummary, RegionClassificationResult } from './lesion';
+import type { CVSSummary, DISAssessment, DISCountableLesion, LesionAnalysisResult, LesionAnnotation, PRLSummary, RegionClassificationResult } from './lesion';
 import { MAGNIMS_REGION_PALETTE } from '@/utils/regionColors';
 
 // ============================================================================
@@ -466,6 +466,10 @@ export interface ClinicianReview {
   region_correction_count?: number;
   /** PRB-028 (RC-090): geometric-fallback regions the radiologist checked one by one. */
   geometric_region_count?: number;
+  /** PRB-040 (RC-169): the lesions judged typical of multiple sclerosis (null: confirmed before that rule) and the ids
+   *  of the DIS regions declared without any. */
+  typical_lesions?: DISCountableLesion[] | null;
+  regions_without_typical_lesion?: number[] | null;
 }
 
 /**

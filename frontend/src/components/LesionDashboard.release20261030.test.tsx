@@ -93,7 +93,8 @@ describe('merge of #69 and #71: a segmentation classified before #71', () => {
     render(<LesionDashboard segmentationId="seg-1" />);
     fireEvent.click(await screen.findByRole('button', { name: /confirm this segmentation/ }));
     await waitFor(() => expect(confirmSegmentationReview).toHaveBeenCalledWith('seg-1', DIGEST, null, drawn,
-      { geometricRegionsReviewedSha256: null, displayedImageFileId: 'f.nii.gz' }));
+      // RC-169: with the judgement of the lesions that can count (this DIS state lists none)
+      { geometricRegionsReviewedSha256: null, displayedImageFileId: 'f.nii.gz', typicalLesions: [], regionsWithoutTypicalLesion: [] }));
     expect(screen.queryByTestId('dis-confirm-refused')).not.toBeInTheDocument();
   });
 

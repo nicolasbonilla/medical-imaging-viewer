@@ -174,14 +174,16 @@ M = {  # name: ([(file, anchor, replacement), ...], frontend tests (None: the ba
         "the header of an image the user may not open is read (an existence and geometry oracle)"),
     # ── PRB-028 — viewer ──
     "U1_confirm_with_unticked_regions": (
+        # re-anchored for PRB-040: the button also waits for the judgement of the lesions, and the call sends it
         [(DASH, "                        disabled={confirmBusy || (!!correctionsDigest && ackedCorrections !== correctionsDigest)\n"
-                "                          || !allGeometricChecked}",
-          "                        disabled={confirmBusy || (!!correctionsDigest && ackedCorrections !== correctionsDigest)}"),
+                "                          || !allGeometricChecked || !judgement.complete}",
+          "                        disabled={confirmBusy || (!!correctionsDigest && ackedCorrections !== correctionsDigest)\n"
+          "                          || !judgement.complete}"),
          (DASH, "    if (geometricDigest && !allGeometricChecked) return;\n", "")], T28,
         "Confirm offered and accepted with geometric-fallback regions not ticked"),
     "U2_digest_not_sent": (
-        [(DASH, "        drawnLabels, { geometricRegionsReviewedSha256: geometricDigest, displayedImageFileId });",
-          "        drawnLabels, { geometricRegionsReviewedSha256: null, displayedImageFileId });")], T28,
+        [(DASH, "        drawnLabels, { geometricRegionsReviewedSha256: geometricDigest, displayedImageFileId,\n",
+          "        drawnLabels, { geometricRegionsReviewedSha256: null, displayedImageFileId,\n")], T28,
         "the confirmation does not state the per-lesion review (the server would refuse it)"),
     "U3_too_many_still_offered": (
         [(DASH, "                {confirmable && !(geometricDigest && geometricTooMany) && (\n", "                {confirmable && (\n")],
@@ -272,8 +274,8 @@ M = {  # name: ([(file, anchor, replacement), ...], frontend tests (None: the ba
         [(DASH, "    if (maskReloadFailed || undrawn === null || undrawn.length > 0) {\n", "    if (maskReloadFailed) {\n")],
         T30 + T31 + TDRAWN, "the DIS confirmation ignores the shared check of the view on screen"),
     "D2_dashboard_does_not_send_the_image": (
-        [(DASH, "        drawnLabels, { geometricRegionsReviewedSha256: geometricDigest, displayedImageFileId });",
-          "        drawnLabels, { geometricRegionsReviewedSha256: geometricDigest, displayedImageFileId: null });")], T30,
+        [(DASH, "        drawnLabels, { geometricRegionsReviewedSha256: geometricDigest, displayedImageFileId,\n",
+          "        drawnLabels, { geometricRegionsReviewedSha256: geometricDigest, displayedImageFileId: null,\n")], T30,
         "the DIS confirmation does not tell the server which image was under the mask"),
     "P1_request_without_the_image": (
         [(API, "        displayed_image_file_id: onScreen.displayedImageFileId,\n        ...(regionCorrectionsSha256", "        ...(regionCorrectionsSha256")],

@@ -702,7 +702,10 @@ async def assess_dis(segmentation_id, segmentation_service, storage_service,
     assigned by the region classification to these lesions, an AI draft has its own review, and a
     radiologist's DIS confirmation is bound to the SHA-256 of the current mask and label scheme (see
     `dis_review_gate`). Otherwise the explicit "not evaluated" state is returned: nothing is computed,
-    nothing is cached and no stored conclusion is served. Shared by the DIS route and the AI report route;
+    nothing is cached and no stored conclusion is served. PRB-040 (RC-169): the rule reads only the lesions the
+    radiologist judged typical of multiple sclerosis in that confirmation; every other confirmed lesion is counted
+    apart (`confirmed_lesion_count`), and a stored result of another judgement is computed again, never served.
+    Shared by the DIS route and the AI report route;
     `store=False` keeps a caller compute-only (the report route stores nothing). The gate and the computation
     run on one snapshot of the mask and labels, so a save during the spacing download cannot mix two masks,
     and a result is cached only if the stored mask is still the snapshot (review of PR #68, finding 8).
@@ -739,6 +742,8 @@ async def assess_dis(segmentation_id, segmentation_service, storage_service,
             # RC-133 (review of the papers-in-app change, finding 2): a result stored before the 3-mm size rule is
             # recomputed, never served — it may count components under 3 mm
             and has_current_size_rule(cached.get("dis_assessment"))
+            # PRB-040 (RC-169): nor a result of another judgement of the same mask, or of none (every lesion counted)
+            and dis_gate.same_judgement(cached.get("dis_assessment"), state)
             and (cached["dis_assessment"].get("segmentation_review") or {}).get("current_mask_sha256")
             == state["current_mask_sha256"]):
         logger.info("Returning cached DIS assessment for %s", segmentation_id)
@@ -764,9 +769,12 @@ async def assess_dis(segmentation_id, segmentation_service, storage_service,
         metadata.file_id, storage_service, context=f"segmentation {segmentation_id}"
     )
 
+    # PRB-040 (RC-169): the rule counts the lesions judged typical only; the whole mask gives what is not counted.
     result = compute_dis_criteria(
-        masks_3d, label_map, voxel_spacing, **external_evidence, age_years=age_years
+        dis_gate.only_typical_lesions(masks_3d, state["typical_lesions"]), label_map, voxel_spacing,
+        **external_evidence, age_years=age_years
     )
+    result = dis_gate.with_confirmed_counts(result, compute_dis_criteria(masks_3d, label_map, voxel_spacing))
     result["additional_evidence_2024"]["age_basis"] = age_basis     # RC-138: on which date the age was taken
     result["segmentation_id"] = segmentation_id
     result = dis_gate.evaluated(result, state)

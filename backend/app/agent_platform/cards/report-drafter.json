@@ -2,7 +2,7 @@
  "schema": "mstool.agent-card/1",
  "status": "DRAFT, PENDING owner approval (REQ-AGT-005; RC-117; SOUP-AI-001)",
  "agent_id": "report-drafter",
- "card_version": "2026-12-12.1",
+ "card_version": "2026-12-26.1",
  "model": {
   "id": "claude-sonnet-5-5",
   "provider": "anthropic",
@@ -94,6 +94,12 @@
    "date": "2026-12-12",
    "card_version": "2026-12-12.1",
    "what": "RC-142 (REQ-SAFE-067), DRAFT - PENDING owner approval; paper 2 v4, change F3, whose rule was registered before any study report (PREREG v2.0 §5.6) and met by the study: the code-written region line of a confirmed report says, in the same sentence, what its counts are not ('a count of lesion locations, not the diagnostic criteria and not evidence of multiple sclerosis'; es, de). The line is part of the draft the model comments on; no prompt template, parameter or model changed, so no template hash changes. After a confirmation without edits, unqualified region lines made 27.6% of the production model's reports for 297 people without MS suggest MS (provisional).",
+   "approved_by": null
+  },
+  {
+   "date": "2026-12-26",
+   "card_version": "2026-12-26.1",
+   "what": "RC-169 (REQ-SAFE-087, PRB-040), DRAFT - PENDING owner approval: after an evaluated DIS result the code-written lines say how many lesions the radiologist judged typical in each region, in which regions none, and in which no lesion could count; the DIS lines and both interpretations say that only those lesions are counted. The measurement record the model receives holds the same numbers (no lesion number, slice or position). No prompt template, parameter or model changed, so no template hash changes. The offline suites in CI, the reviews and the owner's decision (RVP-AGT-001, R-4 to R-8) are pending; A-4 not applicable (no model change).",
    "approved_by": null
   }
  ]

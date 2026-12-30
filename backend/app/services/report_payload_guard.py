@@ -332,7 +332,12 @@ class _Projector:
         o: dict = {"dis_met": dis.get("dis_met") is True,
                    "regions_with_lesions": self.count(dis.get("regions_with_lesions"), "regions_with_lesions"),
                    "total_dis_regions": self.count(dis.get("total_dis_regions"), "total_dis_regions")}
-        details = {label: {"present": info.get("present") is True} for label, info in self.keyed(dis.get("region_details"))}
+        details = {label: {"present": info.get("present") is True,
+                           # RC-169 (PRB-040): how many lesions of the region the radiologist judged typical (the ones
+                           # counted) and how many could count — numbers only, and only when the result carries them
+                           **{key: self.count(info.get(key), key)
+                              for key in ("qualifying_lesion_count", "confirmed_lesion_count") if key in info}}
+                   for label, info in self.keyed(dis.get("region_details"))}
         if details:
             o["region_details"] = details
         if "below_size_lesion_count" in dis:

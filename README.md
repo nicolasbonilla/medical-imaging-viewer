@@ -113,14 +113,19 @@ Commercial QMS solutions (Ketryx ~$50K/yr, Greenlight Guru ~$30K/yr, MasterContr
 | **EU MDR 2017/745** | Medical device regulation | Compliance scoring, incident reporting (TPL-08) |
 | **EU AI Act 2024/1689** | AI governance | AI documentation, transparency tracking |
 
-#### QMS self-assessment scores (not a conformity assessment; no CE marking exists)
+#### QMS self-assessment scores of April 2026 (not a conformity assessment; no CE marking exists)
 
-| Standard | Score | Status |
-|----------|-------|--------|
-| IEC 62304 | **97.1%** | PASS |
-| ISO 13485 | **96.3%** | PASS |
-| Cybersecurity | **93.9%** | PASS |
-| CE readiness (self-assessed) | **96.6%** | PASS (internal check, not a certification) |
+These scores were given in April 2026 by the project's own automatic checker, which reads the documentation. They are not an
+audit, no notified body has seen them, and they have not been recomputed since; the full application review of December 2026
+([CAPA-017](docs/iec62304/records/capa/CAPA-017_Full_Application_Review_2026-12-15.md)) found and corrected defects that they
+do not reflect.
+
+| Standard | Score of the automatic checker, April 2026 |
+|----------|-------|
+| IEC 62304 | 97.1% |
+| ISO 13485 | 96.3% |
+| Cybersecurity | 93.9% |
+| Readiness for the CE process (self-assessed) | 96.6% |
 
 #### QMS Architecture
 

@@ -161,3 +161,4 @@ def test_dashboard_locales_hold_the_same_text():
     for lang in LANGS:
         data = json.loads((root / f"{lang}.json").read_text(encoding="utf-8"))
         assert data["lesions"]["disInterpretation"] == VR.DIS_INTERPRETATION[lang], lang
+        assert data["lesions"]["disInterpretationNotMet"] == VR.DIS_INTERPRETATION_NOT_MET[lang], lang     # PRB-040

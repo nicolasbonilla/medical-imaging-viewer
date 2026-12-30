@@ -136,7 +136,8 @@ describe('R2: each value present is drawn with the label the server stored for i
     seedOpen();
     await pressConfirm();
     await waitFor(() => expect(confirmSegmentationReview).toHaveBeenCalledWith('seg-1', DIGEST, null, MAGNIMS_LESION_LABELS,
-      { geometricRegionsReviewedSha256: null, displayedImageFileId: 'f.nii.gz' }));
+      // RC-169: with the judgement of the lesions that can count (this DIS state lists none)
+      { geometricRegionsReviewedSha256: null, displayedImageFileId: 'f.nii.gz', typicalLesions: [], regionsWithoutTypicalLesion: [] }));
     expect(screen.queryByTestId('dis-confirm-refused')).not.toBeInTheDocument();
   });
 });

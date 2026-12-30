@@ -23,7 +23,8 @@ from app.core import container
 from app.main import app
 from app.services import dis_review_gate as gate
 from tests.unit.test_prb003_dis_requires_confirmed_segmentation import (  # noqa: F401  (fixture)
-    D, FILE, H, PID, STUDY, W, _classification, _dis, _drawn, _prov, _seed, _service, _sha, client_for,
+    D, FILE, H, PID, STUDY, W, _classification, _dis, _drawn, _judged, _prov, _seed, _service, _sha, _typical,
+    client_for,
 )
 from tests.unit.test_prb028_geometric_fallback_review import _two_lesions
 
@@ -47,7 +48,8 @@ def test_rc090_review_m4_an_atlas_rerun_on_the_same_mask_keeps_the_confirmation(
     digest = _dis(client)["regions"]["geometric_regions_sha256"]
     r = client.post("/api/v1/segmentation/seg-1/review/confirm", json={
         "mask_sha256": _sha(entry["masks_3d"]), "drawn_labels_sha256": _drawn(client),
-        "displayed_image_file_id": FILE, "geometric_regions_reviewed_sha256": digest})
+        "displayed_image_file_id": FILE, "geometric_regions_reviewed_sha256": digest,
+        **_judged(client)})                                                                 # PRB-040 (RC-169)
     assert r.status_code == 200, r.text[:300]
     # the classification is run again with the atlas and gives the identical mask: no geometric region any more
     entry["metadata"].analysis_data["classification"]["method"] = "msmask"
@@ -66,7 +68,8 @@ def test_rc090_review_m4_the_geometric_binding_still_holds_while_geometric_lesio
     entry["metadata"].clinician_review = ClinicianReview(
         reviewed_by="dr_rev", reviewed_at="2026-10-31T10:00:00Z", reviewed_mask_sha256=_sha(entry["masks_3d"]),
         reviewed_labels_sha256=gate.labels_sha256(entry["metadata"].labels),
-        reviewed_region_corrections_sha256=gate.NO_CORRECTIONS_SHA256)
+        reviewed_region_corrections_sha256=gate.NO_CORRECTIONS_SHA256,
+        typical_lesions=_typical(entry["masks_3d"]))      # PRB-040 (RC-169): complete but for the geometric review
     assert _dis(client_for(svc))["not_evaluated_reason"] == "geometric_regions_not_reviewed"
 
 

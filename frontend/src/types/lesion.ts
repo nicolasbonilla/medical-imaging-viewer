@@ -59,6 +59,9 @@ export interface DISRegionDetail {
   present: boolean;
   voxel_count: number;
   qualifying_lesion_count?: number;
+  /** PRB-040 (RC-169): every lesion of this region that could count by size. `qualifying_lesion_count` is the ones the
+   *  radiologist judged typical of multiple sclerosis: only those count. */
+  confirmed_lesion_count?: number;
   /** RC-133 (REQ-FUNC-121): components of this region under 3 mm in largest extent (or under the volume floor),
    *  which do not count toward DIS. */
   below_size_lesion_count?: number;
@@ -100,7 +103,7 @@ export interface DISNotEvaluated {
   evaluation_status: 'not_evaluated';
   not_evaluated_reason: 'regions_not_classified' | 'lesion_labels_invalid' | 'ai_review_missing'
     | 'segmentation_not_confirmed' | 'confirmation_outdated' | 'segmentation_not_identified' | 'assessment_failed'
-    | 'geometric_regions_not_reviewed';
+    | 'geometric_regions_not_reviewed' | 'lesions_not_judged';
   message: string;
   reason_detail?: string;
   segmentation_review: DISSegmentationReview | null;
@@ -163,6 +166,18 @@ export interface DISGeometricRegion {
   region_name: string;
 }
 
+/** PRB-040 (RC-169): a lesion that can count toward DIS (periventricular, juxtacortical or infratentorial, at least
+ *  3 mm), which the radiologist judges typical of multiple sclerosis or not, one by one. */
+export type DISCountableLesion = DISGeometricRegion;
+
+/** PRB-040 (RC-169): how many lesions of a DIS region can count, and how many of them are listed (the largest). */
+export interface DISLesionCount {
+  region: number;
+  region_name: string;
+  count: number;
+  listed: number;
+}
+
 /** Review of PR #68: whether the labels are MAGNIMS regions assigned by the classification to these lesions —
  *  one region per lesion — and which regions were changed by hand since (second review, N1). */
 export interface DISRegionsState {
@@ -184,6 +199,11 @@ export interface DISRegionsState {
   geometric_region_count?: number;
   /** Digest the radiologist sends once every listed lesion was ticked. */
   geometric_regions_sha256?: string | null;
+  /** PRB-040 (RC-169): the lesions that can count toward DIS, the largest first, and their number in each region. */
+  dis_lesions?: DISCountableLesion[];
+  dis_lesion_counts?: DISLesionCount[];
+  /** False: the classification was recorded without the voxel size, so lesions under 3 mm are listed too. */
+  dis_lesions_size_checked?: boolean | null;
   /** What the classification removed from this mask (review of PR #69, M1): served only while the classification
    *  record describes the current lesions. */
   removed_small_components?: RemovedSmallComponents | null;
@@ -208,6 +228,10 @@ export interface DISEvaluated {
   evaluation_status: 'evaluated';
   segmentation_review: DISSegmentationReview;
   regions?: DISRegionsState;
+  /** PRB-040 (RC-169): the lesions the radiologist judged typical (the only ones counted) and the ids of the regions
+   *  he declared without any. */
+  typical_lesions?: DISCountableLesion[] | null;
+  regions_without_typical_lesion?: number[] | null;
   segmentation_id: string;
   dis_met_brain: boolean;
   dis_criteria_version: string;
@@ -580,6 +604,10 @@ export interface RegionClassificationResult {
   processing_time_ms: number;
   mask_updated: boolean;
   labels_updated: boolean;
+  /** RC-151: false when the classified mask was not saved durably (the server keeps a temporary copy only). */
+  durable?: boolean;
+  /** PRB-041 (RC-151): false when the mask was saved but the record of the classification was not. */
+  regions_recorded?: boolean;
   /** The label scheme the server stored with the classified mask (release 2026-10-25, capture finding F08). */
   labels?: Array<{ id: number; name: string; color: string; opacity: number; visible: boolean }>;
   /** Lesion components the classification removed from the mask (below the minimum lesion size; finding F09). */

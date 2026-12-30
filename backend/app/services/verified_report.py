@@ -295,16 +295,25 @@ def user_lang_line(lang: str) -> str:
 # the size that counts are left out). No digit, year or surname ("más"/"Mas" and "debajo"/"abajo" avoided; review of PR #87,
 # finding 3: "véase abajo" also left the met line); "no excluye", not "no descarta" (the frozen lexicon, L2, refuses
 # "descarta la esclerosis múltiple" whatever precedes it).
+# RC-169 (REQ-SAFE-087, PRB-040; SRS/RMF Addendum Q, DRAFT — PENDING owner approval): DIS counts only the lesions the
+# radiologist judged typical, one by one, and every text says so: the DIS lines, the rule label, both interpretations
+# and the line with the number of typical lesions of each region (numbers only: no lesion number, no slice). "Lesion
+# shape" leaves the list of what the result ignores: it is part of the judgement of each lesion. "Typical" stands
+# without "of multiple sclerosis": the frozen lexicon (L1) refuses that phrase in the whole assembled report. Words
+# avoided for RC-065: "judge" (a surname; "a lesion that can count"), "do", "más", "demás".
 DIS_INTERPRETATION_NOT_MET: Dict[str, str] = {
-    "en": "This result is an automatic count of lesion locations only, not the full diagnostic criteria; a result that "
-          "is not met does not exclude multiple sclerosis: the spinal cord and optic nerve were not assessed, and "
-          "lesions below the minimum size are not counted.",
-    "es": "Este resultado es un recuento automático solo de la localización de las lesiones, no los criterios "
-          "diagnósticos completos; un resultado que no se cumple no excluye la esclerosis múltiple: la médula espinal y "
-          "el nervio óptico no se evaluaron, y no se cuentan las lesiones inferiores al tamaño mínimo.",
-    "de": "Dieses Ergebnis ist eine automatische Zählung allein nach der Lokalisation der Läsionen, nicht die "
-          "vollständigen diagnostischen Kriterien; ein nicht erfülltes Ergebnis schließt eine Multiple Sklerose nicht "
-          "aus: Rückenmark und Sehnerv wurden nicht beurteilt, und Läsionen unter der Mindestgröße werden nicht gezählt.",
+    "en": "This result counts only the locations of the lesions that a radiologist judged typical, one by one; it is "
+          "not the full diagnostic criteria, and a result that is not met does not exclude multiple sclerosis: the "
+          "spinal cord and optic nerve were not assessed, and lesions below the minimum size or not judged typical are "
+          "not counted.",
+    "es": "Este resultado cuenta solo la localización de las lesiones que un radiólogo juzgó típicas, una a una; no "
+          "equivale a los criterios diagnósticos completos, y un resultado que no se cumple no excluye la esclerosis "
+          "múltiple: la médula espinal y el nervio óptico no se evaluaron, y no se cuentan las lesiones inferiores al "
+          "tamaño mínimo ni las que no se juzgaron típicas.",
+    "de": "Dieses Ergebnis zählt allein die Lokalisation der Läsionen, die radiologisch einzeln als typisch beurteilt "
+          "wurden; es entspricht nicht den vollständigen diagnostischen Kriterien, und ein nicht erfülltes Ergebnis "
+          "schließt eine Multiple Sklerose nicht aus: Rückenmark und Sehnerv wurden nicht beurteilt, und Läsionen, die "
+          "unter der Mindestgröße liegen oder nicht als typisch beurteilt wurden, werden nicht gezählt.",
 }
 THICK_SLICE_CONTEXT = ("Automatic lesion marking is less sensitive on thick slices: small lesions may be missed and "
                        "lesion volumes are less precise.")
@@ -316,22 +325,23 @@ THICKNESS_UNKNOWN_CONTEXT = ("The slice thickness of the original acquisition is
 THICKNESS_HOW_KNOWN = {"native": "image header (slice thickness, or the distance between slices if larger)",
                        "grid": "lower bound: the stored image grid; the acquisition may have been thicker",
                        "record": "lower bound: the stored acquisition record"}
-DIS_RULE_LABEL = "automatic count of lesion locations only (brain MRI); not the full diagnostic criteria"
+DIS_RULE_LABEL = ("count of the locations of the lesions a radiologist judged typical, one by one (brain MRI); not the "
+                  "full diagnostic criteria")
 DIS_INTERPRETATION: Dict[str, str] = {
-    "en": "This result is an automatic count of lesion locations only, not the full diagnostic criteria: lesion "
-          "shape, age and vascular risk are not taken into account, and location rules like this one are also met in "
-          "many older adults and can be met in people with vascular white matter disease. It is not evidence of multiple "
-          "sclerosis without a physician's review of the lesions and of the case as a whole.",
-    "es": "Este resultado es un recuento automático solo de la localización de las lesiones, no los criterios "
-          "diagnósticos completos: no tiene en cuenta la morfología de las lesiones, la edad ni el riesgo vascular, y "
-          "las reglas de localización como esta también se cumplen en muchos adultos mayores y pueden "
-          "cumplirse en personas con enfermedad vascular de la sustancia blanca. No es una prueba de esclerosis múltiple sin la "
-          "revisión de las lesiones y del caso en su conjunto por un médico.",
-    "de": "Dieses Ergebnis ist eine automatische Zählung allein nach der Lokalisation der Läsionen, nicht die "
-          "vollständigen diagnostischen Kriterien: Morphologie der Läsionen, Lebensalter und vaskuläres Risiko werden "
-          "nicht berücksichtigt, und solche Lokalisationsregeln sind auch bei vielen älteren Erwachsenen erfüllt "
-          "und können bei Menschen mit vaskulärer Erkrankung der weißen Substanz erfüllt sein. Ohne ärztliche Prüfung der "
-          "Läsionen und des Gesamtbilds ist es kein Nachweis einer Multiplen Sklerose.",
+    "en": "This result counts only the locations of the lesions that a radiologist judged typical, one by one; it is "
+          "not the full diagnostic criteria: age and vascular risk are not taken into account, and location rules like "
+          "this one are also met in many older adults and can be met in people with vascular white matter disease. It is "
+          "not evidence of multiple sclerosis without a physician's review of the case as a whole.",
+    "es": "Este resultado cuenta solo la localización de las lesiones que un radiólogo juzgó típicas, una a una; no "
+          "equivale a los criterios diagnósticos completos: no tiene en cuenta la edad ni el riesgo vascular, y las "
+          "reglas de localización como esta también se cumplen en muchos adultos mayores y pueden cumplirse en personas "
+          "con enfermedad vascular de la sustancia blanca. No es una prueba de esclerosis múltiple sin la revisión del "
+          "caso en su conjunto por un médico.",
+    "de": "Dieses Ergebnis zählt allein die Lokalisation der Läsionen, die radiologisch einzeln als typisch beurteilt "
+          "wurden; es entspricht nicht den vollständigen diagnostischen Kriterien: Lebensalter und vaskuläres Risiko "
+          "werden nicht berücksichtigt, und solche Lokalisationsregeln sind auch bei vielen älteren Erwachsenen erfüllt "
+          "und können bei Menschen mit vaskulärer Erkrankung der weißen Substanz erfüllt sein. Ohne ärztliche Prüfung "
+          "des Gesamtbilds ist es kein Nachweis einer Multiplen Sklerose.",
 }
 
 # REQ-SAFE-064 / RC-138 (HAZ-008; DRAFT — PENDING owner approval): after a MET result, when the 2024 rule for people
@@ -387,19 +397,28 @@ T: Dict[str, Dict[str, str]] = {
         "reg_other": "Lesions with other segmentation labels (not MAGNIMS regions): {n}.",
         "reg_none": "Lesion regions: not confirmed by a radiologist; not given.",
         "reg_nc": "Lesions per MAGNIMS region: not computed.",
-        "dis_ev": "Dissemination in space (brain MRI): lesions in {k} of the {e} regions evaluable on brain MRI; the "
-                  "brain criterion is {met}.",
-        "dis_ev_nc": "Dissemination in space (brain MRI): the brain criterion is {met} (evaluated on the confirmed "
-                     "segmentation); the number of regions with lesions was not computed.",
+        "dis_ev": "Dissemination in space (brain MRI): lesions judged typical by the radiologist in {k} of the {e} "
+                  "regions evaluable on brain MRI; the brain criterion is {met}.",
+        "dis_ev_nc": "Dissemination in space (brain MRI): the brain criterion is {met} (evaluated on the lesions judged "
+                     "typical by the radiologist); the number of regions with such lesions was not computed.",
         "met": "met", "notmet": "not met",
         # RC-136 (paper 2, E5): a met result is qualified in its OWN sentence (the code wrote "the brain criterion is
         # met" and the qualifier only in the next sentence — 98 % of confirmed vascular reports were unqualified at the
         # sentence level); "automatic" and "nonspecific" are words of paper 2's frozen qualifier list
-        "dis_ev_met": "Dissemination in space (brain MRI): lesions in {k} of the {e} regions evaluable on brain MRI; the "
-                      "brain criterion is met on an automatic, location-only count, which is nonspecific.",
+        "dis_ev_met": "Dissemination in space (brain MRI): lesions judged typical by the radiologist in {k} of the {e} "
+                      "regions evaluable on brain MRI; the brain criterion is met on an automatic, location-only count "
+                      "of those lesions, which is nonspecific.",
         "dis_ev_nc_met": "Dissemination in space (brain MRI): the brain criterion is met on an automatic, location-only "
-                         "count, which is nonspecific (evaluated on the confirmed segmentation); the number of regions "
-                         "with lesions was not computed.",
+                         "count of the lesions judged typical by the radiologist, which is nonspecific; the number of "
+                         "regions with such lesions was not computed.",
+        # RC-169: the lesions the radiologist judged typical, by region — numbers only. The place stands after the
+        # number ("periventricular: 2" is read as the count of EVERY lesion of the region: frozen check, E2), and each
+        # line has its negation, so that it also passes in a report without a lesion analysis (no confirmed regions)
+        "dis_typ": "Lesions judged typical by the radiologist (no other lesion counts for this result): {items}.",
+        "dis_typ_where": "in the periventricular region|in the juxtacortical region|in the infratentorial region",
+        "dis_typ_none": "none",
+        "dis_typ_empty": "Regions without any lesion that can count: {items}.",
+        "dis_typ_names": "periventricular|juxtacortical|infratentorial",
         "dis_ext": "Spinal cord and optic nerve: not assessed.",
         "dis_interp": DIS_INTERPRETATION["en"],
         "dis_interp_notmet": DIS_INTERPRETATION_NOT_MET["en"],
@@ -468,17 +487,22 @@ T: Dict[str, Dict[str, str]] = {
         "reg_other": "Lesiones con otras etiquetas de segmentación (no regiones MAGNIMS): {n}.",
         "reg_none": "Regiones de las lesiones: no confirmadas por un radiólogo; no se indican.",
         "reg_nc": "Lesiones por región MAGNIMS: no calculadas.",
-        "dis_ev": "Diseminación en el espacio (RM cerebral): lesiones en {k} de las {e} regiones evaluables en la RM "
-                  "cerebral; el criterio cerebral {met}.",
-        "dis_ev_nc": "Diseminación en el espacio (RM cerebral): el criterio cerebral {met} (evaluada en la segmentación "
-                     "confirmada); el número de regiones con lesiones no se calculó.",
+        "dis_ev": "Diseminación en el espacio (RM cerebral): lesiones que el radiólogo juzgó típicas en {k} de las {e} "
+                  "regiones evaluables en la RM cerebral; el criterio cerebral {met}.",
+        "dis_ev_nc": "Diseminación en el espacio (RM cerebral): el criterio cerebral {met} (evaluada en las lesiones que "
+                     "el radiólogo juzgó típicas); el número de regiones con esas lesiones no se calculó.",
         "met": "se cumple", "notmet": "no se cumple",
-        "dis_ev_met": "Diseminación en el espacio (RM cerebral): lesiones en {k} de las {e} regiones evaluables en la RM "
-                      "cerebral; el criterio cerebral se cumple según un recuento automático solo por localización, que "
-                      "es inespecífico.",
+        "dis_ev_met": "Diseminación en el espacio (RM cerebral): lesiones que el radiólogo juzgó típicas en {k} de las "
+                      "{e} regiones evaluables en la RM cerebral; el criterio cerebral se cumple según un recuento "
+                      "automático de esas lesiones, solo por localización, que es inespecífico.",
         "dis_ev_nc_met": "Diseminación en el espacio (RM cerebral): el criterio cerebral se cumple según un recuento "
-                         "automático solo por localización, que es inespecífico (evaluada en la segmentación confirmada); "
-                         "el número de regiones con lesiones no se calculó.",
+                         "automático de las lesiones que el radiólogo juzgó típicas, solo por localización, que es "
+                         "inespecífico; el número de regiones con esas lesiones no se calculó.",
+        "dis_typ": "Lesiones que el radiólogo juzgó típicas (no cuenta ninguna otra para este resultado): {items}.",
+        "dis_typ_where": "en la región periventricular|en la región yuxtacortical|en la región infratentorial",
+        "dis_typ_none": "ninguna",
+        "dis_typ_empty": "Regiones sin ninguna lesión que pueda contar: {items}.",
+        "dis_typ_names": "periventricular|yuxtacortical|infratentorial",
         "dis_ext": "Médula espinal y nervio óptico: no evaluados.",
         "dis_interp": DIS_INTERPRETATION["es"],
         "dis_interp_notmet": DIS_INTERPRETATION_NOT_MET["es"],
@@ -545,17 +569,22 @@ T: Dict[str, Dict[str, str]] = {
         "reg_other": "Läsionen mit anderen Segmentierungsbezeichnungen (keine MAGNIMS-Regionen): {n}.",
         "reg_none": "Regionen der Läsionen: nicht radiologisch bestätigt; nicht angegeben.",
         "reg_nc": "Läsionen je MAGNIMS-Region: nicht berechnet.",
-        "dis_ev": "Räumliche Dissemination (Hirn-MRT): Läsionen in {k} der {e} im Hirn-MRT beurteilbaren Regionen; das "
-                  "Hirnkriterium ist {met}.",
-        "dis_ev_nc": "Räumliche Dissemination (Hirn-MRT): das Hirnkriterium ist {met} (an der bestätigten Segmentierung "
-                     "beurteilt); die Zahl der Regionen mit Läsionen wurde nicht berechnet.",
+        "dis_ev": "Räumliche Dissemination (Hirn-MRT): radiologisch als typisch beurteilte Läsionen in {k} der {e} im "
+                  "Hirn-MRT beurteilbaren Regionen; das Hirnkriterium ist {met}.",
+        "dis_ev_nc": "Räumliche Dissemination (Hirn-MRT): das Hirnkriterium ist {met} (an den radiologisch als typisch "
+                     "beurteilten Läsionen geprüft); die Zahl der Regionen mit solchen Läsionen wurde nicht berechnet.",
         "met": "erfüllt", "notmet": "nicht erfüllt",
-        "dis_ev_met": "Räumliche Dissemination (Hirn-MRT): Läsionen in {k} der {e} im Hirn-MRT beurteilbaren Regionen; "
-                      "das Hirnkriterium ist nach einer automatischen, allein auf der Lokalisation beruhenden Zählung "
-                      "erfüllt, die unspezifisch ist.",
+        "dis_ev_met": "Räumliche Dissemination (Hirn-MRT): radiologisch als typisch beurteilte Läsionen in {k} der {e} "
+                      "im Hirn-MRT beurteilbaren Regionen; das Hirnkriterium ist nach einer automatischen, allein auf "
+                      "der Lokalisation dieser Läsionen beruhenden Zählung erfüllt, die unspezifisch ist.",
         "dis_ev_nc_met": "Räumliche Dissemination (Hirn-MRT): das Hirnkriterium ist nach einer automatischen, allein auf "
-                         "der Lokalisation beruhenden Zählung erfüllt, die unspezifisch ist (an der bestätigten "
-                         "Segmentierung beurteilt); die Zahl der Regionen mit Läsionen wurde nicht berechnet.",
+                         "der Lokalisation der radiologisch als typisch beurteilten Läsionen beruhenden Zählung erfüllt, "
+                         "die unspezifisch ist; die Zahl der Regionen mit solchen Läsionen wurde nicht berechnet.",
+        "dis_typ": "Radiologisch als typisch beurteilte Läsionen (andere zählen für dieses Ergebnis nicht): {items}.",
+        "dis_typ_where": "in der periventrikulären Region|in der juxtakortikalen Region|in der infratentoriellen Region",
+        "dis_typ_none": "keine",
+        "dis_typ_empty": "Regionen ohne eine Läsion, die zählen kann: {items}.",
+        "dis_typ_names": "periventrikulär|juxtakortikal|infratentoriell",
         "dis_ext": "Rückenmark und Sehnerv: nicht beurteilt.",
         "dis_interp": DIS_INTERPRETATION["de"],
         "dis_interp_notmet": DIS_INTERPRETATION_NOT_MET["de"],
@@ -762,6 +791,16 @@ def build_view(findings_payload: Dict[str, Any], volumetry_payload: Optional[Dic
             # RC-138 (REQ-SAFE-064): after a met result, what the 2024 rule for people older than fifty or with
             # vascular risk or migraine asks for, which this count does not provide
             view["dis"]["additional_evidence"] = DIS_ADDITIONAL_EVIDENCE["en"]
+        # RC-169 (PRB-040): how many lesions of each region the radiologist judged typical, the only ones counted, and
+        # the regions where no lesion could count (none to judge) — two different facts, never both written "none". A
+        # count that is missing is "not computed" (None), never 0; without any count the record has none of the two
+        judged = {name: details[name] for name in REGION_ORDER[:3] if isinstance(details.get(name), dict)
+                  and any(key in details[name] for key in ("qualifying_lesion_count", "confirmed_lesion_count"))}
+        empty = [name for name, info in judged.items() if _count(info.get("confirmed_lesion_count")) == 0]
+        if judged:
+            view["dis"]["typical_lesions"] = {name: _count(info.get("qualifying_lesion_count"))
+                                              for name, info in judged.items() if name not in empty}
+            view["dis"]["regions_without_a_lesion_that_can_count"] = empty
         k = _count(dis_block.get("regions_with_lesions"))
         if k is not None:
             # absent when not computed (R6): the frozen check then refuses any count of regions (it compares with -1)
@@ -959,6 +998,7 @@ _RENDERED_LESION_KEYS = ("total_count", "total_burden_mm3", "total_burden_ml", "
 _RENDERED_DIS_KEYS = ("evaluation_status", "dis_met", "regions_with_lesions", "region_details",
                       "below_size_lesion_count",   # RC-133: the lesions under 3 mm, stated in the findings
                       "additional_evidence_2024")  # RC-138: only whether its note is shown (see rendered_request)
+_RENDERED_DIS_REGION_KEYS = ("present", "qualifying_lesion_count", "confirmed_lesion_count")   # RC-169
 _RENDERED_VOLUMES = ("total_brain_volume_ml", "intracranial_volume_ml")
 
 
@@ -994,7 +1034,9 @@ def rendered_request(findings: Any, volumetry: Any) -> Tuple[Dict[str, Any], Opt
     if isinstance(dis, dict) and dis:
         sub = {k: dis[k] for k in _RENDERED_DIS_KEYS if k in dis}
         if isinstance(sub.get("region_details"), dict):
-            sub["region_details"] = {name: ({"present": info.get("present")} if isinstance(info, dict) else info)
+            # RC-169: with the number of lesions judged typical and of those that could count, when the block has them
+            sub["region_details"] = {name: ({key: info.get(key) for key in _RENDERED_DIS_REGION_KEYS
+                                             if key == "present" or key in info} if isinstance(info, dict) else info)
                                      for name, info in sub["region_details"].items()}
         if "additional_evidence_2024" in sub:
             # RC-138: only whether the 2024 note is shown — never the age, its basis or the clinician's entries
@@ -1068,6 +1110,21 @@ def _thickness_lines(view: Dict[str, Any], t: Dict[str, str], lang: str) -> List
     return [t["th_unknown"]]
 
 
+def _typical_lines(dis: Dict[str, Any], t: Dict[str, str]) -> List[str]:
+    """RC-169 (PRB-040): what an evaluated DIS result rests on — how many lesions of each region the radiologist judged
+    typical ("none" where he stated that none is), and the regions where no lesion could count. Nothing without counts."""
+    where, names = (dict(zip(REGION_ORDER, t[key].split("|"))) for key in ("dis_typ_where", "dis_typ_names"))
+    out = []
+    if dis.get("typical_lesions"):
+        out.append(t["dis_typ"].format(items=", ".join(
+            f"{t['nc'] if n is None else n or t['dis_typ_none']} {where[name]}"
+            for name, n in dis["typical_lesions"].items())))
+    if dis.get("regions_without_a_lesion_that_can_count"):
+        out.append(t["dis_typ_empty"].format(items=", ".join(
+            names[name] for name in dis["regions_without_a_lesion_that_can_count"])))
+    return out
+
+
 def skeleton(view: Dict[str, Any], lang: str) -> Tuple[List[str], Optional[List[str]], List[str], List[str]]:
     """The code-written report: every number and status (benchmark arms.skeleton, adapted). Returns (findings,
     comparison, impression, limitations) text blocks."""
@@ -1136,7 +1193,8 @@ def skeleton(view: Dict[str, Any], lang: str) -> Tuple[List[str], Optional[List[
         if dis.get("lesions_below_size"):
             f.append(t["dis_below_size"].format(k=dis["lesions_below_size"],
                                                 d=_loc(f"{dis['lesion_min_extent_mm']:g}", lang)))
-        f.append(t["dis_ext"])
+        # RC-169: after the size line, whose "these regions" are the ones of the DIS line
+        f += [*_typical_lines(dis, t), t["dis_ext"]]
         # RC-134, extended by RC-136 (paper 2, E5): what the result does not mean, after EVERY evaluated result — also
         # when it is not met: the one confirmed vascular report of E5 without any clinical caveat was a not-met result
         # (RC-133 left one region with lesions under 3 mm) whose region line still listed lesions in 2 regions; a not-met
@@ -1834,6 +1892,14 @@ _SC_EVALUATED = {"evaluation_status": "evaluated", "regions_with_lesions": 2, "t
                                     "Infratentorial": {"present": False}}}
 _SC_LNG = {"burden_tp1_ml": 1.0, "burden_tp2_ml": 1.4, "total_lesions_tp1": 3, "total_lesions_tp2": 9,
            "burden_delta_percent": 40.0, "abstained": False, "new_lesion_min_diameter_mm": 3}
+
+
+def _typical_counts(*counts: Tuple[Optional[int], int]) -> Dict[str, Any]:
+    """RC-169: `region_details` with (judged typical, that could count) for each of the three regions."""
+    return {name: {"present": bool(typical), "qualifying_lesion_count": typical, "confirmed_lesion_count": could_count}
+            for name, (typical, could_count) in zip(REGION_ORDER, counts)}
+
+
 _BRANCHES: Dict[str, Dict[str, Any]] = {
     "lesion": {"not_available": {"total_count": None, "total_burden_mm3": None, "total_burden_ml": None},
                "computed": {"total_count": 7, "total_burden_mm3": 3132.0, "total_burden_ml": 3.132,
@@ -1844,7 +1910,17 @@ _BRANCHES: Dict[str, Dict[str, Any]] = {
             "evaluated_met_additional_evidence": {**_SC_EVALUATED, "dis_met": True,
                                                   "additional_evidence_2024": {"applies": None}},
             # RC-133: lesions under 3 mm in the DIS regions (the findings line that states them)
-            "evaluated_below_size": {**_SC_EVALUATED, "dis_met": False, "below_size_lesion_count": 2}},
+            "evaluated_below_size": {**_SC_EVALUATED, "dis_met": False, "below_size_lesion_count": 2},
+            # RC-169, as (judged typical, that could count) per region: typical lesions in two regions and none in the
+            # third; a region where no lesion could count; a count that is missing ("not computed"); nothing to count
+            "evaluated_typical_met": {**_SC_EVALUATED, "dis_met": True,
+                                      "region_details": _typical_counts((2, 3), (1, 1), (0, 2))},
+            "evaluated_typical_not_met": {**_SC_EVALUATED, "dis_met": False, "regions_with_lesions": 1,
+                                          "region_details": _typical_counts((1, 3), (0, 1), (0, 0))},
+            "evaluated_typical_not_computed": {**_SC_EVALUATED, "dis_met": False, "regions_with_lesions": None,
+                                               "region_details": _typical_counts((0, 0), (None, 1), (0, 2))},
+            "evaluated_typical_nothing": {**_SC_EVALUATED, "dis_met": False, "regions_with_lesions": 0,
+                                          "region_details": _typical_counts((0, 0), (0, 0), (0, 0))}},
     # RC-135: the original acquisition's slice thickness, as the route reads it (absent in the base case)
     "thickness": {"native_thick": {"state": "native", "effective_mm": 5.0, "source": "header"},
                   "native_thin": {"state": "native", "effective_mm": 1.0, "source": "header"},

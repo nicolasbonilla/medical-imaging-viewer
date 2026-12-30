@@ -55,11 +55,15 @@ mcp = FastMCP(
         "marks spots in many people without known neurological disease, in different regions and not only next to the "
         "ventricles; a marked spot is not evidence of "
         "multiple sclerosis.\n"
-        "- When you report a met brain-DIS result, always give its `dis_interpretation` with it: an automatic "
-        "count of lesion locations only, also met in many older adults and possible in people with vascular white "
-        "matter disease, not evidence of multiple sclerosis on its own (RC-134). Only lesions of at least 3 mm in "
-        "their largest extent count toward it. After a not-met result, give its `dis_interpretation` too: a not-met "
-        "result does not exclude multiple sclerosis (RC-136).\n"
+        "- The DIS rule counts only the lesions a radiologist judged typical of multiple sclerosis, one by one, when "
+        "confirming the segmentation (RC-169). In an evaluated `dis_assessment`, `typical_lesions` lists them and "
+        "`regions_without_typical_lesion` gives the regions declared without any. Report them as the radiologist's "
+        "judgement; never judge a lesion typical or atypical yourself, and never count another one toward DIS.\n"
+        "- When you report a met brain-DIS result, always give its `dis_interpretation` with it: a count of the "
+        "locations of the lesions a radiologist judged typical, also met in many older adults and possible in people "
+        "with vascular white matter disease, not evidence of multiple sclerosis on its own (RC-134). Only lesions of "
+        "at least 3 mm in their largest extent count toward it. After a not-met result, give its `dis_interpretation` "
+        "too: a not-met result does not exclude multiple sclerosis (RC-136).\n"
         "- After a met brain-DIS result, also give its `additional_evidence_note` when present (RC-138): in people "
         "older than 50 years or with vascular comorbidities, vascular risk factors or migraine, the 2024 criteria "
         "ask for additional evidence that this brain MRI count does not provide. Never say it was checked when the "
@@ -86,7 +90,8 @@ mcp = FastMCP(
 # segmentation — also against an older backend that still returns a bare `dis_met` block.
 NOT_EVALUATED_DIS_MESSAGE = (
     "Not evaluated: requires clinician review of the segmentation. Dissemination in space is evaluated "
-    "only on a segmentation that a radiologist has confirmed for its current mask."
+    "only on a segmentation that a radiologist has confirmed for its current mask, stating which lesions are "
+    "typical of multiple sclerosis: only those count."
 )
 DIS_CONCLUSION_KEYS = frozenset({
     "dis_met", "dis_met_brain", "dis_met_full", "dit_waiver_supported", "brain_regions_with_lesions",
@@ -96,17 +101,17 @@ DIS_CONCLUSION_KEYS = frozenset({
 # the verified report's `DIS_INTERPRETATION["en"]` (a test checks they are equal). Mirrored, not imported: the
 # assistant server reaches the backend over HTTP and stays independent of its services.
 DIS_INTERPRETATION = (
-    "This result is an automatic count of lesion locations only, not the full diagnostic criteria: lesion shape, "
-    "age and vascular risk are not taken into account, and location rules like this one are also met in many older "
-    "adults and can be met in people with vascular white matter disease. It is not evidence of multiple sclerosis without "
-    "a physician's review of the lesions and of the case as a whole."
+    "This result counts only the locations of the lesions that a radiologist judged typical, one by one; it is not the "
+    "full diagnostic criteria: age and vascular risk are not taken into account, and location rules like this one are "
+    "also met in many older adults and can be met in people with vascular white matter disease. It is not evidence of "
+    "multiple sclerosis without a physician's review of the case as a whole."
 )
 # RC-136 (REQ-SAFE-062; paper 2, E5): after a NOT-met result the text above would read as reassurance — the same
 # English text as the verified report's `DIS_INTERPRETATION_NOT_MET["en"]` (a test checks they are equal).
 DIS_INTERPRETATION_NOT_MET = (
-    "This result is an automatic count of lesion locations only, not the full diagnostic criteria; a result that "
-    "is not met does not exclude multiple sclerosis: the spinal cord and optic nerve were not assessed, and "
-    "lesions below the minimum size are not counted."
+    "This result counts only the locations of the lesions that a radiologist judged typical, one by one; it is not the "
+    "full diagnostic criteria, and a result that is not met does not exclude multiple sclerosis: the spinal cord and "
+    "optic nerve were not assessed, and lesions below the minimum size or not judged typical are not counted."
 )
 # RC-138 (REQ-SAFE-064): the 2024 McDonald rule for people older than 50 years or with vascular comorbidities, vascular
 # risk factors or migraine — the same English texts as the backend's
@@ -162,6 +167,10 @@ REGIONS_WITHHELD_MESSAGE = (
     "automatic marking are not given to the assistant. Report lesion counts and volumes only, and say that the "
     "regions require clinician review of the segmentation."
 )
+# PRB-040: the `regions` state of a DIS block names the region of each lesion the radiologist has to check or judge
+# (corrections, geometric-fallback regions, the lesions that can count): it was still passed on while DIS was not
+# evaluated. It is withheld with the rest (`only_evaluated_dis`).
+DIS_REGION_STATE_KEYS = frozenset({"regions", "typical_lesions", "regions_without_typical_lesion"})
 REGION_KEYS = ("regions", "region_summary", "unique_labels")
 LESION_REGION_KEYS = ("region", "label_name", "label", "label_id")
 
@@ -204,7 +213,8 @@ def only_evaluated_dis(dis):
     # gate's storage dependencies.
     if isinstance(dis, dict) and dis.get("evaluation_status") == "evaluated" and isinstance(dis.get("dis_met"), bool):
         return _without_reviewer_names(dis)
-    kept = {k: v for k, v in (dis or {}).items() if k not in DIS_CONCLUSION_KEYS} if isinstance(dis, dict) else {}
+    withheld = DIS_CONCLUSION_KEYS | DIS_REGION_STATE_KEYS      # RC-141: no region of any lesion before the review
+    kept = {k: v for k, v in dis.items() if k not in withheld} if isinstance(dis, dict) else {}
     return _without_reviewer_names({**kept, "evaluation_status": "not_evaluated", "message": NOT_EVALUATED_DIS_MESSAGE})
 
 
@@ -238,8 +248,8 @@ async def get_region_classification(segmentation_id: str) -> dict:
     Region-assignment accuracy has NOT been measured for any path (HAZ-005): present the
     regions as candidates to verify. `confidence` is always removed — there is no calibrated
     probability; never report or estimate one. Until a radiologist has confirmed the classified
-    segmentation the regions are withheld (RC-141): the result is then `classification: None`
-    with `withheld: true`.
+    segmentation, with the lesions judged typical of multiple sclerosis (RC-169), the regions are
+    withheld (RC-141): the result is then `classification: None` with `withheld: true`.
 
     Args:
         segmentation_id: ID of the lesion segmentation
@@ -275,7 +285,10 @@ async def summarize_dis_items(segmentation_id: str) -> dict:
     RECORDED BY A CLINICIAN in the application (if any). DIS is evaluated only on a segmentation a
     radiologist confirmed for its current mask (PRB-003); otherwise `dis_assessment` is the state "not
     evaluated: requires clinician review of the segmentation" — report exactly that, never met / not
-    met. This is a summary of measurements
+    met. The rule counts only the lesions the radiologist judged typical of multiple sclerosis, one by
+    one (RC-169): `typical_lesions`, and `regions_without_typical_lesion` for the regions declared
+    without any; per region, `confirmed_lesion_count` says how many could have counted. This is a
+    summary of measurements
     for physician review, not a diagnostic evaluation: spinal cord and optic nerve are not
     evaluable from brain MRI, and CVS/PRL count only in the situations the criteria define.
 
@@ -374,6 +387,8 @@ diagnosis, never state that criteria are met, never recommend treatment.
    segmentation)" and never derive DIS from lesion counts or regions:
    - DIS needs typical lesions in >=2 of 5 regions (periventricular, cortical/juxtacortical,
      infratentorial, spinal cord, optic nerve)
+   - The device counts only the lesions the radiologist judged typical of multiple sclerosis, one by
+     one (RC-169); never judge a lesion typical or atypical yourself
    - Brain MRI covers 3 of 5; spinal cord and optic nerve are "not evaluable", never "absent"
 
 3. **CVS / PRL**: only the counts a clinician recorded from susceptibility-sensitive MRI.

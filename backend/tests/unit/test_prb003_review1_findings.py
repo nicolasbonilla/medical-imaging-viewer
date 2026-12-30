@@ -36,8 +36,8 @@ from app.models.schemas import LabelInfo
 from app.security import get_current_active_user
 from app.security.models import UserRole
 from tests.unit.test_prb003_dis_requires_confirmed_segmentation import (  # noqa: F401  (fixtures)
-    D, FILE, H, W, MAGNIMS, CONCLUSION_KEYS, _Storage, _assert_not_evaluated, _classification, _confirm, _dis, _drawn, _mask,
-    _prov, _seed, _service, _sha, _user, client_for, ms_server,
+    D, FILE, H, W, MAGNIMS, CONCLUSION_KEYS, _Storage, _assert_not_evaluated, _classification, _confirm, _dis, _drawn,
+    _judged, _mask, _prov, _seed, _service, _sha, _typical, _user, client_for, ms_server,
 )
 
 BINARY = [LabelInfo(id=0, name="Background", color="#000000"), LabelInfo(id=1, name="Lesion", color="#FF0000")]
@@ -61,11 +61,13 @@ def _classify(entry, mask=None, voxel_volume_mm3=3.0):
 
 
 def _review(entry, by="dr_rev"):
-    """A clinician confirmation bound to the stored mask AND label scheme."""
+    """A clinician confirmation bound to the stored mask AND label scheme; every lesion judged typical (PRB-040, RC-169:
+    these tests check other rules)."""
     entry["metadata"].clinician_review = {
         "reviewed_by": by, "reviewed_by_id": "u-1", "reviewed_at": "2026-10-24T10:00:00Z",
         "reviewed_mask_sha256": _sha(entry["masks_3d"]),
-        "reviewed_labels_sha256": _gate().labels_sha256(entry["metadata"].labels)}
+        "reviewed_labels_sha256": _gate().labels_sha256(entry["metadata"].labels),
+        "typical_lesions": _typical(entry["masks_3d"]), "regions_without_typical_lesion": []}
     # re-validate through the model (a dict assigned to a pydantic field is not coerced)
     from app.models.schemas import SegmentationMetadata
     entry["metadata"] = SegmentationMetadata(**entry["metadata"].model_dump())
@@ -181,7 +183,8 @@ def test_rc070_r1_a_region_corrected_after_classification_keeps_the_classificati
     assert body["regions"]["correction_count"] == 1
     r = client_for(svc).post("/api/v1/segmentation/seg-1/review/confirm", json={
         "mask_sha256": _sha(corrected), "region_corrections_sha256": body["regions"]["corrections_sha256"],
-        "drawn_labels_sha256": _drawn(client_for(svc)), "displayed_image_file_id": FILE})   # PRB-030
+        "drawn_labels_sha256": _drawn(client_for(svc)), "displayed_image_file_id": FILE,   # PRB-030
+        **_judged(client_for(svc))})                                                       # PRB-040 (RC-169)
     assert r.status_code == 200, r.text[:300]
     body = _dis(client_for(svc))
     assert body["evaluation_status"] == "evaluated" and body["dis_met_brain"] is False

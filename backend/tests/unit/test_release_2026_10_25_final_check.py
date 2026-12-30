@@ -17,7 +17,7 @@ import pytest
 from app.models.schemas import LabelInfo
 from app.services import dis_review_gate as gate
 from tests.unit.test_prb003_dis_requires_confirmed_segmentation import (  # noqa: F401  (fixture)
-    FILE, _dis, _mask, _seed, _service, _sha, client_for,
+    FILE, _dis, _judged, _mask, _seed, _service, _sha, client_for,
 )
 
 # The canonical text both sides digest (frontend/src/utils/drawnLabels.digest.test.ts uses the same vector).
@@ -39,8 +39,10 @@ def _labels(rows):
 
 
 def _post(client, body, sid="seg-1"):
-    # Next safety round (PRB-030): the image under the mask on screen, the segmentation's own image.
-    return client.post(f"/api/v1/segmentation/{sid}/review/confirm", json={**body, "displayed_image_file_id": FILE})
+    # Next safety round (PRB-030): the image under the mask on screen, the segmentation's own image. PRB-040 (RC-169):
+    # every lesion listed is judged typical — these tests are about the labels drawn.
+    return client.post(f"/api/v1/segmentation/{sid}/review/confirm",
+                       json={**body, "displayed_image_file_id": FILE, **_judged(client, sid)})
 
 
 @pytest.mark.unit

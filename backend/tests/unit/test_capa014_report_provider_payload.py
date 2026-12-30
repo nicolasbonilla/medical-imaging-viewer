@@ -1154,7 +1154,9 @@ def test_rc064_dis_evaluated_state_is_kept_and_reported():
     payload = provider_payload({"dis_assessment": dis}, None)
     assert payload.findings["dis_assessment"]["evaluation_status"] == "evaluated"
     prompt = _verified_prompt({"dis_assessment": dis}, None)
-    assert "lesions in 1 of the 3 regions evaluable on brain MRI; the brain criterion is not met" in prompt
+    # RC-169 (PRB-040): the line says which lesions count — the ones judged typical
+    assert ("lesions judged typical by the radiologist in 1 of the 3 regions evaluable on brain MRI; the brain "
+            "criterion is not met") in prompt
     assert NOT_EVALUATED_LINE["en"] not in prompt
     legacy = provider_payload({"dis_assessment": {"dis_met": True, "regions_with_lesions": 3, "total_dis_regions": 5}},
                               None)

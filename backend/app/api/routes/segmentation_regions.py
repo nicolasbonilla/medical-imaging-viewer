@@ -613,7 +613,12 @@ async def classify_regions(
                     # REQ-SAFE-064 / RC-138: the patient's age for the 2024 additional-evidence block (no DIS result
                     # depends on it; the DIS route rebuilds the block on every request)
                     age_years, age_basis = await patient_age_for_dis(getattr(metadata, "file_id", None))
-                    dis_criteria = compute_dis_criteria(classified_mask, label_map, voxel_spacing, age_years=age_years)
+                    # PRB-040 (RC-169): the rule counts the lesions judged typical only, as the DIS route does
+                    dis_criteria = compute_dis_criteria(
+                        dis_gate.only_typical_lesions(classified_mask, review["typical_lesions"]), label_map,
+                        voxel_spacing, age_years=age_years)
+                    dis_criteria = dis_gate.with_confirmed_counts(
+                        dis_criteria, compute_dis_criteria(classified_mask, label_map, voxel_spacing))
                     dis_criteria["additional_evidence_2024"]["age_basis"] = age_basis
                     dis_result = dis_gate.evaluated(dis_criteria, review)
                 else:
@@ -642,6 +647,13 @@ async def classify_regions(
                 logger.warning(
                     "[ClassifyRegions] Failed to persist analysis data: %s", str(e)
                 )
+                # PRB-041 (RC-151): said in the answer, not only in the log. A copy: the record this server keeps in
+                # memory stays as the classification made it.
+                response_data = {
+                    **response_data, "regions_recorded": False, "storage_warning": (
+                        "The segmentation with its regions was saved, but the record of the classification could NOT be "
+                        "stored: after a restart of the server, dissemination in space is not evaluated until the regions "
+                        "are classified again.")}
 
         logger.info(
             "[ClassifyRegions] Region classification completed",

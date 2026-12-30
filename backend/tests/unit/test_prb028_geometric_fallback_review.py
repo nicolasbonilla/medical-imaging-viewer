@@ -25,8 +25,8 @@ import pytest
 
 from app.services import dis_review_gate as gate
 from tests.unit.test_prb003_dis_requires_confirmed_segmentation import (  # noqa: F401  (fixture)
-    D, FILE, H, MAGNIMS, W, _assert_not_evaluated, _classification, _dis, _drawn, _lesion_regions, _seed, _service,
-    _sha, client_for,
+    D, FILE, H, MAGNIMS, W, _assert_not_evaluated, _classification, _dis, _drawn, _judged, _lesion_regions, _seed,
+    _service, _sha, _typical, client_for,
 )
 
 
@@ -53,7 +53,8 @@ def _classified(method, classified=None, current=None):
 def _body(client, mask, **extra):
     body = {"mask_sha256": _sha(mask), "drawn_labels_sha256": _drawn(client),
             # PRB-030: the image the standard 2D view draws under the mask (here the segmentation's own image)
-            "displayed_image_file_id": FILE}
+            "displayed_image_file_id": FILE,
+            **_judged(client)}      # PRB-040 (RC-169): every lesion listed is judged typical (another rule than this one)
     body.update(extra)
     return body
 
@@ -156,7 +157,8 @@ def test_rc090_prb028_a_confirmation_recorded_without_the_review_does_not_make_d
     entry["metadata"].clinician_review = ClinicianReview(
         reviewed_by="dr_rev", reviewed_by_id="u-1", reviewed_at="2026-10-29T10:00:00Z",
         reviewed_mask_sha256=_sha(mask), reviewed_labels_sha256=gate.labels_sha256(MAGNIMS),
-        reviewed_region_corrections_sha256=gate.NO_CORRECTIONS_SHA256)
+        reviewed_region_corrections_sha256=gate.NO_CORRECTIONS_SHA256,
+        typical_lesions=_typical(mask))      # PRB-040 (RC-169): complete but for the review this test is about
     body = _dis(client_for(svc))
     _assert_not_evaluated(body)
     assert body["not_evaluated_reason"] == "geometric_regions_not_reviewed"
